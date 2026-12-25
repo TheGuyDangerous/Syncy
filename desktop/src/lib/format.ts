@@ -2,6 +2,11 @@ export function shortId(id: string): string {
   return id.length > 7 ? id.slice(0, 7) : id;
 }
 
+/** What to call a device. Not every device has a name. */
+export function deviceName({ id, name }: { id: string; name?: string }): string {
+  return name || shortId(id);
+}
+
 export function timeAgo(iso: string): string {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return "unknown";
@@ -13,7 +18,8 @@ export function timeAgo(iso: string): string {
   if (h < 24) return `${h}h ago`;
   const d = Math.floor(h / 24);
   if (d < 30) return `${d}d ago`;
-  return new Date(t).toLocaleDateString();
+  if (d < 365) return `${Math.floor(d / 30)}mo ago`;
+  return `${Math.floor(d / 365)}y ago`;
 }
 
 export function isZeroTime(iso: string): boolean {

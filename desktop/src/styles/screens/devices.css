@@ -1,10 +1,5 @@
 /* Rules for the Devices screen (screens/Devices.tsx). */
 
-.devices-notices {
-  display: grid;
-  gap: var(--s-3);
-}
-
 .devices-invite {
   display: grid;
   grid-template-columns: minmax(0, 1fr) auto;

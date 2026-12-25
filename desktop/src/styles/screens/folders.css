@@ -1,10 +1,5 @@
 /* Rules for the Folders screen (screens/Folders.tsx). */
 
-.folders-notices {
-  display: grid;
-  gap: var(--s-3);
-}
-
 .folders-id {
   overflow-wrap: anywhere;
 }

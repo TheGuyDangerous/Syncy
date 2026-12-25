@@ -22,9 +22,29 @@ interface ApiState<T> {
 // The last good answer per key, so that a screen opens with content.
 const cache = new Map<string, unknown>();
 
+// The `reload` of everything on screen, per key.
+const mounted = new Map<string, Set<() => void>>();
+
 /** For tests. */
 export function clearApiCache(): void {
   cache.clear();
+}
+
+/**
+ * Asks again for data that another part of the window shows. For example, the
+ * count in the sidebar after a request was answered on the Devices screen.
+ */
+export function refreshApi(cacheKey: string): void {
+  mounted.get(cacheKey)?.forEach((reload) => reload());
+}
+
+/** Calls `reload` every `ms`, as long as `on` is true. */
+export function useRefresh(reload: () => void, ms: number, on = true): void {
+  useEffect(() => {
+    if (!on) return;
+    const t = window.setInterval(reload, ms);
+    return () => window.clearInterval(t);
+  }, [reload, ms, on]);
 }
 
 /**
@@ -68,6 +88,13 @@ export function useApi<T>(fetcher: () => Promise<T>, cacheKey?: string): ApiResu
   }, [tick]);
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
+
+  useEffect(() => {
+    if (!cacheKey) return;
+    const all = mounted.get(cacheKey) ?? new Set();
+    mounted.set(cacheKey, all.add(reload));
+    return () => void all.delete(reload);
+  }, [cacheKey, reload]);
 
   // The engine is back: whatever failed asks again by itself.
   useEffect(() => {

@@ -75,7 +75,7 @@ export function Sidebar({
                   onClick={() => onNavigate(item.view)}
                 >
                   <Icon name={item.icon} size={18} />
-                  <span className="nav-label">{item.label}</span>
+                  <span>{item.label}</span>
                   {item.view === "conflicts" && conflicts > 0 ? (
                     <span className="nav-count nav-count--warn">{capped(conflicts)}</span>
                   ) : null}

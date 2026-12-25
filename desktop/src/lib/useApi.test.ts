@@ -2,7 +2,7 @@ import { act, renderHook } from "@testing-library/react";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { ApiError } from "./api";
 import { engineState, reportEngine, resetEngine } from "./engine";
-import { clearApiCache, useApi } from "./useApi";
+import { clearApiCache, refreshApi, useApi, useRefresh } from "./useApi";
 
 const noAnswer = () => {
   reportEngine(false);
@@ -69,4 +69,28 @@ it("starts with the last answer when it has a cache key", async () => {
   first.unmount();
   const second = renderHook(() => useApi(() => new Promise<string>(() => {}), "key"));
   expect(second.result.current.data).toBe("cached");
+});
+
+it("asks again for shared data when another screen says so, until it is gone", async () => {
+  const fetcher = vi.fn(() => answer(1));
+  const { unmount } = renderHook(() => useApi(fetcher, "shell"));
+  await settle();
+  act(() => refreshApi("shell"));
+  act(() => refreshApi("devices"));
+  await settle();
+  expect(fetcher).toHaveBeenCalledTimes(2);
+  unmount();
+  act(() => refreshApi("shell"));
+  expect(fetcher).toHaveBeenCalledTimes(2);
+});
+
+it("refreshes by itself, but not while it is off", () => {
+  const reload = vi.fn();
+  const { rerender } = renderHook(({ on }) => useRefresh(reload, 1000, on), {
+    initialProps: { on: true },
+  });
+  vi.advanceTimersByTime(2000);
+  rerender({ on: false });
+  vi.advanceTimersByTime(5000);
+  expect(reload).toHaveBeenCalledTimes(2);
 });

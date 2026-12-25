@@ -1,13 +1,13 @@
-import { useEffect, useState } from "react";
+import { useState } from "react";
 import { api, errorMessage, type Conflict, type Folder } from "../lib/api";
 import { formatDateTime, parseConflict, splitPath } from "../lib/format";
 import type { NavigateProps } from "../lib/navigation";
-import { useApi } from "../lib/useApi";
+import { useApi, useRefresh } from "../lib/useApi";
 import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
 import { List, Row } from "../components/List";
 import { Loading } from "../components/Loading";
-import { Notice } from "../components/Notice";
+import { LoadError } from "../components/Notice";
 import { PathText } from "../components/PathText";
 import { Screen } from "../components/Screen";
 import { Section } from "../components/Section";
@@ -103,7 +103,7 @@ function ConflictRow({
           {about.parent ? (
             <>
               <span className="conflicts-comma">,</span>
-              <PathText path={about.parent} />
+              <PathText path={about.parent} title={about.fullPath} />
             </>
           ) : null}
         </span>,
@@ -138,10 +138,7 @@ export default function Conflicts({ onNavigate }: NavigateProps) {
   // Only for the names. Without them the rows show the folder's id.
   const folders = useApi(api.folders, "folders").data;
 
-  useEffect(() => {
-    const t = window.setInterval(reload, REFRESH_MS);
-    return () => window.clearInterval(t);
-  }, [reload]);
+  useRefresh(reload, REFRESH_MS);
 
   const some = data !== null && data.length > 0;
   return (
@@ -153,7 +150,7 @@ export default function Conflicts({ onNavigate }: NavigateProps) {
           : undefined
       }
     >
-      {error ? <Notice title="Couldn't load conflicts" message={error} onRetry={reload} /> : null}
+      <LoadError what="conflicts" stale={data !== null} message={error} onRetry={reload} />
       {loading && !data ? <Loading /> : null}
 
       {some ? (

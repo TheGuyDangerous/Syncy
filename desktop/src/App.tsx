@@ -148,7 +148,7 @@ export default function App() {
           requests={shell?.requests ?? 0}
         />
         <main className="panel" ref={panel} onScroll={onScroll}>
-          <div key={place.visit} className="screen">
+          <div key={place.visit}>
             {screenFor(place, navigate)}
           </div>
         </main>

@@ -1,4 +1,4 @@
-export type Tone = "ok" | "sync" | "warn" | "danger" | "idle";
+export type Tone = "ok" | "sync" | "idle";
 
 export function StatusDot({ tone }: { tone: Tone }) {
   return <span className={`dot dot--${tone}`} aria-hidden="true" />;
@@ -13,6 +13,3 @@ export function StatusText({ tone, label }: { tone: Tone; label: string }) {
     </span>
   );
 }
-
-/** The old name, until every screen uses StatusText. */
-export const StatusPill = StatusText;

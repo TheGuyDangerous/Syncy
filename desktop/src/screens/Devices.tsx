@@ -6,22 +6,24 @@ import {
   type Device,
   type FriendRequest,
 } from "../lib/api";
-import { isRecent, isZeroTime, shortId, timeAgo } from "../lib/format";
+import { deviceName, timeAgo } from "../lib/format";
 import type { NavigateProps } from "../lib/navigation";
-import { useApi } from "../lib/useApi";
+import { refreshApi, useApi, useRefresh } from "../lib/useApi";
 import { Badge } from "../components/Badge";
 import { BusyLabel } from "../components/BusyLabel";
+import { DeviceId, isInvited, Presence } from "../components/Device";
 import { Dialog } from "../components/Dialog";
 import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
 import { List, Row, RowConfirm } from "../components/List";
 import { Loading } from "../components/Loading";
-import { Notice } from "../components/Notice";
+import { LoadError, Notice, type Problem } from "../components/Notice";
 import { Screen } from "../components/Screen";
 import { Section } from "../components/Section";
 import { Group } from "../components/SettingRow";
-import { StatusText } from "../components/StatusDot";
 import { useToast } from "../components/Toast";
+
+const REFRESH_MS = 10_000;
 
 interface Snapshot {
   invite: string;
@@ -38,16 +40,7 @@ async function loadFriends(): Promise<Snapshot> {
   return { invite: invite.code, devices, requests };
 }
 
-interface Problem {
-  title: string;
-  message: string;
-}
-
 const NOTHING = { requests: [], friends: [] };
-
-function isInvited(d: Device) {
-  return !d.trusted && !!d.pending_outgoing;
-}
 
 export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
   const { data, error, loading, reload } = useApi(loadFriends, "devices");
@@ -66,10 +59,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
   const opener = useRef<HTMLElement>(null);
   const notices = useRef<HTMLDivElement>(null);
 
-  useEffect(() => {
-    const t = window.setInterval(reload, 10000);
-    return () => window.clearInterval(t);
-  }, [reload]);
+  useRefresh(reload, REFRESH_MS);
 
   useEffect(() => setGone(NOTHING), [data]);
 
@@ -102,8 +92,9 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
     (how === "accept" ? api.acceptFriendRequest(id) : api.rejectFriendRequest(id))
       .then(() => {
         setGone((g) => ({ ...g, requests: [...g.requests, id] }));
-        if (how === "accept") toast(`You're now friends with ${request.name || shortId(id)}`);
+        if (how === "accept") toast(`You're now friends with ${deviceName({ id, name: request.name })}`);
         reload();
+        refreshApi("shell"); // the number in the sidebar
       })
       .catch((e: unknown) => {
         setProblem({ title: `Couldn't ${how} the request`, message: errorMessage(e) });
@@ -114,7 +105,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
   }
 
   function remove(device: Device) {
-    const name = device.name || shortId(device.id);
+    const name = deviceName(device);
     setRemoving(true);
     setProblem(null);
     api
@@ -143,13 +134,11 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
       <Row
         key={r.from_id}
         icon="devices"
-        title={r.name || shortId(r.from_id)}
+        title={deviceName({ id: r.from_id, name: r.name })}
         suffix="wants to connect"
         detail={
           <>
-            <span className="mono" title={r.from_id}>
-              {shortId(r.from_id)}
-            </span>
+            <DeviceId id={r.from_id} name={r.name} />
             {` · ${timeAgo(r.created_at)}`}
           </>
         }
@@ -178,7 +167,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
   }
 
   function friendRow(d: Device) {
-    const name = d.name || shortId(d.id);
+    const name = deviceName(d);
     const invited = isInvited(d);
     const asked = confirmId === d.id;
     return (
@@ -189,11 +178,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
         badges={
           invited ? <Badge>Invited</Badge> : !d.trusted ? <Badge>Not trusted</Badge> : null
         }
-        detail={
-          <span className="mono" title={d.id}>
-            {shortId(d.id)}
-          </span>
-        }
+        detail={<DeviceId id={d.id} name={d.name} />}
         meta={<Presence device={d} />}
         actions={
           <button
@@ -246,10 +231,13 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
       }
     >
       {error || shownProblem ? (
-        <div className="devices-notices" ref={notices}>
-          {error ? (
-            <Notice title="Couldn't load your devices" message={error} onRetry={reload} />
-          ) : null}
+        <div className="notices" ref={notices}>
+          <LoadError
+            what="your devices"
+            stale={data !== null}
+            message={error}
+            onRetry={reload}
+          />
           {shownProblem ? <Notice {...shownProblem} /> : null}
         </div>
       ) : null}
@@ -309,12 +297,6 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
   );
 }
 
-function Presence({ device }: { device: Device }) {
-  if (isInvited(device)) return "Waiting for them to accept";
-  if (device.trusted && isRecent(device.last_seen)) return <StatusText tone="ok" label="Online" />;
-  return isZeroTime(device.last_seen) ? "Not seen yet" : `Seen ${timeAgo(device.last_seen)}`;
-}
-
 function InviteCode({ code, onFailed }: { code: string; onFailed: () => void }) {
   const [copied, setCopied] = useState(false);
   const text = useRef<HTMLParagraphElement>(null);
@@ -359,7 +341,7 @@ function InviteCode({ code, onFailed }: { code: string; onFailed: () => void }) 
 }
 
 function resultText({ device, delivered }: AddFriendResult, wereFriends: boolean): string {
-  const who = device.name || shortId(device.id);
+  const who = deviceName(device);
   if (device.trusted) {
     return wereFriends
       ? `You're already friends with ${who}.`
@@ -372,9 +354,13 @@ function resultText({ device, delivered }: AddFriendResult, wereFriends: boolean
 
 function friendlyError(e: unknown): string {
   const message = errorMessage(e);
-  return message.includes("not a Syncy invite code")
-    ? "That isn't a Syncy invite code. Check that you copied all of it."
-    : `Couldn't send the request: ${message}`;
+  if (message.includes("not a Syncy invite code")) {
+    return "That isn't a Syncy invite code. Check that you copied all of it.";
+  }
+  if (message.includes("own invite code")) {
+    return "This is your own invite code. Paste the one from their Devices screen.";
+  }
+  return `Couldn't send the request: ${message}`;
 }
 
 function AddFriendDialog({

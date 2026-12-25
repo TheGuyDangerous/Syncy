@@ -54,7 +54,6 @@ svg {
 /* Names, paths, ids, codes and messages can be selected and copied. */
 input,
 textarea,
-.selectable,
 .mono,
 .path,
 .row-name,
@@ -66,7 +65,6 @@ textarea,
   user-select: text;
 }
 
-.selectable,
 .mono,
 .path {
   cursor: text;

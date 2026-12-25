@@ -159,6 +159,7 @@
 }
 
 .field-help {
+  text-wrap: pretty;
   font-size: 12px;
   line-height: 16px;
   color: var(--text-3);
@@ -571,8 +572,7 @@
   max-width: 100%;
 }
 
-.badge,
-.pill {
+.badge {
   flex: none;
   height: 18px;
   padding: 0 7px;
@@ -600,14 +600,6 @@
 .dot--sync {
   background: var(--accent-fill);
   animation: pulse 2.4s ease-in-out infinite;
-}
-
-.dot--warn {
-  background: var(--warn);
-}
-
-.dot--danger {
-  background: var(--danger);
 }
 
 @keyframes pulse {
@@ -704,6 +696,7 @@
 }
 
 .setting-hint {
+  text-wrap: pretty;
   max-width: 60ch;
   font-size: 12px;
   line-height: 16px;
@@ -720,6 +713,12 @@
 }
 
 /* --- Notice, loading, empty --- */
+
+.notices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+}
 
 .notice {
   min-height: 44px;
@@ -826,6 +825,7 @@
 .empty-hint {
   max-width: 44ch;
   color: var(--text-2);
+  text-wrap: balance; /* no single word on the last line */
 }
 
 .empty--small {
@@ -1002,8 +1002,7 @@
   .segmented,
   .group,
   .notice,
-  .badge,
-  .pill {
+  .badge {
     border: 1px solid ButtonText;
   }
 
@@ -1017,76 +1016,4 @@
   .switch-track {
     forced-color-adjust: none;
   }
-}
-
-/* --- Used only until the screens have moved to the components above --- */
-
-.card {
-  border: 1px solid var(--line);
-  border-radius: var(--r-group);
-}
-
-.card > .empty {
-  border: 0;
-}
-
-.card-head {
-  min-height: 44px;
-  display: flex;
-  align-items: center;
-  justify-content: space-between;
-  gap: var(--s-4);
-  padding: var(--s-2) var(--s-4);
-  border-bottom: 1px solid var(--line);
-}
-
-.card-title {
-  min-width: 0;
-  overflow-wrap: anywhere;
-  font-size: 14px;
-  line-height: 20px;
-  font-weight: 600;
-}
-
-.card-count {
-  color: var(--text-3);
-}
-
-.card > .loading {
-  padding: var(--s-4);
-}
-
-.card > .notice {
-  margin: var(--s-3);
-}
-
-.form-card {
-  display: grid;
-  gap: var(--s-4);
-  padding: var(--s-4);
-}
-
-.row-icon {
-  color: var(--text-2);
-  display: grid;
-}
-
-.row > .dot {
-  justify-self: center;
-}
-
-.row-title > .pill {
-  align-self: flex-start;
-  margin-top: 1px;
-}
-
-.row-path {
-  overflow: hidden;
-  text-overflow: ellipsis;
-  white-space: nowrap;
-}
-
-.setting-row > div:first-child {
-  margin-right: auto;
-  min-width: 0;
 }

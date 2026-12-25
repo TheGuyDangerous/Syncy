@@ -1,4 +1,3 @@
-import { useEffect } from "react";
 import {
   api,
   type Conflict,
@@ -7,18 +6,18 @@ import {
   type FriendRequest,
   type Status,
 } from "../lib/api";
-import { useApi } from "../lib/useApi";
+import { useApi, useRefresh } from "../lib/useApi";
 import type { Navigate, NavigateProps } from "../lib/navigation";
-import { isRecent, isZeroTime, shortId, timeAgo } from "../lib/format";
+import { deviceName, shortId } from "../lib/format";
 import { Badge } from "../components/Badge";
+import { DeviceId, isInvited, isOnline, Presence } from "../components/Device";
 import { EmptyState } from "../components/EmptyState";
 import { List, Row } from "../components/List";
 import { Loading } from "../components/Loading";
-import { Notice } from "../components/Notice";
+import { LoadError, Notice } from "../components/Notice";
 import { Screen } from "../components/Screen";
 import { Section } from "../components/Section";
 import { Group, SettingRow } from "../components/SettingRow";
-import { StatusText } from "../components/StatusDot";
 
 const REFRESH_MS = 15_000;
 
@@ -99,24 +98,15 @@ function folderSummary(folders: Folder[]): string {
 
 function deviceSummary(devices: Device[]): string {
   const total = devices.length;
-  const online = devices.filter((d) => isRecent(d.last_seen)).length;
+  const online = devices.filter(isOnline).length;
   if (online > 0) return `${online} of ${total} online`;
   return total === 1 ? "1, offline" : `${total}, all offline`;
-}
-
-function presence(d: Device) {
-  if (d.pending_outgoing) return "Waiting for them to accept";
-  if (isRecent(d.last_seen)) return <StatusText tone="ok" label="Online" />;
-  return isZeroTime(d.last_seen) ? "Not seen yet" : `Seen ${timeAgo(d.last_seen)}`;
 }
 
 export default function Dashboard({ onNavigate }: NavigateProps) {
   const { data, error, loading, reload } = useApi(loadSnapshot, "dashboard");
 
-  useEffect(() => {
-    const t = window.setInterval(reload, REFRESH_MS);
-    return () => window.clearInterval(t);
-  }, [reload]);
+  useRefresh(reload, REFRESH_MS);
 
   // Old data after a failed refresh is no reason to say that all is well.
   const now = data && !error ? headline(data) : null;
@@ -138,13 +128,7 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
         ) : undefined
       }
     >
-      {error ? (
-        <Notice
-          title={data ? "Couldn't refresh the dashboard" : "Couldn't load the dashboard"}
-          message={error}
-          onRetry={reload}
-        />
-      ) : null}
+      <LoadError what="the dashboard" stale={data !== null} message={error} onRetry={reload} />
       {loading && !data ? <Loading /> : null}
       {data ? <Overview snapshot={data} onNavigate={onNavigate} /> : null}
     </Screen>
@@ -160,6 +144,7 @@ function Overview({ snapshot, onNavigate }: { snapshot: Snapshot } & NavigatePro
       {conflicts.length > 0 && requests.length > 0 ? (
         <Notice
           tone="info"
+          icon="devices"
           message={wantToConnect(requests.length)}
           action={
             <button type="button" className="btn btn--sm" onClick={() => onNavigate?.("devices")}>
@@ -217,14 +202,10 @@ function Overview({ snapshot, onNavigate }: { snapshot: Snapshot } & NavigatePro
               <Row
                 key={d.id}
                 icon="devices"
-                title={d.name || shortId(d.id)}
-                badges={!d.trusted && !d.pending_outgoing ? <Badge>Not trusted</Badge> : null}
-                detail={
-                  <span className={d.name ? "mono" : undefined} title={d.id}>
-                    {d.name ? shortId(d.id) : "No name"}
-                  </span>
-                }
-                meta={presence(d)}
+                title={deviceName(d)}
+                badges={!d.trusted && !isInvited(d) ? <Badge>Not trusted</Badge> : null}
+                detail={<DeviceId id={d.id} name={d.name} />}
+                meta={<Presence device={d} />}
               />
             ))}
           </List>

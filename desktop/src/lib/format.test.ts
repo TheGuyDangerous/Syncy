@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { parseConflict, splitPath } from "./format";
+import { deviceName, parseConflict, splitPath, timeAgo } from "./format";
 
 describe("splitPath", () => {
   it.each([
@@ -32,4 +32,23 @@ describe("parseConflict", () => {
     expect(parseConflict("budget/2026.xlsx")).toBeNull();
     expect(parseConflict("a.sync-conflict-20261399-081204-QF7K2MN.txt")).toBeNull();
   });
+});
+
+describe("timeAgo", () => {
+  const HOUR = 3_600_000;
+  it.each([
+    [0, "just now"],
+    [3 * HOUR, "3h ago"],
+    [29 * 24 * HOUR, "29d ago"],
+    [61 * 24 * HOUR, "2mo ago"],
+    [364 * 24 * HOUR, "12mo ago"],
+    [800 * 24 * HOUR, "2y ago"],
+  ])("%d ms", (ms, text) => {
+    expect(timeAgo(new Date(Date.now() - ms).toISOString())).toBe(text);
+  });
+});
+
+it("calls a device without a name by its short id", () => {
+  expect(deviceName({ id: "ATTICATTIC", name: "Attic NAS" })).toBe("Attic NAS");
+  expect(deviceName({ id: "ATTICATTIC", name: "" })).toBe("ATTICAT");
 });

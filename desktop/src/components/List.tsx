@@ -4,7 +4,7 @@ import { Icon, type IconName } from "./Icon";
 
 export function List({ label, children }: { label?: string; children: ReactNode }) {
   return (
-    <ul className="rows list" aria-label={label}>
+    <ul className="list" aria-label={label}>
       {children}
     </ul>
   );

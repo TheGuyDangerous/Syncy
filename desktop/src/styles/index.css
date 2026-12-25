@@ -2,11 +2,9 @@
 @import "./base.css";
 @import "./shell.css";
 @import "./components.css";
-@import "./screens/dashboard.css";
 @import "./screens/folders.css";
 @import "./screens/devices.css";
 @import "./screens/sharing.css";
 @import "./screens/conflicts.css";
 @import "./screens/versions.css";
-@import "./screens/placeholder.css";
 @import "./screens/settings.css";

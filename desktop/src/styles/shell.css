@@ -321,23 +321,22 @@ html:not([data-platform="macos"]) .panel {
 .body {
   max-width: calc(var(--column) + 2 * var(--gutter));
   margin: 0 auto;
-  padding: var(--s-2) var(--gutter) 40px;
+  padding: var(--s-2) var(--gutter) var(--s-10);
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-8);
   animation: fade-in var(--t-base) var(--ease);
 }
 
-.lead,
-.screen-desc {
+.lead {
+  text-wrap: pretty;
   max-width: 68ch;
   margin-top: calc(-1 * var(--s-2));
   color: var(--text-2);
 }
 
 /* A notice belongs to what is above it: closer than the next block. */
-.lead + .notice,
-.screen-desc + .notice {
+.lead + .notice {
   margin-top: -12px;
 }
 

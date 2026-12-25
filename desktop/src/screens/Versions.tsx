@@ -6,7 +6,7 @@ import { useApi } from "../lib/useApi";
 import { BusyLabel } from "../components/BusyLabel";
 import { EmptyState } from "../components/EmptyState";
 import { List, Row } from "../components/List";
-import { Notice } from "../components/Notice";
+import { LoadError, Notice } from "../components/Notice";
 import { PathText } from "../components/PathText";
 import { Screen } from "../components/Screen";
 import { Section } from "../components/Section";
@@ -106,13 +106,12 @@ export default function Versions(_props: NavigateProps) {
       title="Versions"
       lead="Earlier copies of files, kept when a synced change overwrites them. Pick a folder and file."
     >
-      {folders.error ? (
-        <Notice
-          title="Couldn't load your folders"
-          message={folders.error}
-          onRetry={folders.reload}
-        />
-      ) : null}
+      <LoadError
+        what="your folders"
+        stale={folders.data !== null}
+        message={folders.error}
+        onRetry={folders.reload}
+      />
 
       <form className="versions-form" onSubmit={submit}>
         <div className="field">

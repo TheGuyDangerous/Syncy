@@ -16,11 +16,7 @@ export default function Placeholder({
 }) {
   return (
     <Screen title={title}>
-      <EmptyState
-        icon={icon}
-        title={emptyTitle}
-        hint={<span className="placeholder-hint">{emptyHint}</span>}
-      />
+      <EmptyState icon={icon} title={emptyTitle} hint={emptyHint} />
     </Screen>
   );
 }

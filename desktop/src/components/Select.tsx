@@ -15,12 +15,15 @@ export function Select({
   onChange,
   options,
   ariaLabel,
+  describedBy,
   placeholder,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
   ariaLabel?: string;
+  /** Id of a text that explains the choice. */
+  describedBy?: string;
   placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
@@ -125,6 +128,7 @@ export function Select({
         aria-haspopup="listbox"
         aria-expanded={open}
         aria-labelledby={ariaLabel ? `${id}label ${id}value` : undefined}
+        aria-describedby={describedBy}
         onClick={() => (open ? hide(false) : show())}
         onKeyDown={onTriggerKey}
       >

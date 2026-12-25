@@ -124,6 +124,6 @@ it("refreshes by itself, keeps the answers, and does not claim that all is well 
 
   list.mockRejectedValue(new Error("disk error"));
   await act(async () => vi.advanceTimersByTime(15_000));
-  expect(screen.getByRole("alert").textContent).toContain("Couldn't load conflicts");
+  expect(screen.getByRole("alert").textContent).toContain("Couldn't refresh conflicts");
   expect(screen.queryByText("No conflicts")).toBeNull();
 });

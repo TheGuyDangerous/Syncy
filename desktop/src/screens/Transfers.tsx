@@ -9,15 +9,16 @@ import {
   type SharedFolder,
 } from "../lib/api";
 import { useEngine } from "../lib/engine";
-import { useApi } from "../lib/useApi";
+import { useApi, useRefresh } from "../lib/useApi";
 import type { NavigateProps } from "../lib/navigation";
-import { isRecent, shortId } from "../lib/format";
+import { deviceName, isRecent } from "../lib/format";
 import { Badge } from "../components/Badge";
 import { BusyLabel } from "../components/BusyLabel";
+import { isOnline } from "../components/Device";
 import { EmptyState } from "../components/EmptyState";
 import { List, Row } from "../components/List";
 import { Loading } from "../components/Loading";
-import { Notice } from "../components/Notice";
+import { LoadError, Notice, type Problem } from "../components/Notice";
 import { PathText } from "../components/PathText";
 import { Screen } from "../components/Screen";
 import { Section } from "../components/Section";
@@ -100,23 +101,19 @@ export default function Transfers({ onNavigate }: NavigateProps) {
   const mineById = new Map(mine.map((f) => [f.id, f]));
   const { ordered, onFirstAnswer } = useFriendOrder(friends, pointerInside || focusInside);
 
-  useEffect(() => {
-    const t = window.setInterval(reload, REFRESH_MS);
-    return () => window.clearInterval(t);
-  }, [reload]);
+  useRefresh(reload, REFRESH_MS);
 
   return (
     <Screen
       title="Sharing"
       lead="Folders your friends share with you, and what you share with them."
     >
-      {error ? (
-        <Notice
-          title={data ? "Couldn't refresh sharing" : "Couldn't load sharing"}
-          message={error}
-          onRetry={reload}
-        />
-      ) : null}
+      <LoadError
+        what="shared folders"
+        stale={data !== null}
+        message={error}
+        onRetry={reload}
+      />
       {loading && !data ? <Loading /> : null}
 
       {data && friends.length === 0 ? (
@@ -199,11 +196,6 @@ export default function Transfers({ onNavigate }: NavigateProps) {
   );
 }
 
-interface Problem {
-  title: string;
-  message: string;
-}
-
 function FriendSection({
   friend,
   mine,
@@ -216,7 +208,7 @@ function FriendSection({
   onAdded: () => void;
 }) {
   const { id, last_seen } = friend;
-  const name = friend.name || shortId(id);
+  const name = deviceName(friend);
   const engine = useEngine();
   const { data, error, busy, loading, reload } = useApi(() => askFriend(id), `sharing:${id}`);
   const [pressed, setPressed] = useState(false);
@@ -258,7 +250,7 @@ function FriendSection({
   }, [away, busy, last_seen, reload]);
 
   const checking = busy && (pressed || (!data && !failure));
-  const online = isRecent(last_seen) && !failure && !away;
+  const online = isOnline(friend) && !failure && !away;
 
   function refresh() {
     if (checking) return;

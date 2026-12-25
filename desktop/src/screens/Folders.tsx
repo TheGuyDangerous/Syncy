@@ -1,8 +1,8 @@
-import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import { useEffect, useId, useRef, useState, type FormEvent, type RefObject } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, errorMessage, type Direction, type Folder, type NewFolder } from "../lib/api";
 import type { NavigateProps } from "../lib/navigation";
-import { useApi } from "../lib/useApi";
+import { useApi, useRefresh } from "../lib/useApi";
 import { getPlatform } from "../lib/useWindow";
 import { Badge } from "../components/Badge";
 import { BusyLabel } from "../components/BusyLabel";
@@ -11,11 +11,13 @@ import { EmptyState } from "../components/EmptyState";
 import { Icon } from "../components/Icon";
 import { List, Row, RowConfirm } from "../components/List";
 import { Loading } from "../components/Loading";
-import { Notice } from "../components/Notice";
+import { LoadError, Notice, type Problem } from "../components/Notice";
 import { PathText } from "../components/PathText";
 import { Screen } from "../components/Screen";
 import { Select } from "../components/Select";
 import { useToast } from "../components/Toast";
+
+const REFRESH_MS = 15_000;
 
 const DIRECTIONS: Record<Direction, { label: string; help: string }> = {
   sendreceive: { label: "Send & receive", help: "Changes go both ways." },
@@ -63,11 +65,6 @@ async function pickFolder(): Promise<string | null> {
   return typeof dir === "string" ? dir : null;
 }
 
-interface Problem {
-  title: string;
-  message: string;
-}
-
 export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
   const { data, error, loading, reload } = useApi(api.folders, "folders");
   const toast = useToast();
@@ -87,11 +84,7 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
 
   // The list must not move while the user answers a question about it.
   const asking = picked !== null || byPath || confirmId !== null;
-  useEffect(() => {
-    if (asking) return;
-    const t = window.setInterval(reload, 15000);
-    return () => window.clearInterval(t);
-  }, [asking, reload]);
+  useRefresh(reload, REFRESH_MS, !asking);
 
   // A new answer from the engine no longer has the removed folder.
   useEffect(() => setRemovedId(null), [data]);
@@ -231,10 +224,13 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
       }
     >
       {error || shownProblem ? (
-        <div className="folders-notices" ref={notices}>
-          {error ? (
-            <Notice title="Couldn't load your folders" message={error} onRetry={reload} />
-          ) : null}
+        <div className="notices" ref={notices}>
+          <LoadError
+            what="your folders"
+            stale={data !== null}
+            message={error}
+            onRetry={reload}
+          />
           {shownProblem ? <Notice {...shownProblem} /> : null}
         </div>
       ) : null}
@@ -498,6 +494,7 @@ function DirectionField({
   value: Direction;
   onChange: (value: Direction) => void;
 }) {
+  const helpId = useId();
   return (
     <div className="field">
       <span className="field-label" aria-hidden="true">
@@ -508,8 +505,9 @@ function DirectionField({
         onChange={(v) => onChange(v as Direction)}
         options={DIRECTION_OPTIONS}
         ariaLabel="Direction"
+        describedBy={helpId}
       />
-      <p className="field-help" aria-live="polite">
+      <p className="field-help" id={helpId}>
         {DIRECTIONS[value].help}
       </p>
     </div>
