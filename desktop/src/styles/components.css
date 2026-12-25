@@ -777,6 +777,7 @@
 }
 
 .notice-message {
+  text-wrap: balance;
   font-size: 12px;
   line-height: 16px;
   color: var(--text-2);
