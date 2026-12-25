@@ -140,12 +140,20 @@ reaches its first release.
   short message. Conflicts name the file, its folder, and the device and time of
   the other copy.
 - Screens open with the data they had last and refresh in place. Dashboard,
-  Folders and Conflicts now refresh by themselves too.
+  Folders and Conflicts now refresh by themselves too. A refresh waits for a slow
+  answer, the sidebar and the screens share one search for conflicts, and nothing
+  is asked while the window is hidden.
 - The sidebar keeps its labels in small windows, shows open conflicts and
-  requests, and opens Settings with Cmd/Ctrl+comma. The desktop front-end has
+  requests, and opens Settings with Cmd/Ctrl+comma. On macOS this is also in the
+  app menu, and the Help menu leads to the project page. The desktop front-end has
   component tests and a contrast check for every theme, both run in CI.
 
 ### Fixed
+- The window no longer behaves like a web page: Select All and a drag across empty
+  space no longer mark the whole window, the browser's menu and its keys for
+  reload, print and find are off, and the scroll keys work from the sidebar.
+- No device is shown as online while the sync engine is stopped, and none is
+  called offline only because it was not seen for a few minutes.
 - The Versions screen works with the real engine. It expected other field names
   than the engine sends and failed as soon as a file had two versions.
 - The sidebar says "Engine offline" when the engine stops, also after it had
