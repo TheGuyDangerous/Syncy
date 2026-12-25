@@ -89,20 +89,16 @@
   gap: var(--s-3);
 }
 
-/* A long error grows downwards, so the buttons stay under the pointer. */
 .settings-actions {
   display: flex;
-  align-items: flex-start;
+  align-items: center;
   gap: var(--s-2);
 }
 
 .settings-messages {
   flex: 1;
   min-width: 0;
-  min-height: 32px;
   margin-right: var(--s-2);
-  display: grid;
-  align-content: center;
   font-size: 12px;
   line-height: 16px;
   color: var(--text-2);

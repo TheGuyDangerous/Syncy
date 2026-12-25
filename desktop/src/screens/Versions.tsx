@@ -140,7 +140,7 @@ export default function Versions(_props: NavigateProps) {
             autoCorrect="off"
           />
           <p className="field-help" id={helpId}>
-            Relative to the folder, for example <span className="mono">docs/report.txt</span>.
+            Inside the folder, like <span className="mono">docs/report.txt</span>.
           </p>
         </div>
         {/* Not `disabled` while busy: that would drop the focus. */}

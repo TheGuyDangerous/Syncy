@@ -306,16 +306,9 @@ function AssistantSettings({ assistant }: { assistant: ReturnType<typeof useAssi
               </label>
             </div>
             <div className="settings-actions">
-              <div className="settings-messages">
-                {result && !result.ok ? (
-                  <p className="form-error" role="alert">
-                    {result.text}
-                  </p>
-                ) : null}
-                <div role="status">
-                  {result?.ok ? <p className="form-ok">{result.text}</p> : null}
-                  {assistant.unsaved ? <p>Not saved yet</p> : null}
-                </div>
+              <div className="settings-messages" role="status">
+                {result?.ok ? <p className="form-ok">{result.text}</p> : null}
+                {assistant.unsaved ? <p>Not saved yet</p> : null}
               </div>
               {/* Not `disabled` while busy: that would drop the focus. */}
               <button
@@ -334,6 +327,12 @@ function AssistantSettings({ assistant }: { assistant: ReturnType<typeof useAssi
                 <BusyLabel busy={busy === "save"} idle="Save" working="Saving…" />
               </button>
             </div>
+            {/* Below the buttons, so that these stay under the pointer. */}
+            {result && !result.ok ? (
+              <p className="form-error" role="alert">
+                {result.text}
+              </p>
+            ) : null}
           </fieldset>
         </form>
       </Group>
