@@ -3,7 +3,23 @@
   <head>
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <meta name="color-scheme" content="light dark" />
     <title>Syncy</title>
+    <script>
+      // Runs before the styles, so the first paint already has the right theme.
+      (function () {
+        var root = document.documentElement;
+        var agent = navigator.userAgent;
+        try {
+          var theme = localStorage.getItem("syncy.theme");
+          if (theme === "light" || theme === "dark") root.setAttribute("data-theme", theme);
+        } catch (e) {}
+        root.setAttribute(
+          "data-platform",
+          /Mac/.test(agent) ? "macos" : /Windows/.test(agent) ? "windows" : "linux",
+        );
+      })();
+    </script>
   </head>
   <body>
     <div id="root"></div>
