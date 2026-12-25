@@ -84,8 +84,22 @@ it("explains two conflicts at the same time, each in its own row", async () => {
 
   await act(async () => answers[1]({ text: "Two logos." }));
   expect(within(rows()[1]).getByRole("status").textContent).toBe("Two logos.");
-  expect(within(rows()[0]).queryByRole("status")).toBeNull();
+  // Already there, so that a screen reader hears what comes into it.
+  expect(within(rows()[0]).getByRole("status").textContent).toBe("");
   expect(screen.getByRole("button", { name: "Explaining… budget.xlsx" })).toBeTruthy();
+});
+
+it("puts the same explanation on the page again after a second try", async () => {
+  vi.spyOn(api, "conflicts").mockResolvedValue([BUDGET]);
+  vi.spyOn(api, "explainConflict").mockResolvedValue({ text: "Because." });
+  render(<Conflicts />);
+  const user = userEvent.setup();
+  await user.click(await screen.findByRole("button", { name: "Explain budget.xlsx" }));
+  const first = screen.getByText("Because.");
+  const status = screen.getByRole("status");
+  await user.click(explain("budget.xlsx"));
+  expect(screen.getByText("Because.")).not.toBe(first);
+  expect(screen.getByRole("status")).toBe(status);
 });
 
 it("leads to the assistant's settings when it is off, and shows other errors", async () => {

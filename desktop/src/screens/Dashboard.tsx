@@ -6,6 +6,7 @@ import {
   type FriendRequest,
   type Status,
 } from "../lib/api";
+import { useEngine, type EngineState } from "../lib/engine";
 import { useApi, useRefresh } from "../lib/useApi";
 import type { Navigate, NavigateProps } from "../lib/navigation";
 import { deviceName, shortId } from "../lib/format";
@@ -43,6 +44,8 @@ async function loadSnapshot(): Promise<Snapshot> {
 interface Headline {
   title: string;
   lead: string;
+  /** Someone waits for the user. That stays true when a refresh fails. */
+  urgent?: boolean;
   action?: { label: string; go: Parameters<Navigate> };
 }
 
@@ -54,6 +57,7 @@ function headline({ conflicts, requests, folders, devices }: Snapshot): Headline
   if (conflicts.length > 0) {
     const one = conflicts.length === 1;
     return {
+      urgent: true,
       title: one ? "1 file needs a decision" : `${conflicts.length} files need a decision`,
       lead: `${one ? "It was" : "They were"} changed in two places at once. Syncy kept both copies.`,
       action: { label: "Review conflicts", go: ["conflicts"] },
@@ -61,6 +65,7 @@ function headline({ conflicts, requests, folders, devices }: Snapshot): Headline
   }
   if (requests.length > 0) {
     return {
+      urgent: true,
       title: wantToConnect(requests.length),
       lead: `${requests.length === 1 ? "It" : "They"} used your invite code. Accept only people you know.`,
       action: { label: "See requests", go: ["devices"] },
@@ -96,20 +101,24 @@ function folderSummary(folders: Folder[]): string {
   return paused === total ? `${total}, all paused` : `${total}, ${paused} paused`;
 }
 
-function deviceSummary(devices: Device[]): string {
+/** The engine notes who was there only now and then, so nobody is called offline. */
+function deviceSummary(devices: Device[], engine: EngineState): string {
   const total = devices.length;
-  const online = devices.filter(isOnline).length;
-  if (online > 0) return `${online} of ${total} online`;
-  return total === 1 ? "1, offline" : `${total}, all offline`;
+  const online = devices.filter((d) => isOnline(d, engine)).length;
+  return online > 0 ? `${online} of ${total} online` : String(total);
 }
 
 export default function Dashboard({ onNavigate }: NavigateProps) {
-  const { data, error, loading, reload } = useApi(loadSnapshot, "dashboard");
+  const dashboard = useApi(loadSnapshot, "dashboard");
+  const { data, error, loading } = dashboard;
+  const engine = useEngine();
 
-  useRefresh(reload, REFRESH_MS);
+  useRefresh(dashboard, REFRESH_MS);
 
-  // Old data after a failed refresh is no reason to say that all is well.
-  const now = data && !error ? headline(data) : null;
+  // Old data is no reason to say that all is well.
+  const current = !error && engine !== "offline";
+  const all = data && headline(data);
+  const now = current || all?.urgent ? all : null;
 
   return (
     <Screen
@@ -128,7 +137,7 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
         ) : undefined
       }
     >
-      <LoadError what="the dashboard" stale={data !== null} message={error} onRetry={reload} />
+      <LoadError what="the dashboard" from={dashboard} />
       {loading && !data ? <Loading /> : null}
       {data ? <Overview snapshot={data} onNavigate={onNavigate} /> : null}
     </Screen>
@@ -137,6 +146,7 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
 
 function Overview({ snapshot, onNavigate }: { snapshot: Snapshot } & NavigateProps) {
   const { status, folders, conflicts, requests } = snapshot;
+  const engine = useEngine();
   const devices = snapshot.devices.filter((d) => d.id !== status.device_id);
 
   return (
@@ -177,7 +187,7 @@ function Overview({ snapshot, onNavigate }: { snapshot: Snapshot } & NavigatePro
 
       <Section
         title="Devices"
-        note={devices.length > 0 ? deviceSummary(devices) : undefined}
+        note={devices.length > 0 ? deviceSummary(devices, engine) : undefined}
         action={
           <button
             type="button"

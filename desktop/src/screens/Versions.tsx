@@ -14,14 +14,11 @@ import { Select } from "../components/Select";
 
 type Result = { path: string; list: FileVersion[] } | { error: string };
 
+const fileName = (path: string) => splitPath(path).tail.replace(/^[\\/]/, "");
+
 function countOf(list: FileVersion[]): string {
   if (list.length === 0) return "No earlier versions";
   return list.length === 1 ? "1 earlier version" : `${list.length} earlier versions`;
-}
-
-function folderHint(folders: ReturnType<typeof useApi<unknown[]>>): string {
-  if (folders.data) return folders.data.length > 0 ? "Choose a folder" : "No folders yet";
-  return folders.loading ? "Loading folders…" : "Choose a folder";
 }
 
 function Found({ path, list }: { path: string; list: FileVersion[] }) {
@@ -33,7 +30,7 @@ function Found({ path, list }: { path: string; list: FileVersion[] }) {
         title={countOf(list)}
         hint={
           <span className="versions-none" title={path}>
-            Nothing is kept for <bdi>{splitPath(path).tail.replace(/^[\\/]/, "")}</bdi> yet.
+            Nothing is kept for <bdi>{fileName(path)}</bdi> yet.
           </span>
         }
       />
@@ -68,7 +65,7 @@ function Found({ path, list }: { path: string; list: FileVersion[] }) {
   );
 }
 
-export default function Versions(_props: NavigateProps) {
+export default function Versions({ onNavigate }: NavigateProps) {
   const folders = useApi(api.folders, "folders");
   const [folderId, setFolderId] = useState("");
   const [path, setPath] = useState("");
@@ -88,6 +85,8 @@ export default function Versions(_props: NavigateProps) {
     e.preventDefault();
     if (!folderId || !relPath || busy) return;
     setBusy(true);
+    // An error goes now, so that the same one again is announced again.
+    setResult((r) => (r && "error" in r ? null : r));
     try {
       const list = await api.versions(folderId, relPath);
       setResult({
@@ -101,17 +100,32 @@ export default function Versions(_props: NavigateProps) {
     }
   }
 
+  const about = "Earlier copies of files, kept when a synced change overwrites them.";
+  if (folders.data?.length === 0) {
+    return (
+      <Screen title="Versions" lead={about}>
+        <LoadError what="your folders" from={folders} />
+        <EmptyState
+          icon="versions"
+          title="No folders yet"
+          hint="Add a folder, and earlier copies of its files show up here."
+          action={
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => onNavigate?.("folders")}
+            >
+              Go to Folders
+            </button>
+          }
+        />
+      </Screen>
+    );
+  }
+
   return (
-    <Screen
-      title="Versions"
-      lead="Earlier copies of files, kept when a synced change overwrites them. Pick a folder and file."
-    >
-      <LoadError
-        what="your folders"
-        stale={folders.data !== null}
-        message={folders.error}
-        onRetry={folders.reload}
-      />
+    <Screen title="Versions" lead={`${about} Pick a folder and file.`}>
+      <LoadError what="your folders" from={folders} />
 
       <form className="versions-form" onSubmit={submit}>
         <div className="field">
@@ -121,7 +135,7 @@ export default function Versions(_props: NavigateProps) {
             onChange={chooseFolder}
             options={(folders.data ?? []).map((f) => ({ value: f.id, label: f.label || f.id }))}
             ariaLabel="Folder"
-            placeholder={folderHint(folders)}
+            placeholder={folders.loading && !folders.data ? "Loading folders…" : "Choose a folder"}
           />
         </div>
         <div className="field">
@@ -159,7 +173,9 @@ export default function Versions(_props: NavigateProps) {
         <Notice title="Couldn't look up versions" message={result.error} />
       ) : null}
       <p className="sr-only" role="status">
-        {result && "list" in result ? countOf(result.list) : null}
+        {result && "list" in result && !busy
+          ? `${countOf(result.list)} of ${fileName(result.path)}`
+          : null}
       </p>
     </Screen>
   );

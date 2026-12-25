@@ -66,7 +66,8 @@ async function pickFolder(): Promise<string | null> {
 }
 
 export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
-  const { data, error, loading, reload } = useApi(api.folders, "folders");
+  const loaded = useApi(api.folders, "folders");
+  const { data, error, loading, reload } = loaded;
   const toast = useToast();
 
   const [picked, setPicked] = useState<string | null>(null);
@@ -84,7 +85,7 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
 
   // The list must not move while the user answers a question about it.
   const asking = picked !== null || byPath || confirmId !== null;
-  useRefresh(reload, REFRESH_MS, !asking);
+  useRefresh(loaded, REFRESH_MS, !asking);
 
   // A new answer from the engine no longer has the removed folder.
   useEffect(() => setRemovedId(null), [data]);
@@ -225,12 +226,7 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
     >
       {error || shownProblem ? (
         <div className="notices" ref={notices}>
-          <LoadError
-            what="your folders"
-            stale={data !== null}
-            message={error}
-            onRetry={reload}
-          />
+          <LoadError what="your folders" from={loaded} />
           {shownProblem ? <Notice {...shownProblem} /> : null}
         </div>
       ) : null}

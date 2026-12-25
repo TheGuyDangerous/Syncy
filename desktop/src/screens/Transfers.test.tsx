@@ -179,6 +179,19 @@ it("reports a missing engine once, and asks everyone again when it is back", asy
   await waitFor(() => expect(screen.getAllByText("music")).toHaveLength(2));
 });
 
+it("shows nobody as online, and asks nobody, while the engine is gone", async () => {
+  devices = [friend("Laptop", new Date().toISOString()), friend("Silent")];
+  shared = { Laptop: async () => [{ id: "one" }] };
+  show();
+  await settle();
+  expect(screen.getByText("Online")).toBeTruthy();
+  expect(screen.getByText("Asking Silent what they share…")).toBeTruthy();
+  act(() => reportEngine(false));
+  expect(screen.queryByText("Online")).toBeNull();
+  expect(screen.queryByText(/^Asking/)).toBeNull();
+  expect(screen.queryByRole("button", { name: "Checking…" })).toBeNull();
+});
+
 it("opens with the last answers, already in order", async () => {
   devices = [friend("Nothing"), friend("Laptop")];
   shared = { Nothing: async () => [], Laptop: async () => [{ id: "one", label: "One" }] };

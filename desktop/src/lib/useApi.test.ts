@@ -1,7 +1,8 @@
 import { act, renderHook } from "@testing-library/react";
-import { afterEach, beforeEach, expect, it, vi } from "vitest";
+import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { ApiError } from "./api";
 import { engineState, reportEngine, resetEngine } from "./engine";
+import { GIVE_UP_MS } from "./shareAnswer";
 import { clearApiCache, refreshApi, useApi, useRefresh } from "./useApi";
 
 const noAnswer = () => {
@@ -84,13 +85,66 @@ it("asks again for shared data when another screen says so, until it is gone", a
   expect(fetcher).toHaveBeenCalledTimes(2);
 });
 
-it("refreshes by itself, but not while it is off", () => {
-  const reload = vi.fn();
-  const { rerender } = renderHook(({ on }) => useRefresh(reload, 1000, on), {
-    initialProps: { on: true },
+describe("the refresh on a timer", () => {
+  const useTimed = (fetcher: () => Promise<string>, on = true) => {
+    const result = useApi(fetcher);
+    useRefresh(result, 1000, on);
+    return result;
+  };
+  const pass = (ms: number) => act(async () => void (await vi.advanceTimersByTimeAsync(ms)));
+  const hide = (hidden: boolean) => {
+    vi.spyOn(document, "hidden", "get").mockReturnValue(hidden);
+    document.dispatchEvent(new Event("visibilitychange"));
+  };
+  afterEach(() => vi.restoreAllMocks());
+
+  it("asks again after every answer, but not while it is off", async () => {
+    const fetcher = vi.fn(() => answer("data") as Promise<string>);
+    const { rerender } = renderHook(({ on }) => useTimed(fetcher, on), {
+      initialProps: { on: true },
+    });
+    await settle();
+    await pass(1000);
+    await pass(1000);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+    rerender({ on: false });
+    await pass(5000);
+    expect(fetcher).toHaveBeenCalledTimes(3);
   });
-  vi.advanceTimersByTime(2000);
-  rerender({ on: false });
-  vi.advanceTimersByTime(5000);
-  expect(reload).toHaveBeenCalledTimes(2);
+
+  it("waits for an answer that is slower than the timer", async () => {
+    const fetcher = vi.fn(() => new Promise<string>((done) => setTimeout(done, 4500, "slow")));
+    const { result } = renderHook(() => useTimed(fetcher));
+    await pass(4400);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    expect(result.current.data).toBeNull();
+    await pass(200);
+    expect(result.current.data).toBe("slow");
+    await pass(1000);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
+
+  it("lets the user ask again at once, and gives up on an answer that never comes", async () => {
+    const fetcher = vi.fn(() => new Promise<string>(() => {}));
+    const { result } = renderHook(() => useTimed(fetcher));
+    await settle();
+    act(() => result.current.reload());
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await pass(GIVE_UP_MS);
+    expect(fetcher).toHaveBeenCalledTimes(2);
+    await pass(1000);
+    expect(fetcher).toHaveBeenCalledTimes(3);
+  });
+
+  it("rests while the window is hidden, and asks as soon as it is back", async () => {
+    const fetcher = vi.fn(() => answer("data") as Promise<string>);
+    renderHook(() => useTimed(fetcher));
+    await settle();
+    act(() => hide(true));
+    await pass(5000);
+    expect(fetcher).toHaveBeenCalledTimes(1);
+    act(() => hide(false));
+    await settle();
+    expect(fetcher).toHaveBeenCalledTimes(2);
+  });
 });

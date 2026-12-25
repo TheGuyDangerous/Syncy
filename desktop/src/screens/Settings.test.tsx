@@ -145,6 +145,15 @@ it("tests the values in the form, and shows why it failed", async () => {
   expect(test.mock.calls[0][0].model).toBe("other");
   expect(screen.getByRole("alert").textContent).toBe("401 Unauthorized");
 
+  // The old error is not there while the next try runs.
+  let done = (_: { ok: boolean }) => {};
+  test.mockImplementationOnce(() => new Promise((resolve) => (done = resolve)));
+  await user.click(button("Test connection"));
+  expect(button("Testing…")).toBeTruthy();
+  expect(screen.queryByRole("alert")).toBeNull();
+  await act(async () => done({ ok: true }));
+  expect(screen.getByText("Connected. The provider replied.")).toBeTruthy();
+
   test.mockResolvedValueOnce({ ok: true });
   await user.click(button("Test connection"));
   expect(screen.queryByRole("alert")).toBeNull();

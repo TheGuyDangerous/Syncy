@@ -117,7 +117,39 @@ describe("headline", () => {
   });
 });
 
+describe("without the engine", () => {
+  const stop = () => act(() => reportEngine(false));
+
+  it("claims nothing, and calls nobody online", async () => {
+    serve();
+    render(<Dashboard />);
+    await waitFor(() => expect(title()).toBe("Nothing needs your attention"));
+    expect(screen.getByText("Online")).toBeTruthy();
+    stop();
+    expect(title()).toBe("Dashboard");
+    expect(screen.queryByText(/online/i)).toBeNull();
+    expect(screen.getByText("Seen just now")).toBeTruthy();
+  });
+
+  it("still says what waits for the user", async () => {
+    serve({ requests: [request("x")] });
+    render(<Dashboard />);
+    await waitFor(() => expect(title()).toBe("1 device wants to connect"));
+    stop();
+    expect(title()).toBe("1 device wants to connect");
+    expect(screen.getByRole("button", { name: "See requests" })).toBeTruthy();
+  });
+});
+
 describe("facts", () => {
+  it("only counts the devices when nobody was seen lately", async () => {
+    serve({ devices: [device("A", { last_seen: NEVER }), device("B", { last_seen: NEVER })] });
+    render(<Dashboard />);
+    await screen.findAllByRole("listitem");
+    expect(screen.getByText("2")).toBeTruthy();
+    expect(screen.queryByText(/line/)).toBeNull();
+  });
+
   it.each([
     [[], "None yet"],
     [[folder("a")], "1, active"],

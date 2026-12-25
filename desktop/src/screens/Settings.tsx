@@ -15,7 +15,7 @@ import { useApi } from "../lib/useApi";
 import { Badge } from "../components/Badge";
 import { BrandMark } from "../components/BrandMark";
 import { BusyLabel } from "../components/BusyLabel";
-import { Notice } from "../components/Notice";
+import { LoadError, Notice } from "../components/Notice";
 import { Screen } from "../components/Screen";
 import { Segmented } from "../components/Segmented";
 import { Select } from "../components/Select";
@@ -85,9 +85,8 @@ function useSetting<T>(load: () => Promise<T>, save: (value: T) => Promise<T>, c
   return {
     value: chosen ? chosen.value : loaded.data,
     change,
-    loadError: loaded.error,
     saveError,
-    reload: loaded.reload,
+    loaded,
   };
 }
 
@@ -133,13 +132,14 @@ function useAssistant() {
 
   function edit(change: AiEdits) {
     setEdits((all) => ({ ...all, ...change }));
-    // "Saved." is no longer true. An error stays until the next try.
+    // "Saved." is no longer true. An error stays until run() starts again.
     setResult((r) => (r?.ok ? null : r));
   }
 
   async function run(task: "save" | "test", action: () => Promise<string>) {
     if (busy || !view) return;
     setBusy(task);
+    setResult(null);
     try {
       setResult({ ok: true, text: await action() });
     } catch (e) {
@@ -166,8 +166,7 @@ function useAssistant() {
 
   return {
     ready: view !== null,
-    loadError: view ? null : loaded.error,
-    reload: loaded.reload,
+    loaded,
     hasKey: view?.has_api_key ?? false,
     unsaved:
       form.api_key !== "" ||
@@ -186,7 +185,7 @@ function NetworkSettings({
 }: {
   setting: ReturnType<typeof useSetting<DiscoverySettings>>;
 }) {
-  const { value, change, loadError, saveError, reload } = setting;
+  const { value, change, saveError, loaded } = setting;
   const id = useId();
   const control = (key: keyof DiscoverySettings, label: string, unknown: boolean) => (
     <Switch
@@ -216,9 +215,9 @@ function NetworkSettings({
       </Group>
       {saveError ? (
         <Notice title="Couldn't save network settings" message={saveError} />
-      ) : loadError ? (
-        <Notice title="Couldn't load network settings" message={loadError} onRetry={reload} />
-      ) : null}
+      ) : (
+        <LoadError what="network settings" from={loaded} />
+      )}
     </>
   );
 }
@@ -336,13 +335,9 @@ function AssistantSettings({ assistant }: { assistant: ReturnType<typeof useAssi
           </fieldset>
         </form>
       </Group>
-      {assistant.loadError ? (
-        <Notice
-          title="Couldn't load the assistant's settings"
-          message={assistant.loadError}
-          onRetry={assistant.reload}
-        />
-      ) : null}
+      {assistant.ready ? null : (
+        <LoadError what="the assistant's settings" from={assistant.loaded} />
+      )}
     </>
   );
 }

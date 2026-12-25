@@ -1,6 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { reportEngine } from "./engine";
+import { shareAnswer } from "./shareAnswer";
 
 export interface Status {
   device_id: string;
@@ -205,13 +206,21 @@ function toVersion(v: RawVersion): FileVersion {
   };
 }
 
+// The engine walks through every synced folder for this. The sidebar and the open
+// screen both ask, each on its own timer, so one answer has to do for both.
+const conflicts = shareAnswer(() => requestList<Conflict>("/conflicts"), 10_000);
+
 export const api = {
   status: () => request<Status>("/status"),
   folders: () => requestList<Folder>("/folders"),
-  addFolder: (folder: NewFolder) =>
-    request<void>("/folders", { method: "POST", body: JSON.stringify(folder) }),
-  removeFolder: (id: string) =>
-    request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  addFolder: async (folder: NewFolder) => {
+    await request<void>("/folders", { method: "POST", body: JSON.stringify(folder) });
+    conflicts.forget();
+  },
+  removeFolder: async (id: string) => {
+    await request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
+    conflicts.forget();
+  },
   devices: () => requestList<Device>("/devices"),
   pairDevice: (d: { id: string; name?: string }) =>
     request<Device>("/devices", { method: "POST", body: JSON.stringify(d) }),
@@ -235,7 +244,7 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(settings),
     }),
-  conflicts: () => requestList<Conflict>("/conflicts"),
+  conflicts: conflicts.get,
   versions: async (folderId: string, relPath: string) =>
     (
       await requestList<RawVersion>(

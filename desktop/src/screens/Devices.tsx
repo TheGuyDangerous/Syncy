@@ -43,7 +43,8 @@ async function loadFriends(): Promise<Snapshot> {
 const NOTHING = { requests: [], friends: [] };
 
 export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
-  const { data, error, loading, reload } = useApi(loadFriends, "devices");
+  const loaded = useApi(loadFriends, "devices");
+  const { data, error, loading, reload } = loaded;
   const toast = useToast();
 
   const [adding, setAdding] = useState(autoOpen);
@@ -59,7 +60,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
   const opener = useRef<HTMLElement>(null);
   const notices = useRef<HTMLDivElement>(null);
 
-  useRefresh(reload, REFRESH_MS);
+  useRefresh(loaded, REFRESH_MS);
 
   useEffect(() => setGone(NOTHING), [data]);
 
@@ -232,12 +233,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
     >
       {error || shownProblem ? (
         <div className="notices" ref={notices}>
-          <LoadError
-            what="your devices"
-            stale={data !== null}
-            message={error}
-            onRetry={reload}
-          />
+          <LoadError what="your devices" from={loaded} />
           {shownProblem ? <Notice {...shownProblem} /> : null}
         </div>
       ) : null}

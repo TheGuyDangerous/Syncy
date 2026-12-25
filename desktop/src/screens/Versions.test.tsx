@@ -54,7 +54,7 @@ it("asks for a folder and a file, then lists the newest version first", async ()
   const [first, second] = screen.getAllByRole("listitem");
   expect(first.textContent).toContain("2.0 KB");
   expect(second.textContent).toContain("512 B");
-  expect(screen.getByRole("status").textContent).toBe("2 earlier versions");
+  expect(screen.getByRole("status").textContent).toBe("2 earlier versions of plan.md");
 
   // The list is about a file in Documents.
   await choose(user, "music");
@@ -70,17 +70,27 @@ it("says when nothing is kept, and when looking fails", async () => {
   fireEvent.change(screen.getByLabelText("File path"), { target: { value: "docs/report.txt" } });
   await user.click(show());
   expect(await screen.findByText("report.txt")).toBeTruthy();
+  expect(screen.getByRole("status").textContent).toBe("No earlier versions of report.txt");
 
   call.mockRejectedValue(new Error("fsafe: unsafe path"));
   await user.click(show());
-  expect((await screen.findByRole("alert")).textContent).toContain("fsafe: unsafe path");
+  const alert = await screen.findByRole("alert");
+  expect(alert.textContent).toContain("fsafe: unsafe path");
   expect(screen.queryByText("report.txt")).toBeNull();
+
+  // The same error again is a new element, or a screen reader says nothing.
+  await user.click(show());
+  expect(await screen.findByRole("alert")).not.toBe(alert);
 });
 
-it("says that there are no folders, or that they could not be loaded", async () => {
+it("leads to Folders when there are none, and says when they could not be loaded", async () => {
   vi.mocked(api.folders).mockResolvedValueOnce([]);
-  const { unmount } = render(<Versions />);
+  const onNavigate = vi.fn();
+  const { unmount } = render(<Versions onNavigate={onNavigate} />);
   expect(await screen.findByText("No folders yet")).toBeTruthy();
+  expect(screen.queryByLabelText("File path")).toBeNull();
+  await userEvent.click(screen.getByRole("button", { name: "Go to Folders" }));
+  expect(onNavigate).toHaveBeenCalledWith("folders");
   unmount();
 
   clearApiCache();

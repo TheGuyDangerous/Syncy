@@ -92,7 +92,8 @@ function useFriendOrder(friends: Device[], held: boolean) {
 }
 
 export default function Transfers({ onNavigate }: NavigateProps) {
-  const { data, error, loading, reload } = useApi(loadSharing, "sharing");
+  const sharing = useApi(loadSharing, "sharing");
+  const { data, loading, reload } = sharing;
   const [pointerInside, setPointerInside] = useState(false);
   const [focusInside, setFocusInside] = useState(false);
 
@@ -101,19 +102,14 @@ export default function Transfers({ onNavigate }: NavigateProps) {
   const mineById = new Map(mine.map((f) => [f.id, f]));
   const { ordered, onFirstAnswer } = useFriendOrder(friends, pointerInside || focusInside);
 
-  useRefresh(reload, REFRESH_MS);
+  useRefresh(sharing, REFRESH_MS);
 
   return (
     <Screen
       title="Sharing"
       lead="Folders your friends share with you, and what you share with them."
     >
-      <LoadError
-        what="shared folders"
-        stale={data !== null}
-        message={error}
-        onRetry={reload}
-      />
+      <LoadError what="shared folders" from={sharing} />
       {loading && !data ? <Loading /> : null}
 
       {data && friends.length === 0 ? (
@@ -210,7 +206,10 @@ function FriendSection({
   const { id, last_seen } = friend;
   const name = deviceName(friend);
   const engine = useEngine();
-  const { data, error, busy, loading, reload } = useApi(() => askFriend(id), `sharing:${id}`);
+  const { data, error, busy, loading, answers, reload } = useApi(
+    () => askFriend(id),
+    `sharing:${id}`,
+  );
   const [pressed, setPressed] = useState(false);
   const [problem, setProblem] = useState<Problem | null>(null);
   const seenWhenAsked = useRef(last_seen);
@@ -249,8 +248,9 @@ function FriendSection({
     return () => window.clearTimeout(t);
   }, [away, busy, last_seen, reload]);
 
-  const checking = busy && (pressed || (!data && !failure));
-  const online = isOnline(friend) && !failure && !away;
+  const asking = loading && engine !== "offline";
+  const checking = busy && (pressed || (!data && !failure && asking));
+  const online = isOnline(friend, engine) && !failure && !away;
 
   function refresh() {
     if (checking) return;
@@ -282,11 +282,11 @@ function FriendSection({
     >
       {problem ? <Notice {...problem} /> : null}
       {failure ? (
-        <Notice title={`Couldn't ask ${name}`} message={failure} onRetry={refresh} />
+        <Notice title={`Couldn't ask ${name}`} message={failure} retry={{ answers, reload }} />
       ) : null}
 
       {!data && !failure ? (
-        loading ? (
+        asking ? (
           <div className="empty empty--small sharing-asking">
             <StatusDot tone="sync" />
             <p>Asking {name} what they share…</p>
