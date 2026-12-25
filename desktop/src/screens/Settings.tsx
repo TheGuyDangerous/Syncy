@@ -1,18 +1,26 @@
-import { useEffect, useState, type FormEvent } from "react";
+import { useId, useRef, useState, type FormEvent, type ReactNode } from "react";
 import { invoke } from "@tauri-apps/api/core";
-import { enable, disable, isEnabled } from "@tauri-apps/plugin-autostart";
-import { getThemePref, setThemePref, type ThemePref } from "../lib/theme";
+import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import {
   api,
   errorMessage,
-  type AiKind,
   type AiConfigInput,
+  type AiConfigView,
+  type AiKind,
   type DiscoverySettings,
 } from "../lib/api";
 import type { NavigateProps } from "../lib/navigation";
-import { Screen } from "../components/Screen";
-import { Select } from "../components/Select";
+import { getThemePref, setThemePref, type ThemePref } from "../lib/theme";
+import { useApi } from "../lib/useApi";
+import { Badge } from "../components/Badge";
 import { BrandMark } from "../components/BrandMark";
+import { BusyLabel } from "../components/BusyLabel";
+import { Notice } from "../components/Notice";
+import { Screen } from "../components/Screen";
+import { Segmented } from "../components/Segmented";
+import { Select } from "../components/Select";
+import { Group, SettingRow } from "../components/SettingRow";
+import { Switch } from "../components/Switch";
 
 const SECTIONS = [
   { id: "general", label: "General" },
@@ -26,7 +34,7 @@ const SECTIONS = [
 
 type SectionId = (typeof SECTIONS)[number]["id"];
 
-const THEME_OPTIONS: { value: ThemePref; label: string }[] = [
+const THEMES: readonly { value: ThemePref; label: string }[] = [
   { value: "system", label: "System" },
   { value: "dark", label: "Dark" },
   { value: "light", label: "Light" },
@@ -47,29 +55,304 @@ const AI_PROVIDERS: { value: AiKind; label: string; defaultUrl: string; needsKey
   { value: "custom", label: "Custom (OpenAI-compatible)", defaultUrl: "", needsKey: false },
 ];
 
-function providerMeta(kind: AiKind) {
-  return AI_PROVIDERS.find((p) => p.value === kind) ?? AI_PROVIDERS[0];
+/**
+ * A setting that is saved as soon as it changes. The new value shows at once and
+ * goes back when saving fails. `value` is null until it is known.
+ */
+function useSetting<T>(load: () => Promise<T>, save: (value: T) => Promise<T>, cacheKey: string) {
+  const loaded = useApi(load, cacheKey);
+  const [chosen, setChosen] = useState<{ value: T } | null>(null);
+  const [saveError, setSaveError] = useState<string | null>(null);
+  const latest = useRef(0);
+
+  async function change(value: T) {
+    const id = ++latest.current;
+    setChosen({ value });
+    setSaveError(null);
+    try {
+      const saved = await save(value);
+      if (id !== latest.current) return;
+      setChosen({ value: saved });
+      loaded.reload(); // so that the screen opens with the new value next time
+    } catch (e) {
+      if (id !== latest.current) return;
+      setChosen(null);
+      loaded.reload();
+      setSaveError(errorMessage(e));
+    }
+  }
+
+  return {
+    value: chosen ? chosen.value : loaded.data,
+    change,
+    loadError: loaded.error,
+    saveError,
+    reload: loaded.reload,
+  };
 }
 
-function SectionHeader({ title, desc }: { title: string; desc: string }) {
+const loadAutostart = () => isEnabled().catch(() => false);
+const saveAutostart = (on: boolean) => (on ? enable() : disable()).then(() => on);
+const loadVersion = () =>
+  invoke<string>("app_version").then(
+    (version) => `v${version}`,
+    () => "dev",
+  );
+
+type AiForm = Omit<AiConfigInput, "api_key">;
+type AiEdits = Partial<AiConfigInput>;
+
+function formOf(view: AiConfigView | null): AiForm {
+  return {
+    enabled: view?.enabled ?? false,
+    kind: view?.kind || "openai",
+    base_url: view?.base_url ?? "",
+    model: view?.model ?? "",
+  };
+}
+
+/**
+ * The assistant is a form with a Save button. Only what differs from the saved
+ * settings is kept here, so the edits survive a look at another section.
+ */
+function useAssistant() {
+  const loaded = useApi(api.aiConfig, "ai");
+  const [saved, setSaved] = useState<AiConfigView | null>(null);
+  const [edits, setEdits] = useState<AiEdits>({});
+  const [busy, setBusy] = useState<"save" | "test" | null>(null);
+  const [result, setResult] = useState<{ ok: boolean; text: string } | null>(null);
+
+  const view = saved ?? loaded.data;
+  const before = formOf(view);
+  const form: AiConfigInput = { ...before, api_key: "", ...edits };
+  const input: AiConfigInput = {
+    ...form,
+    base_url: form.base_url.trim(),
+    model: form.model.trim(),
+  };
+
+  function edit(change: AiEdits) {
+    setEdits((all) => ({ ...all, ...change }));
+    // "Saved." is no longer true. An error stays until the next try.
+    setResult((r) => (r?.ok ? null : r));
+  }
+
+  async function run(task: "save" | "test", action: () => Promise<string>) {
+    if (busy || !view) return;
+    setBusy(task);
+    try {
+      setResult({ ok: true, text: await action() });
+    } catch (e) {
+      setResult({ ok: false, text: errorMessage(e) });
+    } finally {
+      setBusy(null);
+    }
+  }
+
+  const save = () =>
+    run("save", async () => {
+      setSaved(await api.saveAiConfig(input));
+      // Keep what was typed while it was saving.
+      setEdits((now) => (now === edits ? {} : now));
+      loaded.reload();
+      return "Saved.";
+    });
+
+  const test = () =>
+    run("test", async () => {
+      await api.testAi(input);
+      return "Connected. The provider replied.";
+    });
+
+  return {
+    ready: view !== null,
+    loadError: view ? null : loaded.error,
+    reload: loaded.reload,
+    hasKey: view?.has_api_key ?? false,
+    unsaved:
+      form.api_key !== "" ||
+      (Object.keys(before) as (keyof AiForm)[]).some((key) => input[key] !== before[key]),
+    form,
+    edit,
+    busy,
+    result,
+    save,
+    test,
+  };
+}
+
+function NetworkSettings({
+  setting,
+}: {
+  setting: ReturnType<typeof useSetting<DiscoverySettings>>;
+}) {
+  const { value, change, loadError, saveError, reload } = setting;
+  const id = useId();
+  const control = (key: keyof DiscoverySettings, label: string, unknown: boolean) => (
+    <Switch
+      label={label}
+      describedBy={id + key}
+      checked={value?.[key] ?? unknown}
+      disabled={!value}
+      onChange={(on) => value && change({ ...value, [key]: on })}
+    />
+  );
   return (
-    <header>
-      <h2 className="settings-title">{title}</h2>
-      <p className="settings-desc">{desc}</p>
-    </header>
+    <>
+      <Group>
+        <SettingRow
+          title="Local network"
+          hint="Find devices on the same Wi-Fi automatically."
+          hintId={`${id}local`}
+          control={control("local", "Local network discovery", true)}
+        />
+        <SettingRow
+          title="Internet"
+          badge={<Badge>Alpha</Badge>}
+          hint="Reach friends on other networks. Works when your router supports UPnP or you've forwarded the port. It doesn't work yet when both sides are behind carrier NAT."
+          hintId={`${id}internet`}
+          control={control("internet", "Internet discovery", false)}
+        />
+      </Group>
+      {saveError ? (
+        <Notice title="Couldn't save network settings" message={saveError} />
+      ) : loadError ? (
+        <Notice title="Couldn't load network settings" message={loadError} onRetry={reload} />
+      ) : null}
+    </>
   );
 }
 
-function NoteCard({ name, hint }: { name: string; hint: string }) {
+function AssistantSettings({ assistant }: { assistant: ReturnType<typeof useAssistant> }) {
+  const { form, edit, busy, result, hasKey } = assistant;
+  const hintId = useId();
+  const provider = AI_PROVIDERS.find((p) => p.value === form.kind) ?? AI_PROVIDERS[0];
+
+  function submit(e: FormEvent) {
+    e.preventDefault();
+    void assistant.save();
+  }
+
   return (
-    <div className="card">
-      <div className="setting-row">
-        <div>
-          <p className="setting-name">{name}</p>
-          <p className="setting-hint">{hint}</p>
-        </div>
-      </div>
-    </div>
+    <>
+      <Group>
+        <SettingRow
+          title="AI assistant"
+          hint="Bring your own provider to explain conflicts. Off by default. Your key stays on this device and is used only when this is on."
+          hintId={hintId}
+          control={
+            <Switch
+              label="Enable AI assistant"
+              describedBy={hintId}
+              checked={form.enabled}
+              disabled={!assistant.ready}
+              onChange={(enabled) => edit({ enabled })}
+            />
+          }
+        />
+        <form onSubmit={submit}>
+          {/* Off until the saved settings are known, so that Save cannot replace them with blanks. */}
+          <fieldset className="settings-form" disabled={!assistant.ready}>
+            <div className="settings-fields">
+              <div className="field">
+                <span className="field-label">Provider</span>
+                <Select
+                  value={form.kind}
+                  onChange={(kind) => edit({ kind: kind as AiKind })}
+                  options={AI_PROVIDERS}
+                  ariaLabel="Provider"
+                />
+              </div>
+              <label className="field">
+                <span className="field-label">Model</span>
+                <input
+                  className="input input--mono"
+                  value={form.model}
+                  onChange={(e) => edit({ model: e.target.value })}
+                  placeholder="gpt-4o-mini"
+                  spellCheck={false}
+                  autoCapitalize="off"
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">Base URL{provider.defaultUrl ? " (optional)" : ""}</span>
+                <input
+                  className="input input--mono"
+                  value={form.base_url}
+                  onChange={(e) => edit({ base_url: e.target.value })}
+                  placeholder={provider.defaultUrl || "https://your-endpoint/v1"}
+                  spellCheck={false}
+                  autoCapitalize="off"
+                />
+              </label>
+              <label className="field">
+                <span className="field-label">
+                  API key{hasKey ? ", saved" : provider.needsKey ? "" : " (not required)"}
+                </span>
+                <input
+                  className="input"
+                  type="password"
+                  value={form.api_key}
+                  onChange={(e) => edit({ api_key: e.target.value })}
+                  placeholder={
+                    hasKey
+                      ? "Leave blank to keep it"
+                      : provider.needsKey
+                        ? "sk-…"
+                        : "Not needed for local providers"
+                  }
+                  autoComplete="off"
+                />
+              </label>
+            </div>
+            <div className="settings-actions">
+              <div className="settings-messages">
+                {result && !result.ok ? (
+                  <p className="form-error" role="alert">
+                    {result.text}
+                  </p>
+                ) : null}
+                <div role="status">
+                  {result?.ok ? <p className="form-ok">{result.text}</p> : null}
+                  {assistant.unsaved ? <p>Not saved yet</p> : null}
+                </div>
+              </div>
+              {/* Not `disabled` while busy: that would drop the focus. */}
+              <button
+                type="button"
+                className="btn"
+                onClick={() => void assistant.test()}
+                aria-disabled={busy !== null || undefined}
+              >
+                <BusyLabel busy={busy === "test"} idle="Test connection" working="Testing…" />
+              </button>
+              <button
+                type="submit"
+                className="btn btn--primary"
+                aria-disabled={busy !== null || undefined}
+              >
+                <BusyLabel busy={busy === "save"} idle="Save" working="Saving…" />
+              </button>
+            </div>
+          </fieldset>
+        </form>
+      </Group>
+      {assistant.loadError ? (
+        <Notice
+          title="Couldn't load the assistant's settings"
+          message={assistant.loadError}
+          onRetry={assistant.reload}
+        />
+      ) : null}
+    </>
+  );
+}
+
+function Fact({ children }: { children: ReactNode }) {
+  return (
+    <Group>
+      <p className="settings-fact">{children}</p>
+    </Group>
   );
 }
 
@@ -80,118 +363,82 @@ export default function Settings({
     () => SECTIONS.find((s) => s.id === initialSection)?.id ?? "general",
   );
   const [theme, setTheme] = useState<ThemePref>(getThemePref);
-  const [version, setVersion] = useState<string | null>(null);
-  const [autostart, setAutostart] = useState(false);
+  const autostart = useSetting(loadAutostart, saveAutostart, "autostart");
+  const network = useSetting(api.discovery, api.saveDiscovery, "discovery");
+  const assistant = useAssistant();
+  const version = useApi(loadVersion, "version").data;
+  const id = useId();
 
-  const [aiEnabled, setAiEnabled] = useState(false);
-  const [aiKind, setAiKind] = useState<AiKind>("openai");
-  const [aiBaseUrl, setAiBaseUrl] = useState("");
-  const [aiModel, setAiModel] = useState("");
-  const [aiKey, setAiKey] = useState("");
-  const [aiHasKey, setAiHasKey] = useState(false);
-  const [aiBusy, setAiBusy] = useState<null | "save" | "test">(null);
-  const [aiMsg, setAiMsg] = useState<{ ok: boolean; text: string } | null>(null);
-
-  const [discovery, setDiscovery] = useState<DiscoverySettings | null>(null);
-  const [discoveryError, setDiscoveryError] = useState<string | null>(null);
-
-  useEffect(() => {
-    invoke<string>("app_version")
-      .then(setVersion)
-      .catch(() => setVersion("dev"));
-    isEnabled()
-      .then(setAutostart)
-      .catch(() => setAutostart(false));
-    api
-      .aiConfig()
-      .then((cfg) => {
-        setAiEnabled(cfg.enabled);
-        setAiKind(cfg.kind || "openai");
-        setAiBaseUrl(cfg.base_url);
-        setAiModel(cfg.model);
-        setAiHasKey(cfg.has_api_key);
-      })
-      .catch(() => {});
-    api
-      .discovery()
-      .then(setDiscovery)
-      .catch((e: unknown) => setDiscoveryError(errorMessage(e)));
-  }, []);
-
-  function toggleDiscovery(key: keyof DiscoverySettings) {
-    if (!discovery) return;
-    const prev = discovery;
-    const next = { ...discovery, [key]: !discovery[key] };
-    setDiscovery(next);
-    setDiscoveryError(null);
-    api
-      .saveDiscovery(next)
-      .then(setDiscovery)
-      .catch((e: unknown) => {
-        setDiscovery(prev);
-        setDiscoveryError(errorMessage(e));
-      });
-  }
-
-  function chooseTheme(pref: ThemePref) {
-    setThemePref(pref);
-    setTheme(pref);
-  }
-
-  async function toggleAutostart() {
-    try {
-      if (autostart) {
-        await disable();
-        setAutostart(false);
-      } else {
-        await enable();
-        setAutostart(true);
-      }
-    } catch {
-      setAutostart((v) => v);
+  function content(): ReactNode {
+    switch (section) {
+      case "general":
+        return (
+          <>
+            <Group>
+              <SettingRow
+                title="Start Syncy at login"
+                hint="Opens Syncy when you sign in, so your folders keep syncing."
+                hintId={`${id}login`}
+                control={
+                  <Switch
+                    label="Start Syncy at login"
+                    describedBy={`${id}login`}
+                    checked={autostart.value ?? false}
+                    disabled={autostart.value === null}
+                    onChange={autostart.change}
+                  />
+                }
+              />
+            </Group>
+            {autostart.saveError ? (
+              <Notice title="Couldn't change this setting" message={autostart.saveError} />
+            ) : null}
+          </>
+        );
+      case "appearance":
+        return (
+          <Group>
+            <SettingRow
+              title="Theme"
+              hint="Match the system, or pick one."
+              control={
+                <Segmented
+                  label="Theme"
+                  value={theme}
+                  options={THEMES}
+                  onChange={(pref) => {
+                    setThemePref(pref);
+                    setTheme(pref);
+                  }}
+                />
+              }
+            />
+          </Group>
+        );
+      case "sync":
+        return <Fact>New folders send and receive, and rescan automatically.</Fact>;
+      case "network":
+        return <NetworkSettings setting={network} />;
+      case "security":
+        return <Fact>Only devices you've accepted can connect.</Fact>;
+      case "integrations":
+        return <AssistantSettings assistant={assistant} />;
+      case "about":
+        return (
+          <Group>
+            <div className="settings-about">
+              <BrandMark size={44} />
+              <div>
+                <p className="settings-about-name">
+                  Syncy <span className="mono">{version}</span>
+                </p>
+                <p className="settings-about-line">Local-first, peer-to-peer folder sync.</p>
+              </div>
+            </div>
+          </Group>
+        );
     }
   }
-
-  function aiInput(): AiConfigInput {
-    return {
-      enabled: aiEnabled,
-      kind: aiKind,
-      base_url: aiBaseUrl.trim(),
-      model: aiModel.trim(),
-      api_key: aiKey,
-    };
-  }
-
-  async function saveAi(e: FormEvent) {
-    e.preventDefault();
-    setAiBusy("save");
-    setAiMsg(null);
-    try {
-      const view = await api.saveAiConfig(aiInput());
-      setAiHasKey(view.has_api_key);
-      setAiKey("");
-      setAiMsg({ ok: true, text: "Saved." });
-    } catch (err) {
-      setAiMsg({ ok: false, text: errorMessage(err) });
-    } finally {
-      setAiBusy(null);
-    }
-  }
-
-  async function testAi() {
-    setAiBusy("test");
-    setAiMsg(null);
-    try {
-      await api.testAi(aiInput());
-      setAiMsg({ ok: true, text: "Connected — the provider replied." });
-    } catch (err) {
-      setAiMsg({ ok: false, text: errorMessage(err) });
-    } finally {
-      setAiBusy(null);
-    }
-  }
-
-  const meta = providerMeta(aiKind);
 
   return (
     <Screen title="Settings">
@@ -200,6 +447,7 @@ export default function Settings({
           {SECTIONS.map((s) => (
             <button
               key={s.id}
+              type="button"
               className="settings-nav-item"
               aria-current={section === s.id ? "true" : undefined}
               onClick={() => setSection(s.id)}
@@ -208,242 +456,14 @@ export default function Settings({
             </button>
           ))}
         </nav>
-
-        <div className="settings-body">
-          {section === "general" ? (
-            <>
-              <SectionHeader title="General" desc="Startup and background behavior." />
-              <div className="card">
-                <div className="setting-row">
-                  <div>
-                    <p className="setting-name">Start Syncy at login</p>
-                    <p className="setting-hint">
-                      Launch in the background when you sign in, so your folders keep syncing.
-                    </p>
-                  </div>
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={autostart}
-                      onChange={toggleAutostart}
-                      aria-label="Start Syncy at login"
-                    />
-                    <span className="switch-track" />
-                  </label>
-                </div>
-              </div>
-            </>
-          ) : null}
-
-          {section === "appearance" ? (
-            <>
-              <SectionHeader title="Appearance" desc="How Syncy looks on this device." />
-              <div className="card">
-                <div className="setting-row">
-                  <div>
-                    <p className="setting-name">Theme</p>
-                    <p className="setting-hint">Match the system, or pick one.</p>
-                  </div>
-                  <div className="segmented" role="group" aria-label="Theme">
-                    {THEME_OPTIONS.map((opt) => (
-                      <button
-                        key={opt.value}
-                        aria-pressed={theme === opt.value}
-                        onClick={() => chooseTheme(opt.value)}
-                      >
-                        {opt.label}
-                      </button>
-                    ))}
-                  </div>
-                </div>
-              </div>
-            </>
-          ) : null}
-
-          {section === "sync" ? (
-            <>
-              <SectionHeader title="Sync" desc="Defaults for how folders sync." />
-              <NoteCard
-                name="Engine defaults"
-                hint="New folders send & receive and rescan automatically. Per-folder overrides land here later."
-              />
-            </>
-          ) : null}
-
-          {section === "network" ? (
-            <>
-              <SectionHeader title="Network" desc="How Syncy finds and reaches your friends." />
-              <div className="card">
-                <div className="setting-row">
-                  <div>
-                    <p className="setting-name">Local network</p>
-                    <p className="setting-hint">Find devices on the same Wi-Fi automatically.</p>
-                  </div>
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={discovery?.local ?? true}
-                      disabled={!discovery}
-                      onChange={() => toggleDiscovery("local")}
-                      aria-label="Local network discovery"
-                    />
-                    <span className="switch-track" />
-                  </label>
-                </div>
-                <div className="setting-row">
-                  <div>
-                    <p className="setting-name">
-                      Internet <span className="pill">Alpha</span>
-                    </p>
-                    <p className="setting-hint">
-                      Reach friends on other networks. Works when your router supports UPnP or
-                      you've forwarded the port; both sides behind carrier NAT isn't supported
-                      yet.
-                    </p>
-                  </div>
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={discovery?.internet ?? false}
-                      disabled={!discovery}
-                      onChange={() => toggleDiscovery("internet")}
-                      aria-label="Internet discovery"
-                    />
-                    <span className="switch-track" />
-                  </label>
-                </div>
-                {discoveryError ? (
-                  <div className="setting-row">
-                    <p className="form-error" role="alert">
-                      {discoveryError}
-                    </p>
-                  </div>
-                ) : null}
-              </div>
-            </>
-          ) : null}
-
-          {section === "security" ? (
-            <>
-              <SectionHeader title="Security" desc="Device trust and access." />
-              <NoteCard
-                name="Trusted devices only"
-                hint="Only devices you pair can connect. Key management and access controls land here later."
-              />
-            </>
-          ) : null}
-
-          {section === "integrations" ? (
-            <>
-              <SectionHeader title="Integrations" desc="Optional services that extend Syncy." />
-              <div className="card">
-                <div className="setting-row">
-                  <div>
-                    <p className="setting-name">AI assistant</p>
-                    <p className="setting-hint">
-                      Bring your own provider to explain conflicts and summarize logs. Off by
-                      default; your key stays on this device and is used only when enabled.
-                    </p>
-                  </div>
-                  <label className="switch">
-                    <input
-                      type="checkbox"
-                      checked={aiEnabled}
-                      onChange={(e) => setAiEnabled(e.target.checked)}
-                      aria-label="Enable AI assistant"
-                    />
-                    <span className="switch-track" />
-                  </label>
-                </div>
-
-                <form className="form-card form-card--divider" onSubmit={saveAi}>
-                  <div className="form-grid">
-                    <div className="field">
-                      <span className="field-label">Provider</span>
-                      <Select
-                        value={aiKind}
-                        onChange={(v) => setAiKind(v as AiKind)}
-                        options={AI_PROVIDERS.map((p) => ({ value: p.value, label: p.label }))}
-                        ariaLabel="Provider"
-                      />
-                    </div>
-                    <label className="field">
-                      <span className="field-label">Model</span>
-                      <input
-                        className="input input--mono"
-                        value={aiModel}
-                        onChange={(e) => setAiModel(e.target.value)}
-                        placeholder="gpt-4o-mini"
-                      />
-                    </label>
-                    <label className="field">
-                      <span className="field-label">
-                        Base URL{meta.defaultUrl ? " (optional)" : ""}
-                      </span>
-                      <input
-                        className="input input--mono"
-                        value={aiBaseUrl}
-                        onChange={(e) => setAiBaseUrl(e.target.value)}
-                        placeholder={meta.defaultUrl || "https://your-endpoint/v1"}
-                      />
-                    </label>
-                    <label className="field">
-                      <span className="field-label">
-                        API key{aiHasKey ? " · saved" : meta.needsKey ? "" : " (not required)"}
-                      </span>
-                      <input
-                        className="input input--mono"
-                        type="password"
-                        value={aiKey}
-                        onChange={(e) => setAiKey(e.target.value)}
-                        placeholder={
-                          aiHasKey
-                            ? "•••••••• — leave blank to keep"
-                            : meta.needsKey
-                              ? "sk-…"
-                              : "not needed for local providers"
-                        }
-                      />
-                    </label>
-                  </div>
-                  {aiMsg ? (
-                    <p
-                      className={aiMsg.ok ? "form-ok" : "form-error"}
-                      role={aiMsg.ok ? "status" : "alert"}
-                    >
-                      {aiMsg.text}
-                    </p>
-                  ) : null}
-                  <div className="form-actions">
-                    <button type="submit" className="btn btn--primary" disabled={aiBusy !== null}>
-                      {aiBusy === "save" ? "Saving…" : "Save"}
-                    </button>
-                    <button
-                      type="button"
-                      className="btn btn--ghost"
-                      onClick={testAi}
-                      disabled={aiBusy !== null}
-                    >
-                      {aiBusy === "test" ? "Testing…" : "Test connection"}
-                    </button>
-                  </div>
-                </form>
-              </div>
-            </>
-          ) : null}
-
-          {section === "about" ? (
-            <>
-              <SectionHeader title="About" desc="Version and project info." />
-              <div className="card about-card">
-                <BrandMark size={44} />
-                <p className="about-name">Syncy</p>
-                <p className="mono about-version">{version ? `v${version}` : "…"}</p>
-                <p className="about-tag">Local-first, peer-to-peer folder sync.</p>
-              </div>
-            </>
-          ) : null}
-        </div>
+        <section className="settings-body" aria-labelledby={`${id}title`}>
+          <h2 className="settings-title" id={`${id}title`}>
+            {SECTIONS.find((s) => s.id === section)?.label}
+          </h2>
+          <div className="settings-content" key={section}>
+            {content()}
+          </div>
+        </section>
       </div>
     </Screen>
   );

@@ -19,7 +19,9 @@
   color: var(--text-2);
   font-weight: 500;
   text-align: left;
-  transition: background-color var(--t-fast) var(--ease);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
 }
 
 .settings-nav-item:hover {
@@ -37,34 +39,95 @@
 
 .settings-body {
   min-width: 0;
-  display: grid;
-  gap: var(--s-2);
 }
 
-/* Old rules, to be replaced together with the screen. */
+/* Level with the first entry of the list on the left. */
 .settings-title {
+  margin-bottom: var(--s-2);
   font-size: 14px;
   line-height: 32px;
   font-weight: 600;
 }
 
-.settings-desc {
-  color: var(--text-2);
-  margin-bottom: var(--s-2);
+.settings-content {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+  animation: fade-in var(--t-base) var(--ease);
 }
 
-.about-card {
+.settings-fact {
+  max-width: 60ch;
+  padding: var(--s-3) var(--s-4);
+  color: var(--text-2);
+}
+
+/* --- Integrations --- */
+
+.settings-form {
+  min-width: 0;
   display: grid;
-  justify-items: start;
-  gap: 4px;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  border: 0;
+}
+
+.settings-form:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+/* Each control fades by itself elsewhere. Here the whole form does it once. */
+.settings-form:disabled .input,
+.settings-form:disabled .btn {
+  opacity: 1;
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+/* A long error grows downwards, so the buttons stay under the pointer. */
+.settings-actions {
+  display: flex;
+  align-items: flex-start;
+  gap: var(--s-2);
+}
+
+.settings-messages {
+  flex: 1;
+  min-width: 0;
+  min-height: 32px;
+  margin-right: var(--s-2);
+  display: grid;
+  align-content: center;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+/* --- About --- */
+
+.settings-about {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
   padding: var(--s-4);
 }
 
-.about-name {
+.settings-about-name {
   font-weight: 600;
 }
 
-.about-tag {
+.settings-about-name .mono {
+  margin-left: var(--s-1);
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.settings-about-line {
   color: var(--text-2);
 }
 
@@ -74,6 +137,7 @@
     gap: 20px;
   }
 
+  /* One row on top. It wraps when the font is wide, and never scrolls sideways. */
   .settings-nav {
     display: flex;
     flex-wrap: wrap;
@@ -82,5 +146,38 @@
 
   .settings-nav-item {
     padding: 0 8px;
+  }
+
+  /* The open entry right above says it already. Screen readers still get it. */
+  .settings-title {
+    position: absolute;
+    width: 1px;
+    height: 1px;
+    margin: 0;
+    overflow: hidden;
+    clip-path: inset(50%);
+  }
+}
+
+@media (prefers-contrast: more) {
+  .settings-nav-item[aria-current="true"] {
+    outline: 1px solid var(--text);
+    outline-offset: -1px;
+  }
+
+  .settings-nav-item:focus-visible {
+    outline: 2px solid var(--accent-fill);
+    outline-offset: -2px;
+  }
+}
+
+@media (forced-colors: active) {
+  .settings-nav-item[aria-current="true"] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .settings-nav-item:focus-visible {
+    outline-width: 3px;
   }
 }
