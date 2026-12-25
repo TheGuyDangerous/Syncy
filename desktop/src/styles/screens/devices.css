@@ -1,7 +1,39 @@
-/* Old rules, to be replaced together with the screen. */
-.device-id {
-  margin-top: var(--s-2);
+/* Rules for the Devices screen (screens/Devices.tsx). */
+
+.devices-notices {
+  display: grid;
+  gap: var(--s-3);
+}
+
+.devices-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+
+/* Wide enough for "Copied", so that it does not jump. */
+.devices-copy {
+  min-width: 88px;
+}
+
+/* One click selects all of it. */
+.devices-code {
+  grid-column: 1 / -1;
   line-height: 18px;
-  color: var(--text-2);
   word-break: break-all;
+  color: var(--text-2);
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+/* Room for two lines, so that the buttons stay where they are after an answer. */
+.devices-code-note {
+  min-height: 32px;
+}
+
+.devices-result {
+  display: flex;
+  gap: 6px;
 }

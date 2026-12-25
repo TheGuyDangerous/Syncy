@@ -1,13 +1,27 @@
-import { useEffect, useRef, useState, type FormEvent } from "react";
-import { api, errorMessage, type Device, type FriendRequest } from "../lib/api";
-import { useApi } from "../lib/useApi";
-import type { NavigateProps } from "../lib/navigation";
+import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
+import {
+  api,
+  errorMessage,
+  type AddFriendResult,
+  type Device,
+  type FriendRequest,
+} from "../lib/api";
 import { isRecent, isZeroTime, shortId, timeAgo } from "../lib/format";
-import { Screen } from "../components/Screen";
-import { Icon } from "../components/Icon";
-import { StatusPill } from "../components/StatusDot";
+import type { NavigateProps } from "../lib/navigation";
+import { useApi } from "../lib/useApi";
+import { Badge } from "../components/Badge";
+import { BusyLabel } from "../components/BusyLabel";
+import { Dialog } from "../components/Dialog";
 import { EmptyState } from "../components/EmptyState";
+import { Icon } from "../components/Icon";
+import { List, Row, RowConfirm } from "../components/List";
+import { Loading } from "../components/Loading";
 import { Notice } from "../components/Notice";
+import { Screen } from "../components/Screen";
+import { Section } from "../components/Section";
+import { Group } from "../components/SettingRow";
+import { StatusText } from "../components/StatusDot";
+import { useToast } from "../components/Toast";
 
 interface Snapshot {
   invite: string;
@@ -24,349 +38,459 @@ async function loadFriends(): Promise<Snapshot> {
   return { invite: invite.code, devices, requests };
 }
 
+interface Problem {
+  title: string;
+  message: string;
+}
+
+const NOTHING = { requests: [], friends: [] };
+
+function isInvited(d: Device) {
+  return !d.trusted && !!d.pending_outgoing;
+}
+
 export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
   const { data, error, loading, reload } = useApi(loadFriends, "devices");
-  const [showAdd, setShowAdd] = useState(autoOpen);
-  const [code, setCode] = useState("");
-  const [addBusy, setAddBusy] = useState(false);
-  const [addError, setAddError] = useState<string | null>(null);
-  const [addOk, setAddOk] = useState<string | null>(null);
-  const [copied, setCopied] = useState(false);
-  const copyTimer = useRef<number | undefined>(undefined);
+  const toast = useToast();
+
+  const [adding, setAdding] = useState(autoOpen);
   const [confirmId, setConfirmId] = useState<string | null>(null);
-  const [busyId, setBusyId] = useState<string | null>(null);
-  const [reqBusy, setReqBusy] = useState<string | null>(null);
-  const [actionError, setActionError] = useState<string | null>(null);
+  const [removing, setRemoving] = useState(false);
+  /** Requests that are being answered, by device id. */
+  const [answering, setAnswering] = useState<Record<string, "accept" | "ignore">>({});
+  /** Done, but still in the data until the engine answers again. */
+  const [gone, setGone] = useState<{ requests: string[]; friends: string[] }>(NOTHING);
+  const [problem, setProblem] = useState<Problem | null>(null);
+
+  const addButton = useRef<HTMLButtonElement>(null);
+  const opener = useRef<HTMLElement>(null);
+  const notices = useRef<HTMLDivElement>(null);
 
   useEffect(() => {
     const t = window.setInterval(reload, 10000);
     return () => window.clearInterval(t);
   }, [reload]);
 
-  function openAdd() {
-    setShowAdd(true);
-    setAddError(null);
-    setAddOk(null);
+  useEffect(() => setGone(NOTHING), [data]);
+
+  // The row that caused it can be far down the list.
+  useEffect(() => {
+    if (problem) notices.current?.scrollIntoView({ block: "nearest" });
+  }, [problem]);
+
+  // Opened with "Add a friend" on another screen: the header button stands for it.
+  useEffect(() => {
+    opener.current ??= addButton.current;
+  }, []);
+
+  function openAdd(from: HTMLElement) {
+    opener.current = from;
+    setAdding(true);
   }
 
-  function closeAdd() {
-    setShowAdd(false);
-    setAddError(null);
-    setAddOk(null);
-    setCode("");
+  function friendAdded() {
+    // The button of the empty state is about to go away.
+    opener.current = addButton.current;
+    reload();
   }
 
-  async function copyCode() {
-    if (!data) return;
-    try {
-      await navigator.clipboard.writeText(data.invite);
-    } catch {
-      const ta = document.createElement("textarea");
-      ta.value = data.invite;
-      document.body.appendChild(ta);
-      ta.select();
-      document.execCommand("copy");
-      ta.remove();
-    }
-    setCopied(true);
-    window.clearTimeout(copyTimer.current);
-    copyTimer.current = window.setTimeout(() => setCopied(false), 1500);
+  function answer(request: FriendRequest, how: "accept" | "ignore") {
+    const id = request.from_id;
+    if (answering[id]) return;
+    setAnswering((a) => ({ ...a, [id]: how }));
+    setProblem(null);
+    (how === "accept" ? api.acceptFriendRequest(id) : api.rejectFriendRequest(id))
+      .then(() => {
+        setGone((g) => ({ ...g, requests: [...g.requests, id] }));
+        if (how === "accept") toast(`You're now friends with ${request.name || shortId(id)}`);
+        reload();
+      })
+      .catch((e: unknown) => {
+        setProblem({ title: `Couldn't ${how} the request`, message: errorMessage(e) });
+      })
+      .finally(() => {
+        setAnswering(({ [id]: _, ...rest }) => rest);
+      });
   }
 
-  function submitAdd(e: FormEvent) {
-    e.preventDefault();
-    const trimmed = code.trim();
-    if (!trimmed || addBusy) return;
-    setAddBusy(true);
-    setAddError(null);
-    setAddOk(null);
-    const knownFriends = new Set(
-      (data?.devices ?? []).filter((d) => d.trusted).map((d) => d.id),
-    );
+  function remove(device: Device) {
+    const name = device.name || shortId(device.id);
+    setRemoving(true);
+    setProblem(null);
     api
-      .addFriend(trimmed)
-      .then((res) => {
-        setAddBusy(false);
-        setCode("");
-        const who = res.device.name || shortId(res.device.id);
-        if (res.device.trusted) {
-          setAddOk(
-            knownFriends.has(res.device.id)
-              ? `You're already friends with ${who}.`
-              : `They'd already sent you a request — you're now friends with ${who}.`,
-          );
-        } else if (res.delivered) {
-          setAddOk("Request sent — they'll need to accept on their device.");
-        } else {
-          setAddOk(
-            "Request saved — their device isn't reachable right now. Syncy keeps retrying in the background.",
-          );
+      .unpairDevice(device.id)
+      .then(() => {
+        setGone((g) => ({ ...g, friends: [...g.friends, device.id] }));
+        reload();
+      })
+      .catch((e: unknown) => {
+        setProblem({
+          title: isInvited(device)
+            ? `Couldn't cancel the request to ${name}`
+            : `Couldn't unfriend ${name}`,
+          message: errorMessage(e),
+        });
+      })
+      .finally(() => {
+        setRemoving(false);
+        setConfirmId(null);
+      });
+  }
+
+  function requestRow(r: FriendRequest) {
+    const busy = answering[r.from_id];
+    return (
+      <Row
+        key={r.from_id}
+        icon="devices"
+        title={r.name || shortId(r.from_id)}
+        suffix="wants to connect"
+        detail={
+          <>
+            <span className="mono" title={r.from_id}>
+              {shortId(r.from_id)}
+            </span>
+            {` · ${timeAgo(r.created_at)}`}
+          </>
         }
-        reload();
-      })
-      .catch((err: unknown) => {
-        setAddBusy(false);
-        setAddError(errorMessage(err));
-      });
+        actions={
+          <>
+            <button
+              type="button"
+              className="btn btn--ghost btn--sm"
+              aria-disabled={busy ? true : undefined}
+              onClick={() => answer(r, "ignore")}
+            >
+              Ignore
+            </button>
+            <button
+              type="button"
+              className="btn btn--sm"
+              aria-disabled={busy ? true : undefined}
+              onClick={() => answer(r, "accept")}
+            >
+              <BusyLabel busy={busy === "accept"} idle="Accept" working="Working…" />
+            </button>
+          </>
+        }
+      />
+    );
   }
 
-  function accept(id: string) {
-    setReqBusy(id);
-    setActionError(null);
-    api
-      .acceptFriendRequest(id)
-      .then(() => {
-        setReqBusy(null);
-        reload();
-      })
-      .catch((err: unknown) => {
-        setReqBusy(null);
-        setActionError(errorMessage(err));
-      });
+  function friendRow(d: Device) {
+    const name = d.name || shortId(d.id);
+    const invited = isInvited(d);
+    const asked = confirmId === d.id;
+    return (
+      <Row
+        key={d.id}
+        icon="devices"
+        title={name}
+        badges={
+          invited ? <Badge>Invited</Badge> : !d.trusted ? <Badge>Not trusted</Badge> : null
+        }
+        detail={
+          <span className="mono" title={d.id}>
+            {shortId(d.id)}
+          </span>
+        }
+        meta={<Presence device={d} />}
+        actions={
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={invited ? `Cancel request to ${name}` : `Unfriend ${name}`}
+            title={invited ? "Cancel request" : "Unfriend"}
+            aria-expanded={asked}
+            onClick={() => {
+              if (!removing) setConfirmId(asked ? null : d.id);
+            }}
+          >
+            <Icon name="trash" />
+          </button>
+        }
+        below={
+          asked ? (
+            <RowConfirm
+              question={invited ? "Cancel this request?" : "Unfriend? Syncing with them stops."}
+              confirmLabel={invited ? "Remove" : "Unfriend"}
+              busyLabel="Removing…"
+              busy={removing}
+              onConfirm={() => remove(d)}
+              onCancel={() => setConfirmId(null)}
+            />
+          ) : null
+        }
+      />
+    );
   }
 
-  function ignore(id: string) {
-    setReqBusy(id);
-    setActionError(null);
-    api
-      .rejectFriendRequest(id)
-      .then(() => {
-        setReqBusy(null);
-        reload();
-      })
-      .catch((err: unknown) => {
-        setReqBusy(null);
-        setActionError(errorMessage(err));
-      });
-  }
-
-  function unfriend(deviceId: string) {
-    setBusyId(deviceId);
-    setActionError(null);
-    api
-      .unpairDevice(deviceId)
-      .then(() => {
-        setBusyId(null);
-        setConfirmId(null);
-        reload();
-      })
-      .catch((err: unknown) => {
-        setBusyId(null);
-        setConfirmId(null);
-        setActionError(errorMessage(err));
-      });
-  }
+  const requests = data?.requests.filter((r) => !gone.requests.includes(r.from_id)) ?? [];
+  const friends = data?.devices.filter((d) => !gone.friends.includes(d.id)) ?? [];
+  // When the engine is gone both say the same. The one with Retry stays.
+  const shownProblem = problem && problem.message !== error ? problem : null;
 
   return (
     <Screen
       title="Devices"
       actions={
-        <button className="btn btn--primary" onClick={() => (showAdd ? closeAdd() : openAdd())}>
-          <Icon name="plus" size={14} />
+        <button
+          type="button"
+          ref={addButton}
+          className="btn btn--primary"
+          onClick={(e) => openAdd(e.currentTarget)}
+        >
+          <Icon name="plus" />
           Add a friend
         </button>
       }
     >
-      {error ? <Notice message={error} onRetry={reload} /> : null}
-      {actionError ? <Notice message={actionError} /> : null}
+      {error || shownProblem ? (
+        <div className="devices-notices" ref={notices}>
+          {error ? (
+            <Notice title="Couldn't load your devices" message={error} onRetry={reload} />
+          ) : null}
+          {shownProblem ? <Notice {...shownProblem} /> : null}
+        </div>
+      ) : null}
+
+      {loading && !data && !error ? <Loading /> : null}
+
+      {requests.length > 0 ? (
+        <Section title="Incoming requests" note={`${requests.length} pending`}>
+          <List label="Incoming requests">{requests.map(requestRow)}</List>
+        </Section>
+      ) : null}
 
       {data ? (
-        <section className="card">
-          <div className="setting-row">
-            <div>
-              <p className="setting-name">Your invite code</p>
-              <p className="setting-hint">
-                Share this code with someone to connect. You'll both approve it once, then you're
-                friends.
-              </p>
-              <p className="mono device-id" title={data.invite}>
-                {data.invite}
-              </p>
-            </div>
-            <button className="btn btn--sm" onClick={copyCode}>
-              <Icon name="copy" size={13} />
-              {copied ? "Copied" : "Copy"}
-            </button>
-          </div>
-        </section>
-      ) : null}
-
-      {showAdd ? (
-        <form className="card form-card" onSubmit={submitAdd}>
-          <label className="field">
-            <span className="field-label">Their invite code</span>
-            <input
-              className="input input--mono"
-              value={code}
-              onChange={(e) => setCode(e.target.value)}
-              placeholder="SYNCY1-…"
-            />
-          </label>
-          <p className="setting-hint">
-            Paste the code from their Devices screen. They'll get a request to approve.
-          </p>
-          {addError ? (
-            <p className="form-error" role="alert">
-              {addError}
-            </p>
-          ) : null}
-          {addOk ? (
-            <p className="form-ok" role="status">
-              {addOk}
-            </p>
-          ) : null}
-          <div className="form-actions">
-            <button type="submit" className="btn btn--primary" disabled={addBusy || !code.trim()}>
-              {addBusy ? "Sending…" : "Send request"}
-            </button>
-            <button type="button" className="btn btn--ghost" onClick={closeAdd}>
-              {addOk ? "Done" : "Cancel"}
-            </button>
-          </div>
-        </form>
-      ) : null}
-
-      {data && data.requests.length > 0 ? (
-        <section className="card">
-          <header className="card-head">
-            <h2 className="card-title">Incoming requests</h2>
-            <StatusPill
-              tone="warn"
-              label={
-                data.requests.length === 1 ? "1 pending" : `${data.requests.length} pending`
-              }
-            />
-          </header>
-          <ul className="rows">
-            {data.requests.map((r) => (
-              <li key={r.from_id} className="row">
-                <span className="row-icon">
-                  <Icon name="devices" />
-                </span>
-                <div className="row-body">
-                  <p className="row-title">{r.name || shortId(r.from_id)} wants to connect</p>
-                  <p className="row-sub mono" title={r.from_id}>
-                    {shortId(r.from_id)} · {timeAgo(r.created_at)}
-                  </p>
-                </div>
-                <div className="row-end">
+        <>
+          <InviteCode
+            code={data.invite}
+            onFailed={() =>
+              setProblem({
+                title: "Couldn't copy your invite code",
+                message: "The code is selected now, so you can copy it with the keyboard.",
+              })
+            }
+          />
+          <Section title="Friends" note={friends.length || undefined}>
+            {friends.length > 0 ? (
+              <List label="Friends">{friends.map(friendRow)}</List>
+            ) : (
+              <EmptyState
+                size="small"
+                icon="devices"
+                title="No friends yet"
+                hint="Share your code or add someone's."
+                action={
                   <button
-                    className="btn btn--primary btn--sm"
-                    onClick={() => accept(r.from_id)}
-                    disabled={reqBusy === r.from_id}
+                    type="button"
+                    className="btn btn--sm"
+                    onClick={(e) => openAdd(e.currentTarget)}
                   >
-                    {reqBusy === r.from_id ? "Working…" : "Accept"}
-                  </button>
-                  <button
-                    className="btn btn--ghost btn--sm"
-                    onClick={() => ignore(r.from_id)}
-                    disabled={reqBusy === r.from_id}
-                  >
-                    Ignore
-                  </button>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {loading && !data ? <div className="loading">Loading…</div> : null}
-
-      {data ? (
-        <section className="card">
-          <header className="card-head">
-            <h2 className="card-title">Friends</h2>
-            <span className="card-count mono">{data.devices.length}</span>
-          </header>
-          {data.devices.length === 0 ? (
-            <EmptyState
-              icon="devices"
-              title="No friends yet"
-              hint="Share your code or add someone's."
-              action={
-                !showAdd ? (
-                  <button className="btn" onClick={openAdd}>
-                    <Icon name="plus" size={14} />
                     Add a friend
                   </button>
-                ) : undefined
-              }
-            />
-          ) : (
-            <ul className="rows">
-              {data.devices.map((d) => {
-                const pending = !d.trusted && d.pending_outgoing;
-                const active = d.trusted && isRecent(d.last_seen);
-                return (
-                  <li key={d.id} className="row">
-                    <span className="row-icon">
-                      <Icon name="devices" />
-                    </span>
-                    <div className="row-body">
-                      <p className="row-title">
-                        {d.name || shortId(d.id)}
-                        {pending ? <span className="pill">Invited</span> : null}
-                      </p>
-                      <p className="row-sub mono" title={d.id}>
-                        {shortId(d.id)}
-                      </p>
-                    </div>
-                    <div className="row-end">
-                      {confirmId === d.id ? (
-                        <>
-                          <span className="row-meta">
-                            {pending
-                              ? "Cancel this request?"
-                              : "Unfriend? Syncing with them stops."}
-                          </span>
-                          <button
-                            className="btn btn--danger btn--sm"
-                            onClick={() => unfriend(d.id)}
-                            disabled={busyId === d.id}
-                          >
-                            {busyId === d.id ? "Removing…" : pending ? "Remove" : "Unfriend"}
-                          </button>
-                          <button
-                            className="btn btn--ghost btn--sm"
-                            onClick={() => setConfirmId(null)}
-                          >
-                            Cancel
-                          </button>
-                        </>
-                      ) : (
-                        <>
-                          {pending ? (
-                            <StatusPill tone="warn" label="Waiting for them to accept" />
-                          ) : active ? (
-                            <StatusPill tone="ok" label="Online" />
-                          ) : (
-                            <StatusPill
-                              tone="idle"
-                              label={
-                                isZeroTime(d.last_seen)
-                                  ? "Not seen yet"
-                                  : `Seen ${timeAgo(d.last_seen)}`
-                              }
-                            />
-                          )}
-                          <button
-                            className="icon-btn icon-btn--danger"
-                            aria-label={`Unfriend ${d.name || shortId(d.id)}`}
-                            onClick={() => setConfirmId(d.id)}
-                          >
-                            <Icon name="trash" size={15} />
-                          </button>
-                        </>
-                      )}
-                    </div>
-                  </li>
-                );
-              })}
-            </ul>
-          )}
-        </section>
+                }
+              />
+            )}
+          </Section>
+        </>
+      ) : null}
+
+      {adding ? (
+        <AddFriendDialog
+          devices={data?.devices ?? []}
+          onAdded={friendAdded}
+          onClose={() => setAdding(false)}
+          returnFocusRef={opener}
+        />
       ) : null}
     </Screen>
+  );
+}
+
+function Presence({ device }: { device: Device }) {
+  if (isInvited(device)) return "Waiting for them to accept";
+  if (device.trusted && isRecent(device.last_seen)) return <StatusText tone="ok" label="Online" />;
+  return isZeroTime(device.last_seen) ? "Not seen yet" : `Seen ${timeAgo(device.last_seen)}`;
+}
+
+function InviteCode({ code, onFailed }: { code: string; onFailed: () => void }) {
+  const [copied, setCopied] = useState(false);
+  const text = useRef<HTMLParagraphElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+
+  async function copy() {
+    try {
+      await navigator.clipboard.writeText(code);
+    } catch {
+      // Without access to the clipboard: select the code and copy the selection.
+      if (text.current) window.getSelection()?.selectAllChildren(text.current);
+      if (!document.execCommand("copy")) return onFailed();
+      window.getSelection()?.removeAllRanges();
+    }
+    setCopied(true);
+    window.clearTimeout(timer.current);
+    timer.current = window.setTimeout(() => setCopied(false), 1500);
+  }
+
+  return (
+    <Section title="Your invite code">
+      <Group>
+        <div className="devices-invite">
+          <p className="setting-hint">
+            Share this code with someone to connect. You both approve it once.
+          </p>
+          <button type="button" className="btn btn--sm devices-copy" onClick={copy}>
+            <Icon name={copied ? "check" : "copy"} size={14} />
+            {copied ? "Copied" : "Copy"}
+          </button>
+          <p className="mono devices-code" ref={text}>
+            {code}
+          </p>
+          <span className="sr-only" role="status">
+            {copied ? "Copied" : ""}
+          </span>
+        </div>
+      </Group>
+    </Section>
+  );
+}
+
+function resultText({ device, delivered }: AddFriendResult, wereFriends: boolean): string {
+  const who = device.name || shortId(device.id);
+  if (device.trusted) {
+    return wereFriends
+      ? `You're already friends with ${who}.`
+      : `${who} had already sent you a request, so you're now friends.`;
+  }
+  return delivered
+    ? "Request sent. They need to accept it on their device."
+    : "Request saved. Their device isn't reachable right now, so Syncy will keep trying.";
+}
+
+function friendlyError(e: unknown): string {
+  const message = errorMessage(e);
+  return message.includes("not a Syncy invite code")
+    ? "That isn't a Syncy invite code. Check that you copied all of it."
+    : `Couldn't send the request: ${message}`;
+}
+
+function AddFriendDialog({
+  devices,
+  onAdded,
+  onClose,
+  returnFocusRef,
+}: {
+  devices: Device[];
+  onAdded: () => void;
+  onClose: () => void;
+  returnFocusRef: RefObject<HTMLElement | null>;
+}) {
+  const [code, setCode] = useState("");
+  const [busy, setBusy] = useState(false);
+  const [error, setError] = useState<string | null>(null);
+  const [result, setResult] = useState<string | null>(null);
+  const field = useRef<HTMLInputElement>(null);
+  const done = useRef<HTMLButtonElement>(null);
+
+  useEffect(() => {
+    if (result) done.current?.focus();
+  }, [result]);
+
+  async function submit(e: FormEvent) {
+    e.preventDefault();
+    const trimmed = code.trim();
+    if (!trimmed || busy || result) return;
+    const friends = new Set(devices.filter((d) => d.trusted).map((d) => d.id));
+    setBusy(true);
+    setError(null);
+    try {
+      const added = await api.addFriend(trimmed);
+      setResult(resultText(added, friends.has(added.device.id)));
+      onAdded();
+    } catch (err) {
+      setError(friendlyError(err));
+    }
+    setBusy(false);
+  }
+
+  function another() {
+    setCode("");
+    setResult(null);
+    field.current?.focus();
+  }
+
+  return (
+    <Dialog open title="Add a friend" busy={busy} onClose={onClose} returnFocusRef={returnFocusRef}>
+      <form onSubmit={submit}>
+        <div className="field">
+          <label className="field-label" htmlFor="devices-code">
+            Their invite code
+          </label>
+          <input
+            id="devices-code"
+            ref={field}
+            className="input input--mono"
+            value={code}
+            onChange={(e) => {
+              setCode(e.target.value);
+              setError(null);
+            }}
+            readOnly={busy || result !== null}
+            placeholder="SYNCY1-…"
+            aria-invalid={error !== null}
+            aria-describedby="devices-code-note"
+            spellCheck={false}
+            autoCapitalize="off"
+            autoComplete="off"
+          />
+          <div id="devices-code-note" className="devices-code-note">
+            {error ? (
+              <p className="form-error" role="alert" title={error}>
+                {error}
+              </p>
+            ) : !result ? (
+              <p className="field-help">
+                Paste the code from their Devices screen. They'll get a request to approve.
+              </p>
+            ) : null}
+            <div role="status">
+              {result ? (
+                <p className="form-ok devices-result">
+                  <Icon name="check" />
+                  <span>{result}</span>
+                </p>
+              ) : null}
+            </div>
+          </div>
+        </div>
+        {result ? (
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={another}>
+              Add another
+            </button>
+            <button type="button" ref={done} className="btn btn--primary" onClick={onClose}>
+              Done
+            </button>
+          </div>
+        ) : (
+          <div className="form-actions">
+            <button type="button" className="btn" onClick={onClose} disabled={busy}>
+              Cancel
+            </button>
+            <button
+              type="submit"
+              className="btn btn--primary"
+              disabled={!code.trim()}
+              aria-disabled={busy || undefined}
+            >
+              <BusyLabel busy={busy} idle="Send request" working="Sending…" />
+            </button>
+          </div>
+        )}
+      </form>
+    </Dialog>
   );
 }
