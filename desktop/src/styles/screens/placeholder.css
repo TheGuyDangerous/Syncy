@@ -1,1 +1,5 @@
-/* Rules for the History and Logs screens (screens/Placeholder.tsx). */
+/* Even lines, so that no single word is left on the last one. */
+.placeholder-hint {
+  display: block;
+  text-wrap: balance;
+}
