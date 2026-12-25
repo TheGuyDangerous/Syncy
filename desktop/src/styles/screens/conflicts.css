@@ -1,29 +1,51 @@
-/* Old rules, to be replaced together with the screen. */
-.row--stack {
-  display: block;
-}
-
-.row-main {
+/*
+ * "In <folder>, <path>" on one line. When there is not enough room, both give
+ * way evenly, and a short one stays whole.
+ */
+.conflicts-where {
   display: grid;
-  grid-template-columns: 20px minmax(0, 1fr) auto;
-  column-gap: var(--s-3);
-  align-items: center;
+  grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+  justify-content: start;
 }
 
-.row-main > .dot {
-  justify-self: center;
+.conflicts-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
 }
 
-.row--stack > .conflict-note,
-.row--stack > .form-error {
-  margin: 10px 0 0 32px;
+.conflicts-comma {
+  margin-right: 4px;
 }
 
-.conflict-note {
+/* Wide enough for "Explaining…", so that nothing moves while it runs. */
+.conflicts-explain {
+  min-width: 120px;
+}
+
+.conflicts-answer {
   padding: var(--s-3) 14px;
   border-radius: var(--r-control);
   background: var(--group);
   white-space: pre-wrap;
+  overflow-wrap: anywhere;
   -webkit-user-select: text;
   user-select: text;
+  animation: fade-in var(--t-base) var(--ease);
+}
+
+.conflicts-failed {
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.conflicts-reason {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+@media (forced-colors: active) {
+  .conflicts-answer {
+    border: 1px solid CanvasText;
+  }
 }
