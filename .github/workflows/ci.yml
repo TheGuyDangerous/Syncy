@@ -133,6 +133,10 @@ jobs:
         working-directory: desktop
         run: npm run build:sidecar
 
+      - name: Test frontend
+        working-directory: desktop
+        run: npm test
+
       - name: Build frontend
         working-directory: desktop
         run: npm run build
