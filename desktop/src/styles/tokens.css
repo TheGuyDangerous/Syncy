@@ -164,7 +164,7 @@
   --r-panel: 12px;
   --r-full: 999px;
 
-  --font: system-ui, -apple-system, "Segoe UI Variable Text", "Segoe UI", sans-serif;
+  --font: system-ui, -apple-system, sans-serif;
   --mono: ui-monospace, "SF Mono", SFMono-Regular, Menlo, "Cascadia Mono", Consolas, monospace;
 
   --t-fast: 100ms;
@@ -179,8 +179,13 @@
   --head: 52px;
 }
 
-/* Windows 11 uses smaller corners: 4 for controls, 8 for surfaces. */
+/*
+ * Windows 11 uses smaller corners: 4 for controls, 8 for surfaces. Its own font
+ * comes first, because system-ui is still the older Segoe UI there, which has no
+ * weight between normal and semibold.
+ */
 :root[data-platform="windows"] {
+  --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --r-row: 4px;
   --r-control: 4px;
   --r-group: 8px;

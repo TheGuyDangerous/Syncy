@@ -1,5 +1,9 @@
 import { useId } from "react";
 
+/**
+ * The two linked devices on their dark tile. Below 24px there is no tile: it would
+ * leave the marks too small, and on a dark window it could not be seen.
+ */
 export function BrandMark({ size = 26, className }: { size?: number; className?: string }) {
   const gradient = `${useId()}g`;
   const small = size < 24;
@@ -7,7 +11,7 @@ export function BrandMark({ size = 26, className }: { size?: number; className?:
     <svg
       width={size}
       height={size}
-      viewBox="0 0 96 96"
+      viewBox={small ? "21 19 56 56" : "0 0 96 96"}
       className={className ? `brand-glyph ${className}` : "brand-glyph"}
       aria-hidden="true"
     >
@@ -17,7 +21,7 @@ export function BrandMark({ size = 26, className }: { size?: number; className?:
           <stop offset="1" stopColor="#7c5cff" />
         </linearGradient>
       </defs>
-      <rect width="96" height="96" rx="22" fill="#0c0f16" />
+      {small ? null : <rect width="96" height="96" rx="22" fill="#0c0f16" />}
       <line
         x1="36"
         y1="60"
@@ -28,7 +32,7 @@ export function BrandMark({ size = 26, className }: { size?: number; className?:
         strokeLinecap="round"
       />
       <circle cx="36" cy="60" r="13" fill={`url(#${gradient})`} />
-      <circle cx="60" cy="36" r="12.5" fill="none" stroke="#ffffff" strokeWidth={small ? 5.5 : 4} />
+      <circle cx="60" cy="36" r="12.5" fill="none" stroke={small ? "currentColor" : "#ffffff"} strokeWidth={small ? 5.5 : 4} />
     </svg>
   );
 }

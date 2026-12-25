@@ -26,7 +26,9 @@ html[data-platform="linux"]:not([data-maximized]) .app::after {
 
 /* --- Title strip and window buttons, Windows and Linux --- */
 
+/* On top, but last in the page, so that Tab does not start with the window buttons. */
 .strip {
+  order: -1;
   grid-column: 1 / -1;
   height: var(--strip);
   flex: none;
@@ -228,8 +230,6 @@ html[data-fullscreen] .sidebar-top {
 
 .side-foot-state {
   font-weight: 500;
-  -webkit-user-select: text;
-  user-select: text;
 }
 
 .side-foot-id {

@@ -51,12 +51,11 @@ svg {
   flex: none;
 }
 
-/* Names, paths, ids, codes and messages can be selected and copied. */
+/* Paths, ids, codes and messages can be selected and copied. See lib/pageHabits.ts. */
 input,
 textarea,
 .mono,
 .path,
-.row-name,
 .side-foot-id,
 .notice-text,
 .form-error,
@@ -98,11 +97,6 @@ textarea,
 /* Moved to by the app, not by the user. It needs no ring. */
 h1:focus-visible {
   outline: none;
-}
-
-::selection {
-  background: var(--accent-fill);
-  color: var(--on-fill);
 }
 
 @keyframes fade-in {

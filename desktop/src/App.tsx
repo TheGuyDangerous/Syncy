@@ -1,9 +1,12 @@
+import { listen } from "@tauri-apps/api/event";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState, type UIEvent } from "react";
 import { api } from "./lib/api";
 import { useEngine } from "./lib/engine";
 import type { Navigate, View } from "./lib/navigation";
+import { clearSelection, dropPageHabits } from "./lib/pageHabits";
+import { scrollKeyTarget } from "./lib/scrollKeys";
 import { initTheme, syncAppearance } from "./lib/theme";
-import { useApi } from "./lib/useApi";
+import { useApi, useRefresh } from "./lib/useApi";
 import { useWindow } from "./lib/useWindow";
 import { Sidebar } from "./components/Sidebar";
 import { TitleBar } from "./components/TitleBar";
@@ -76,21 +79,12 @@ function screenFor({ view, section }: Place, onNavigate: Navigate) {
 /** Keeps the counts and the engine state in the sidebar fresh. */
 function useShell() {
   const engine = useEngine();
-  const { data, busy, reload } = useApi(loadShell, "shell");
-  const pause = !data ? 1500 : engine === "offline" ? 5000 : 15000;
-  useEffect(() => {
-    // A request that never gets an answer must not stop the refresh for good.
-    const t = window.setTimeout(reload, busy ? 15000 : pause);
-    return () => window.clearTimeout(t);
-  }, [busy, pause, reload]);
-  return { engine, data };
+  const shell = useApi(loadShell, "shell");
+  useRefresh(shell, !shell.data ? 1500 : engine === "offline" ? 5000 : 15000);
+  return { engine, data: shell.data };
 }
 
-/** The webview's own menu offers Reload, Back and Print. That is a web page, not an app. */
-function hidePageMenu(e: MouseEvent) {
-  const onField = e.target instanceof Element && e.target.closest("input, textarea");
-  if (!onField && !window.getSelection()?.toString()) e.preventDefault();
-}
+const dialogOpen = () => document.querySelector("dialog[open]") !== null;
 
 export default function App() {
   const { platform } = useWindow();
@@ -99,6 +93,7 @@ export default function App() {
   const panel = useRef<HTMLElement>(null);
 
   const navigate = useCallback<Navigate>((view, section) => {
+    clearSelection();
     setPlace((p) =>
       p.view === view && (!section || p.section === section)
         ? p
@@ -109,25 +104,49 @@ export default function App() {
   // The window starts hidden. This shows it, now that there is something to see.
   useEffect(() => void syncAppearance(), []);
 
+  useEffect(() => dropPageHabits(platform, import.meta.env.PROD), [platform]);
+
+  // On macOS this is in the app menu, with its key; see lib.rs.
   useEffect(() => {
-    if (!import.meta.env.PROD) return;
-    document.addEventListener("contextmenu", hidePageMenu);
-    return () => document.removeEventListener("contextmenu", hidePageMenu);
-  }, []);
+    const stop = listen("open-settings", () => {
+      if (!dialogOpen()) navigate("settings");
+    });
+    return () => void stop.then((off) => off()).catch(() => {});
+  }, [navigate]);
 
   useEffect(() => {
     function onKeyDown(e: KeyboardEvent) {
-      const mod = platform === "macos" ? e.metaKey : e.ctrlKey;
-      if (e.key !== "," || !mod || document.querySelector("dialog[open]")) return;
+      if (e.defaultPrevented || dialogOpen()) return;
+      if (platform !== "macos" && e.key === "," && e.ctrlKey) {
+        e.preventDefault();
+        navigate("settings");
+        return;
+      }
+      // The panel scrolls and not the page, so without this the keys do nothing
+      // until something inside the panel has the focus.
+      const top = panel.current && scrollKeyTarget(e, panel.current);
+      if (top == null) return;
       e.preventDefault();
-      navigate("settings");
+      const calm =
+        !e.repeat &&
+        !e.key.startsWith("Arrow") &&
+        !window.matchMedia("(prefers-reduced-motion: reduce)").matches;
+      panel.current?.scrollTo({ top, behavior: calm ? "smooth" : "instant" });
     }
     window.addEventListener("keydown", onKeyDown);
     return () => window.removeEventListener("keydown", onKeyDown);
   }, [platform, navigate]);
 
+  const lastVisit = useRef(place.visit);
   useLayoutEffect(() => {
+    if (place.visit === lastVisit.current) return;
+    lastVisit.current = place.visit;
     if (panel.current) panel.current.scrollTop = 0;
+    // The button that led here is gone with the old screen, and the focus with it.
+    const focused = document.activeElement;
+    if (!focused || focused === document.body) {
+      panel.current?.querySelector<HTMLElement>("h1")?.focus();
+    }
   }, [place.visit]);
 
   function onScroll(e: UIEvent<HTMLElement>) {
@@ -138,7 +157,6 @@ export default function App() {
   return (
     <ToastProvider>
       <div className="app" data-tauri-drag-region>
-        <TitleBar />
         <Sidebar
           view={place.view}
           onNavigate={navigate}
@@ -152,6 +170,8 @@ export default function App() {
             {screenFor(place, navigate)}
           </div>
         </main>
+        {/* Shown on top, but last for the Tab key: see .strip. */}
+        <TitleBar />
       </div>
     </ToastProvider>
   );

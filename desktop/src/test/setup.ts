@@ -3,6 +3,7 @@ import { afterEach, vi } from "vitest";
 
 // The page is always inside a Tauri window. There is none here.
 vi.mock("@tauri-apps/api/core", () => ({ invoke: vi.fn(async () => null) }));
+vi.mock("@tauri-apps/api/event", () => ({ listen: vi.fn(async () => () => {}) }));
 vi.mock("@tauri-apps/api/window", () => {
   const appWindow = {
     isMaximized: vi.fn(async () => false),
@@ -23,6 +24,9 @@ HTMLDialogElement.prototype.close ??= function (this: HTMLDialogElement) {
   this.removeAttribute("open");
 };
 Element.prototype.scrollIntoView ??= () => {};
+Element.prototype.scrollTo ??= () => {};
+window.matchMedia ??= (media) =>
+  Object.assign(new EventTarget(), { media, matches: false }) as MediaQueryList;
 
 // Newer versions of Node have an own, empty localStorage that hides the one of jsdom.
 if (!globalThis.localStorage) {

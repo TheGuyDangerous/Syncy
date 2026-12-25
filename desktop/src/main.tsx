@@ -30,7 +30,6 @@ class ErrorBoundary extends React.Component<React.PropsWithChildren, BoundarySta
 function Crash({ error }: { error: Error }) {
   return (
     <div className="crash">
-      <TitleBar />
       <div className="crash-top" data-tauri-drag-region="deep" />
       <main className="crash-body">
         <h1 className="head-title">Syncy ran into a problem</h1>
@@ -49,6 +48,7 @@ function Crash({ error }: { error: Error }) {
           </pre>
         </details>
       </main>
+      <TitleBar />
     </div>
   );
 }

@@ -2,13 +2,22 @@ use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
+#[cfg(target_os = "macos")]
+use tauri::menu::HELP_SUBMENU_ID;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
 use tauri::window::Color;
+#[cfg(target_os = "macos")]
+use tauri::Emitter;
 use tauri::{Manager, Theme, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
+#[cfg(target_os = "macos")]
+use tauri_plugin_opener::OpenerExt;
 use tauri_plugin_shell::process::CommandEvent;
 use tauri_plugin_shell::ShellExt;
+
+#[cfg(target_os = "macos")]
+const WEBSITE: &str = "https://github.com/TheGuyDangerous/Syncy";
 
 const API_ADDR: &str = "127.0.0.1:22062";
 
@@ -179,6 +188,49 @@ fn kill_stale_engine(dir: &std::path::Path) {
     }
 }
 
+/// The default menu has no Settings, and its Help menu is empty on macOS.
+#[cfg(target_os = "macos")]
+fn app_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::default(app)?;
+    if let Some(app_items) = menu.items()?.first().and_then(|item| item.as_submenu()) {
+        // The first entry is About.
+        app_items.insert_items(
+            &[
+                &PredefinedMenuItem::separator(app)?,
+                &MenuItem::with_id(app, "settings", "Settings…", true, Some("Cmd+,"))?,
+            ],
+            1,
+        )?;
+    }
+    if let Some(item) = menu.get(HELP_SUBMENU_ID) {
+        if let Some(help) = item.as_submenu() {
+            help.append(&MenuItem::with_id(
+                app,
+                "website",
+                "Syncy on GitHub",
+                true,
+                None::<&str>,
+            )?)?;
+        }
+    }
+    Ok(menu)
+}
+
+#[cfg(target_os = "macos")]
+fn on_app_menu(app: &tauri::AppHandle, id: &str) {
+    match id {
+        "settings" => {
+            show_main(app);
+            // App.tsx opens the screen.
+            let _ = app.emit("open-settings", ());
+        }
+        "website" => {
+            let _ = app.opener().open_url(WEBSITE, None::<&str>);
+        }
+        _ => {}
+    }
+}
+
 fn build_tray(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
     let open = MenuItem::with_id(app, "open", "Open Syncy", true, None::<&str>)?;
     let sep = PredefinedMenuItem::separator(app)?;
@@ -225,6 +277,12 @@ pub fn run() {
         builder = builder.plugin(tauri_plugin_single_instance::init(|app, _args, _cwd| {
             show_main(app);
         }));
+    }
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder
+            .menu(app_menu)
+            .on_menu_event(|app, event| on_app_menu(app, event.id.as_ref()));
     }
     let app = builder
         .manage(WindowState::default())
