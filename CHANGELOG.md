@@ -124,7 +124,36 @@ reaches its first release.
   SIGINT/SIGTERM; data directory, listen and API addresses are configurable.
   Completes the daemon and M5.
 
+### Changed
+- **Redesigned desktop app** with complete light and dark themes. The window is
+  now two surfaces, a quiet sidebar and one rounded panel, with system fonts,
+  one neutral main button per screen and colour only where something needs you.
+- **Native window on macOS**: the system draws the frame, so the window has real
+  rounded corners, a shadow, traffic lights and full screen. Windows and Linux
+  keep an undecorated window with drawn buttons and the system's shadow and
+  resize edges. The window frame follows the theme picked in the app.
+- The Dashboard title says whether anything needs you: conflicts first, then
+  connection requests, then what is missing to get started.
+- "Transfers" is now called **Sharing**, because it lists what you and your
+  friends share. Friends who were away are asked again by themselves.
+- Adding a folder and adding a friend are dialogs, and finished actions show a
+  short message. Conflicts name the file, its folder, and the device and time of
+  the other copy.
+- Screens open with the data they had last and refresh in place. Dashboard,
+  Folders and Conflicts now refresh by themselves too.
+- The sidebar keeps its labels in small windows, shows open conflicts and
+  requests, and opens Settings with Cmd/Ctrl+comma. The desktop front-end has
+  component tests and a contrast check for every theme, both run in CI.
+
 ### Fixed
+- The Versions screen works with the real engine. It expected other field names
+  than the engine sends and failed as soon as a file had two versions.
+- The sidebar says "Engine offline" when the engine stops, also after it had
+  answered before, and starting the app no longer opens with an error while the
+  engine is still coming up.
+- On macOS a click on the Dock icon brings a closed window back.
+- Navigation in small windows, menus and row actions have names for screen
+  readers, and keyboard focus no longer gets lost after a removal or a dialog.
 - The control API now answers CORS preflight requests and sends
   `Access-Control-Allow-Origin`, so the desktop app's web view can actually read
   the engine's responses. Without it, a healthy engine still showed as
@@ -185,9 +214,9 @@ reaches its first release.
   password key field that shows "saved" without echoing the key, and a Test
   Connection button. The Conflicts screen gained a per-file **Explain** action
   that asks the assistant why a file conflicts and how to resolve it.
-- Custom window frame: the desktop app draws its own titlebar (brand, drag
-  region, minimize / maximize / close, resizable edges) instead of the native OS
-  chrome, so the window is themed with the app in both light and dark. Close
-  still hides to the tray.
+- Custom window frame, today on Windows and Linux only: the desktop app draws its
+  own titlebar (brand, drag region, minimize / maximize / close) instead of the
+  native OS chrome, so the window is themed with the app in both light and dark.
+  Close still hides to the tray.
 - New app icon — a linked-peers mark on a dark ground — shared across the desktop
   installers and the Android app.

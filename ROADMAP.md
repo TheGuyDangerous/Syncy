@@ -23,7 +23,7 @@ Bidirectional convergence over a connection; version history with rollback; vers
 mDNS LAN‑first discovery; a token‑authenticated local HTTP control API; and the `syncyd` daemon that ties it together — identity, metadata, QUIC listener (trusted peers only), discovery‑driven sync, and the control API, with graceful shutdown.
 
 ## M6 — Desktop app (Tauri) ✅
-Premium, dark‑first UI wired to the daemon: the engine ships as a bundled sidecar; a system‑tray background service with close‑to‑tray; a sidebar app shell; Dashboard, Devices, Folders (add/remove), Conflicts, Versions and Settings (theme, AI‑provider BYOK, launch‑at‑startup) screens; Transfers/History/Logs as placeholders pending live feeds.
+Native‑feeling UI with full light and dark themes, wired to the daemon: the engine ships as a bundled sidecar; a system‑tray background service with close‑to‑tray; the system's own window frame on macOS; a sidebar app shell; Dashboard, Folders (add/remove), Devices, Sharing, Conflicts, Versions and Settings (theme, AI‑provider BYOK, launch‑at‑startup) screens; History and Logs as placeholders pending live feeds.
 
 ## M7 — Mobile app (Flutter, Android) 🚧 (next)
 Companion app on the `flutter` branch: pairing, folder selection (media/downloads/documents/custom), manual + automatic + background sync, progress, history, notifications.
