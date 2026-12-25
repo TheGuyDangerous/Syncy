@@ -2,6 +2,7 @@ import { Screen } from "../components/Screen";
 import { EmptyState } from "../components/EmptyState";
 import type { IconName } from "../components/Icon";
 
+/** A page without data yet. It says so, and promises nothing. */
 export default function Placeholder({
   title,
   icon,
@@ -15,7 +16,11 @@ export default function Placeholder({
 }) {
   return (
     <Screen title={title}>
-      <EmptyState icon={icon} title={emptyTitle} hint={emptyHint} />
+      <EmptyState
+        icon={icon}
+        title={emptyTitle}
+        hint={<span className="placeholder-hint">{emptyHint}</span>}
+      />
     </Screen>
   );
 }
