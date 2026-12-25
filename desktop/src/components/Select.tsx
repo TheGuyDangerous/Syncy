@@ -3,7 +3,9 @@ import { Icon } from "./Icon";
 
 const LIST_MAX = 280;
 const OPTION_HEIGHT = 32;
-const LIST_FRAME = 14; // padding, border and the gap to the button
+const LIST_FRAME = 10; // padding and border
+const LIST_GAP = 4;
+const LIST_ROOM = 12; // between the list and the edge of the panel, for its shadow
 
 export interface SelectOption {
   value: string;
@@ -27,7 +29,7 @@ export function Select({
   placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
-  const [above, setAbove] = useState(false);
+  const [place, setPlace] = useState({ above: false, maxHeight: LIST_MAX });
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -41,19 +43,22 @@ export function Select({
   function show() {
     if (options.length === 0) return;
     setActive(selectedIndex >= 0 ? selectedIndex : 0);
-    setAbove(!fitsBelow());
+    setPlace(findPlace());
     setOpen(true);
   }
 
   // Opens downwards, unless there is no room for the list and more of it above.
-  function fitsBelow() {
+  function findPlace() {
     const button = buttonRef.current;
-    if (!button) return true;
+    const area = button?.closest(".dialog, .panel")?.getBoundingClientRect();
+    if (!button || !area) return { above: false, maxHeight: LIST_MAX };
     const at = button.getBoundingClientRect();
-    const area = button.closest(".dialog, .panel")?.getBoundingClientRect();
+    const below = area.bottom - at.bottom - LIST_GAP - LIST_ROOM;
+    const over = at.top - area.top - LIST_GAP - LIST_ROOM;
     const needed = Math.min(options.length * OPTION_HEIGHT + LIST_FRAME, LIST_MAX);
-    const below = (area?.bottom ?? window.innerHeight) - at.bottom;
-    return below >= needed || below >= at.top - (area?.top ?? 0);
+    const above = below < needed && over > below;
+    const room = Math.max(above ? over : below, 3 * OPTION_HEIGHT);
+    return { above, maxHeight: Math.min(room, LIST_MAX) };
   }
 
   function hide(refocus: boolean) {
@@ -147,7 +152,8 @@ export function Select({
       {open ? (
         <ul
           ref={listRef}
-          className={above ? "select-list select-list--above" : "select-list"}
+          className={place.above ? "select-list select-list--above" : "select-list"}
+          style={{ maxHeight: place.maxHeight }}
           role="listbox"
           tabIndex={0}
           aria-label={ariaLabel}

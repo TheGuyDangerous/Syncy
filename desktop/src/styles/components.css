@@ -287,7 +287,6 @@
   left: 0;
   right: 0;
   z-index: 20;
-  max-height: 280px;
   overflow-y: auto;
   padding: 4px;
   border: 1px solid var(--line);
@@ -295,6 +294,11 @@
   background: var(--float);
   box-shadow: var(--shadow-pop);
   animation: fade-in var(--t-fast) var(--ease);
+}
+
+/* The same surface as the dialog under it, so its edge has to show by itself. */
+.dialog-box .select-list {
+  border-color: var(--line-strong);
 }
 
 .select-list--above {
@@ -752,6 +756,16 @@
   --fill-hover: var(--up-hover);
 }
 
+/* On a dialog the usual fill can hardly be seen. */
+.dialog-box .notice--info {
+  background: var(--fill);
+}
+
+/* "Retry" stays at the edge, where the longer "Retrying…" starts to its left. */
+.notice .busy-label {
+  justify-items: end;
+}
+
 .notice-text {
   flex: 1;
   min-width: 0;
@@ -884,6 +898,8 @@
 .dialog[open] {
   display: grid;
   place-items: center;
+  /* In a low window the top of a tall box must stay in reach. */
+  place-items: safe center;
 }
 
 .dialog::backdrop {
@@ -959,7 +975,8 @@
 }
 
 .toast {
-  max-width: 360px;
+  max-width: 440px;
+  text-wrap: balance;
   display: flex;
   align-items: center;
   gap: 10px;

@@ -3,3 +3,7 @@
 .folders-id {
   overflow-wrap: anywhere;
 }
+
+.folders-known > .notice {
+  margin-top: var(--s-3);
+}

@@ -421,62 +421,74 @@ function AddByPathDialog({ folders, onClose, onAdded, returnFocusRef }: AddDialo
       returnFocusRef={returnFocusRef}
     >
       <form onSubmit={submit}>
-        <div className="form-grid">
-          <label className="field">
-            <span className="field-label">Folder ID</span>
-            <input
-              ref={idField}
-              className="input input--mono"
-              value={id}
-              onChange={(e) => setId(e.target.value)}
-              placeholder="documents"
-              aria-invalid={missing && noId}
-              aria-describedby={missing && noId ? "folders-missing" : undefined}
-              spellCheck={false}
-              autoCapitalize="off"
-              autoComplete="off"
-            />
-          </label>
-          <label className="field">
-            <span className="field-label">Name (optional)</span>
-            <input
-              className="input"
-              value={name}
-              onChange={(e) => setName(e.target.value)}
-              placeholder="Documents"
-              spellCheck={false}
-              autoComplete="off"
-            />
-          </label>
+        <div>
+          <div className="form-grid">
+            <label className="field">
+              <span className="field-label">Folder ID</span>
+              <input
+                ref={idField}
+                className="input input--mono"
+                value={id}
+                onChange={(e) => setId(e.target.value)}
+                aria-invalid={missing && noId}
+                aria-describedby={missing && noId ? "folders-missing" : "folders-known"}
+                spellCheck={false}
+                autoCapitalize="off"
+                autoComplete="off"
+              />
+            </label>
+            <label className="field">
+              <span className="field-label">Name (optional)</span>
+              <input
+                className="input"
+                value={name}
+                onChange={(e) => setName(e.target.value)}
+                spellCheck={false}
+                autoComplete="off"
+              />
+            </label>
+          </div>
+          <div id="folders-known" className="folders-known" role="status">
+            {known ? (
+              <Notice
+                tone="info"
+                message={
+                  <>
+                    This ID is in use. Adding it again replaces the path, name and direction of{" "}
+                    <bdi>{known.label || known.id}</bdi>.
+                  </>
+                }
+              />
+            ) : null}
+          </div>
         </div>
-        <label className="field">
-          <span className="field-label">Path</span>
+        <div className="field">
+          <label className="field-label" htmlFor="folders-path">
+            Path
+          </label>
           <input
+            id="folders-path"
             ref={pathField}
-            className="input input--mono"
+            className="input"
             value={path}
             onChange={(e) => setPath(e.target.value)}
-            placeholder={EXAMPLE_PATH[getPlatform()]}
             aria-invalid={missing && noPath}
-            aria-describedby={missing && noPath ? "folders-missing" : undefined}
+            aria-describedby={`folders-path-help${missing && noPath ? " folders-missing" : ""}`}
             spellCheck={false}
             autoCapitalize="off"
             autoComplete="off"
           />
-        </label>
-        <DirectionField value={direction} onChange={setDirection} />
-        {known ? (
-          <p className="field-help folders-id" role="status">
-            This ID is in use. Adding it again replaces the path, name and direction of{" "}
-            <bdi>{known.label || known.id}</bdi>.
+          <p className="field-help" id="folders-path-help">
+            The whole path, like <span className="mono">{EXAMPLE_PATH[getPlatform()]}</span>.
           </p>
-        ) : null}
+        </div>
+        <DirectionField value={direction} onChange={setDirection} />
         <FormError
           id="folders-missing"
           message={missing ? "Folder ID and path are required." : error}
         />
         <div className="form-actions">
-          <AddButtons busy={busy} onCancel={onClose} />
+          <AddButtons busy={busy} replaces={known !== undefined} onCancel={onClose} />
         </div>
       </form>
     </Dialog>
@@ -519,14 +531,26 @@ function FormError({ id, message }: { id?: string; message: string | null }) {
 }
 
 /** Not `disabled` while busy: that would drop the focus, and an error can still come. */
-function AddButtons({ busy, onCancel }: { busy: boolean; onCancel: () => void }) {
+function AddButtons({
+  busy,
+  replaces = false,
+  onCancel,
+}: {
+  busy: boolean;
+  replaces?: boolean;
+  onCancel: () => void;
+}) {
   return (
     <>
       <button type="button" className="btn" onClick={onCancel} disabled={busy}>
         Cancel
       </button>
       <button type="submit" className="btn btn--primary" aria-disabled={busy || undefined}>
-        <BusyLabel busy={busy} idle="Add folder" working="Adding…" />
+        <BusyLabel
+          busy={busy}
+          idle={replaces ? "Replace folder" : "Add folder"}
+          working={replaces ? "Replacing…" : "Adding…"}
+        />
       </button>
     </>
   );

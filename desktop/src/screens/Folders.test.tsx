@@ -139,8 +139,11 @@ it("needs an id and a path, and says when the id is in use", async () => {
 
   await user.keyboard("camera");
   expect(dialog.getByRole("status").textContent).toContain("replaces the path, name and direction");
+  expect(document.activeElement?.getAttribute("aria-describedby")).toBe(dialog.getByRole("status").id);
+  expect(dialog.getByRole("button", { name: "Replace folder" })).toBeTruthy();
   await user.keyboard("-2{Enter}");
-  expect(dialog.queryByRole("status")).toBeNull();
+  expect(dialog.getByRole("status").textContent).toBe("");
+  expect(dialog.getByRole("button", { name: "Add folder" })).toBeTruthy();
   expect(document.activeElement).toBe(dialog.getByLabelText("Path"));
   expect(api.addFolder).not.toHaveBeenCalled();
 
