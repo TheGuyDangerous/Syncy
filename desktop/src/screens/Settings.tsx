@@ -9,6 +9,7 @@ import {
   type AiConfigInput,
   type DiscoverySettings,
 } from "../lib/api";
+import type { NavigateProps } from "../lib/navigation";
 import { Screen } from "../components/Screen";
 import { Select } from "../components/Select";
 import { BrandMark } from "../components/BrandMark";
@@ -72,8 +73,12 @@ function NoteCard({ name, hint }: { name: string; hint: string }) {
   );
 }
 
-export default function Settings() {
-  const [section, setSection] = useState<SectionId>("general");
+export default function Settings({
+  initialSection,
+}: NavigateProps & { initialSection?: string }) {
+  const [section, setSection] = useState<SectionId>(
+    () => SECTIONS.find((s) => s.id === initialSection)?.id ?? "general",
+  );
   const [theme, setTheme] = useState<ThemePref>(getThemePref);
   const [version, setVersion] = useState<string | null>(null);
   const [autostart, setAutostart] = useState(false);

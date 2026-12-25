@@ -9,6 +9,7 @@ import {
   type SharedFolder,
 } from "../lib/api";
 import { useApi } from "../lib/useApi";
+import type { NavigateProps } from "../lib/navigation";
 import { isRecent, shortId } from "../lib/format";
 import { Screen } from "../components/Screen";
 import { Icon } from "../components/Icon";
@@ -32,8 +33,8 @@ type RemoteState =
   | { state: "offline" }
   | { state: "error"; message: string };
 
-export default function Transfers() {
-  const { data, error, loading, reload } = useApi(loadSharing);
+export default function Transfers(_props: NavigateProps) {
+  const { data, error, loading, reload } = useApi(loadSharing, "sharing");
   const [remote, setRemote] = useState<Record<string, RemoteState>>({});
   const [busyKey, setBusyKey] = useState<string | null>(null);
   const [actionError, setActionError] = useState<string | null>(null);
@@ -173,7 +174,7 @@ export default function Transfers() {
   }
 
   return (
-    <Screen title="Transfers">
+    <Screen title="Sharing">
       <p className="screen-desc">
         Folders your friends share with you, and what you share with them.
       </p>

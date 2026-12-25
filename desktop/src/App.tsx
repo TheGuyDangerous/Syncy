@@ -1,12 +1,13 @@
-import { useEffect, useState } from "react";
+import { useCallback, useEffect, useLayoutEffect, useRef, useState, type UIEvent } from "react";
 import { api } from "./lib/api";
+import { useEngine } from "./lib/engine";
+import type { Navigate, View } from "./lib/navigation";
+import { initTheme, syncAppearance } from "./lib/theme";
 import { useApi } from "./lib/useApi";
-import { initTheme } from "./lib/theme";
-import { shortId } from "./lib/format";
-import { BrandMark } from "./components/BrandMark";
-import { Icon, type IconName } from "./components/Icon";
-import { StatusDot, type Tone } from "./components/StatusDot";
+import { useWindow } from "./lib/useWindow";
+import { Sidebar } from "./components/Sidebar";
 import { TitleBar } from "./components/TitleBar";
+import { ToastProvider } from "./components/Toast";
 import Dashboard from "./screens/Dashboard";
 import Devices from "./screens/Devices";
 import Folders from "./screens/Folders";
@@ -18,146 +19,140 @@ import Versions from "./screens/Versions";
 
 initTheme();
 
-type View =
-  | "dashboard"
-  | "devices"
-  | "folders"
-  | "transfers"
-  | "history"
-  | "versions"
-  | "conflicts"
-  | "logs"
-  | "settings";
-
-const NAV: { view: View; label: string; icon: IconName }[] = [
-  { view: "dashboard", label: "Dashboard", icon: "dashboard" },
-  { view: "devices", label: "Devices", icon: "devices" },
-  { view: "folders", label: "Folders", icon: "folder" },
-  { view: "transfers", label: "Transfers", icon: "transfers" },
-  { view: "history", label: "History", icon: "history" },
-  { view: "versions", label: "Versions", icon: "versions" },
-  { view: "conflicts", label: "Conflicts", icon: "conflicts" },
-  { view: "logs", label: "Logs", icon: "logs" },
-  { view: "settings", label: "Settings", icon: "settings" },
-];
-
-async function loadShell() {
-  const [status, conflicts] = await Promise.all([api.status(), api.conflicts()]);
-  return { status, conflictCount: conflicts.length };
+interface Place {
+  view: View;
+  section?: string;
+  /** Counts every move, so that opening another section starts the screen again. */
+  visit: number;
 }
 
-function screenFor(view: View) {
+async function loadShell() {
+  const [status, conflicts, requests] = await Promise.all([
+    api.status(),
+    api.conflicts(),
+    // Only a number in the sidebar, so the rest does not depend on it.
+    api.friendRequests().then((list) => list.length, () => 0),
+  ]);
+  return { deviceId: status.device_id, conflicts: conflicts.length, requests };
+}
+
+function screenFor({ view, section }: Place, onNavigate: Navigate) {
   switch (view) {
     case "dashboard":
-      return <Dashboard />;
+      return <Dashboard onNavigate={onNavigate} />;
     case "devices":
-      return <Devices />;
+      return <Devices onNavigate={onNavigate} autoOpen={section === "add"} />;
     case "folders":
-      return <Folders />;
+      return <Folders onNavigate={onNavigate} autoOpen={section === "add"} />;
     case "transfers":
-      return <Transfers />;
+      return <Transfers onNavigate={onNavigate} />;
     case "history":
       return (
         <Placeholder
           title="History"
-          description="A record of what synced, when, and from where."
           icon="history"
-          emptyTitle="No activity yet"
-          emptyHint="Changes show up here as your folders sync."
+          emptyTitle="History isn't available yet"
+          emptyHint="Syncy doesn't keep a record of past syncs yet. Conflicts and Versions show what it kept."
         />
       );
     case "versions":
-      return <Versions />;
+      return <Versions onNavigate={onNavigate} />;
     case "conflicts":
-      return <Conflicts />;
+      return <Conflicts onNavigate={onNavigate} />;
     case "logs":
       return (
         <Placeholder
           title="Logs"
-          description="Raw engine output for troubleshooting."
           icon="logs"
-          emptyTitle="No log entries yet"
-          emptyHint="Engine events stream here while Syncy runs."
+          emptyTitle="Logs aren't available yet"
+          emptyHint="The sync engine's messages will show up here in a later version."
         />
       );
     case "settings":
-      return <Settings />;
+      return <Settings onNavigate={onNavigate} initialSection={section} />;
   }
 }
 
-export default function App() {
-  const [view, setView] = useState<View>("dashboard");
-  const shell = useApi(loadShell);
-
+/** Keeps the counts and the engine state in the sidebar fresh. */
+function useShell() {
+  const engine = useEngine();
+  const { data, busy, reload } = useApi(loadShell, "shell");
+  const pause = !data ? 1500 : engine === "offline" ? 5000 : 15000;
   useEffect(() => {
-    const t = window.setInterval(shell.reload, 15000);
-    return () => window.clearInterval(t);
-  }, [shell.reload]);
-
-  useEffect(() => {
-    if (shell.data || shell.loading) return;
-    const t = window.setTimeout(shell.reload, 1500);
+    // A request that never gets an answer must not stop the refresh for good.
+    const t = window.setTimeout(reload, busy ? 15000 : pause);
     return () => window.clearTimeout(t);
-  }, [shell.data, shell.loading, shell.error, shell.reload]);
+  }, [busy, pause, reload]);
+  return { engine, data };
+}
 
-  let tone: Tone;
-  let label: string;
-  if (shell.data) {
-    if (shell.data.conflictCount > 0) {
-      tone = "warn";
-      label =
-        shell.data.conflictCount === 1 ? "1 conflict" : `${shell.data.conflictCount} conflicts`;
-    } else {
-      tone = "ok";
-      label = "All synced";
+/** The webview's own menu offers Reload, Back and Print. That is a web page, not an app. */
+function hidePageMenu(e: MouseEvent) {
+  const onField = e.target instanceof Element && e.target.closest("input, textarea");
+  if (!onField && !window.getSelection()?.toString()) e.preventDefault();
+}
+
+export default function App() {
+  const { platform } = useWindow();
+  const { engine, data: shell } = useShell();
+  const [place, setPlace] = useState<Place>({ view: "dashboard", visit: 0 });
+  const panel = useRef<HTMLElement>(null);
+
+  const navigate = useCallback<Navigate>((view, section) => {
+    setPlace((p) =>
+      p.view === view && (!section || p.section === section)
+        ? p
+        : { view, section, visit: p.visit + 1 },
+    );
+  }, []);
+
+  // The window starts hidden. This shows it, now that there is something to see.
+  useEffect(() => void syncAppearance(), []);
+
+  useEffect(() => {
+    if (!import.meta.env.PROD) return;
+    document.addEventListener("contextmenu", hidePageMenu);
+    return () => document.removeEventListener("contextmenu", hidePageMenu);
+  }, []);
+
+  useEffect(() => {
+    function onKeyDown(e: KeyboardEvent) {
+      const mod = platform === "macos" ? e.metaKey : e.ctrlKey;
+      if (e.key !== "," || !mod || document.querySelector("dialog[open]")) return;
+      e.preventDefault();
+      navigate("settings");
     }
-  } else if (shell.loading) {
-    tone = "idle";
-    label = "Connecting…";
-  } else {
-    tone = "idle";
-    label = "Engine offline";
+    window.addEventListener("keydown", onKeyDown);
+    return () => window.removeEventListener("keydown", onKeyDown);
+  }, [platform, navigate]);
+
+  useLayoutEffect(() => {
+    if (panel.current) panel.current.scrollTop = 0;
+  }, [place.visit]);
+
+  function onScroll(e: UIEvent<HTMLElement>) {
+    if (e.target !== panel.current) return;
+    panel.current.toggleAttribute("data-scrolled", panel.current.scrollTop > 0);
   }
 
   return (
-    <div className="app">
-      <TitleBar />
-      <div className="shell">
-      <aside className="sidebar">
-        <div className="brand">
-          <BrandMark size={30} />
-          <span className="wordmark">Syncy</span>
-        </div>
-        <nav className="nav" aria-label="Main">
-          {NAV.map((item) => (
-            <button
-              key={item.view}
-              className="nav-item"
-              aria-current={view === item.view ? "page" : undefined}
-              onClick={() => setView(item.view)}
-            >
-              <span className="nav-ic">
-                <Icon name={item.icon} />
-              </span>
-              <span className="nav-label">{item.label}</span>
-            </button>
-          ))}
-        </nav>
-        <div className="side-foot">
-          <StatusDot tone={tone} />
-          <div className="side-foot-text">
-            <span className="side-foot-label">{label}</span>
-            <span
-              className="mono side-foot-id"
-              title={shell.data ? shell.data.status.device_id : undefined}
-            >
-              {shell.data ? shortId(shell.data.status.device_id) : "—"}
-            </span>
+    <ToastProvider>
+      <div className="app" data-tauri-drag-region>
+        <TitleBar />
+        <Sidebar
+          view={place.view}
+          onNavigate={navigate}
+          engine={engine}
+          deviceId={shell?.deviceId}
+          conflicts={shell?.conflicts ?? 0}
+          requests={shell?.requests ?? 0}
+        />
+        <main className="panel" ref={panel} onScroll={onScroll}>
+          <div key={place.visit} className="screen">
+            {screenFor(place, navigate)}
           </div>
-        </div>
-      </aside>
-      <main className="main">{screenFor(view)}</main>
+        </main>
       </div>
-    </div>
+    </ToastProvider>
   );
 }

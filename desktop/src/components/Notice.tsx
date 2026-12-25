@@ -1,15 +1,36 @@
-import { StatusDot } from "./StatusDot";
+import type { ReactNode } from "react";
+import { Icon } from "./Icon";
 
-export function Notice({ message, onRetry }: { message: string; onRetry?: () => void }) {
+/**
+ * A message that stays until its cause is gone. "danger": the title says what
+ * failed, the message gives the reason. "info": something to look at.
+ */
+export function Notice({
+  tone = "danger",
+  title,
+  message,
+  onRetry,
+  action,
+}: {
+  tone?: "danger" | "info";
+  title?: string;
+  message?: string;
+  onRetry?: () => void;
+  action?: ReactNode;
+}) {
   return (
-    <div className="notice" role="alert">
-      <StatusDot tone="danger" />
-      <span className="notice-text">{message}</span>
+    <div className={`notice notice--${tone}`} role={tone === "danger" ? "alert" : undefined}>
+      <Icon name="alert" size={18} />
+      <div className="notice-text">
+        {title ? <p className="notice-title">{title}</p> : null}
+        {message ? <p className={title ? "notice-message" : undefined}>{message}</p> : null}
+      </div>
       {onRetry ? (
-        <button className="btn btn--ghost btn--sm" onClick={onRetry}>
+        <button type="button" className="btn btn--ghost btn--sm" onClick={onRetry}>
           Retry
         </button>
       ) : null}
+      {action}
     </div>
   );
 }

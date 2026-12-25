@@ -1,6 +1,7 @@
 import { useState } from "react";
 import { api, errorMessage } from "../lib/api";
 import { useApi } from "../lib/useApi";
+import type { NavigateProps } from "../lib/navigation";
 import { Screen } from "../components/Screen";
 import { StatusDot } from "../components/StatusDot";
 import { EmptyState } from "../components/EmptyState";
@@ -12,8 +13,8 @@ interface Note {
   text: string;
 }
 
-export default function Conflicts() {
-  const { data, error, loading, reload } = useApi(api.conflicts);
+export default function Conflicts(_props: NavigateProps) {
+  const { data, error, loading, reload } = useApi(api.conflicts, "conflicts");
   const [busy, setBusy] = useState<string | null>(null);
   const [notes, setNotes] = useState<Record<string, Note>>({});
 

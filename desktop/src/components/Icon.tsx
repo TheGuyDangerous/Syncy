@@ -55,6 +55,15 @@ const glyphs = {
     </>
   ),
   plus: <path d="M12 5.5v13M5.5 12h13" />,
+  check: <path d="m5 12.5 4.6 4.6L19 7.5" />,
+  chevron: <path d="m6 9 6 6 6-6" />,
+  "chevron-right": <path d="m9.5 6 6 6-6 6" />,
+  alert: (
+    <>
+      <circle cx="12" cy="12" r="8.5" />
+      <path d="M12 7.8v4.9M12 16h.01" />
+    </>
+  ),
   copy: (
     <>
       <rect x="9" y="9" width="11" height="11" rx="2" />

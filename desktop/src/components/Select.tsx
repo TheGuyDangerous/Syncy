@@ -1,4 +1,9 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Icon } from "./Icon";
+
+const LIST_MAX = 280;
+const OPTION_HEIGHT = 32;
+const LIST_FRAME = 14; // padding, border and the gap to the button
 
 export interface SelectOption {
   value: string;
@@ -19,6 +24,7 @@ export function Select({
   placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [above, setAbove] = useState(false);
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -32,7 +38,19 @@ export function Select({
   function show() {
     if (options.length === 0) return;
     setActive(selectedIndex >= 0 ? selectedIndex : 0);
+    setAbove(!fitsBelow());
     setOpen(true);
+  }
+
+  // Opens downwards, unless there is no room for the list and more of it above.
+  function fitsBelow() {
+    const button = buttonRef.current;
+    if (!button) return true;
+    const at = button.getBoundingClientRect();
+    const area = button.closest(".dialog, .panel")?.getBoundingClientRect();
+    const needed = Math.min(options.length * OPTION_HEIGHT + LIST_FRAME, LIST_MAX);
+    const below = (area?.bottom ?? window.innerHeight) - at.bottom;
+    return below >= needed || below >= at.top - (area?.top ?? 0);
   }
 
   function hide(refocus: boolean) {
@@ -106,34 +124,28 @@ export function Select({
         className="input select-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel}
+        aria-labelledby={ariaLabel ? `${id}label ${id}value` : undefined}
         onClick={() => (open ? hide(false) : show())}
         onKeyDown={onTriggerKey}
       >
-        <span className={selected ? "select-value" : "select-value select-value--empty"}>
+        <span
+          id={`${id}value`}
+          className={selected ? "select-value" : "select-value select-value--empty"}
+        >
           {selected ? selected.label : (placeholder ?? "Select…")}
         </span>
-        <svg
-          className="select-chevron"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        <Icon name="chevron" size={14} />
       </button>
+      {/* Read together with the value, so both the name and the choice are heard. */}
+      <span id={`${id}label`} hidden>
+        {ariaLabel}
+      </span>
       {open ? (
         <ul
           ref={listRef}
-          className="select-pop"
+          className={above ? "select-list select-list--above" : "select-list"}
           role="listbox"
-          tabIndex={-1}
+          tabIndex={0}
           aria-label={ariaLabel}
           aria-activedescendant={`${id}o${active}`}
           onKeyDown={onListKey}
@@ -150,22 +162,7 @@ export function Select({
               onClick={() => choose(i)}
             >
               <span className="select-value">{opt.label}</span>
-              {opt.value === value ? (
-                <svg
-                  className="select-check"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m5 12.5 4.6 4.6L19 7.5" />
-                </svg>
-              ) : null}
+              {opt.value === value ? <Icon name="check" size={14} /> : null}
             </li>
           ))}
         </ul>

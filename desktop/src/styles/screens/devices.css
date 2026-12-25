@@ -1,0 +1,7 @@
+/* Old rules, to be replaced together with the screen. */
+.device-id {
+  margin-top: var(--s-2);
+  line-height: 18px;
+  color: var(--text-2);
+  word-break: break-all;
+}

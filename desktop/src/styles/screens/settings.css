@@ -1,0 +1,86 @@
+.settings {
+  display: grid;
+  grid-template-columns: 152px minmax(0, 1fr);
+  gap: var(--s-8);
+  align-items: start;
+}
+
+/* The words line up with the page title, not the box around them. */
+.settings-nav {
+  display: grid;
+  gap: 2px;
+  margin-left: -10px;
+}
+
+.settings-nav-item {
+  height: 32px;
+  padding: 0 10px;
+  border-radius: var(--r-row);
+  color: var(--text-2);
+  font-weight: 500;
+  text-align: left;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.settings-nav-item:hover {
+  color: var(--text);
+}
+
+.settings-nav-item[aria-current="true"] {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.settings-nav-item:focus-visible {
+  outline-offset: -2px;
+}
+
+.settings-body {
+  min-width: 0;
+  display: grid;
+  gap: var(--s-2);
+}
+
+/* Old rules, to be replaced together with the screen. */
+.settings-title {
+  font-size: 14px;
+  line-height: 32px;
+  font-weight: 600;
+}
+
+.settings-desc {
+  color: var(--text-2);
+  margin-bottom: var(--s-2);
+}
+
+.about-card {
+  display: grid;
+  justify-items: start;
+  gap: 4px;
+  padding: var(--s-4);
+}
+
+.about-name {
+  font-weight: 600;
+}
+
+.about-tag {
+  color: var(--text-2);
+}
+
+@media (max-width: 879px) {
+  .settings {
+    grid-template-columns: minmax(0, 1fr);
+    gap: 20px;
+  }
+
+  .settings-nav {
+    display: flex;
+    flex-wrap: wrap;
+    margin: 0 -8px;
+  }
+
+  .settings-nav-item {
+    padding: 0 8px;
+  }
+}

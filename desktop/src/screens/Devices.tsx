@@ -1,6 +1,7 @@
 import { useEffect, useRef, useState, type FormEvent } from "react";
 import { api, errorMessage, type Device, type FriendRequest } from "../lib/api";
 import { useApi } from "../lib/useApi";
+import type { NavigateProps } from "../lib/navigation";
 import { isRecent, isZeroTime, shortId, timeAgo } from "../lib/format";
 import { Screen } from "../components/Screen";
 import { Icon } from "../components/Icon";
@@ -23,9 +24,9 @@ async function loadFriends(): Promise<Snapshot> {
   return { invite: invite.code, devices, requests };
 }
 
-export default function Devices() {
-  const { data, error, loading, reload } = useApi(loadFriends);
-  const [showAdd, setShowAdd] = useState(false);
+export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
+  const { data, error, loading, reload } = useApi(loadFriends, "devices");
+  const [showAdd, setShowAdd] = useState(autoOpen);
   const [code, setCode] = useState("");
   const [addBusy, setAddBusy] = useState(false);
   const [addError, setAddError] = useState<string | null>(null);

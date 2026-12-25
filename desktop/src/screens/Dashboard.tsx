@@ -1,5 +1,6 @@
 import { api, type Conflict, type Device, type Folder, type Status } from "../lib/api";
 import { useApi } from "../lib/useApi";
+import type { NavigateProps } from "../lib/navigation";
 import { isRecent, isZeroTime, shortId, timeAgo } from "../lib/format";
 import { Screen } from "../components/Screen";
 import { Icon } from "../components/Icon";
@@ -24,8 +25,8 @@ async function loadSnapshot(): Promise<Snapshot> {
   return { status, folders, devices, conflicts };
 }
 
-export default function Dashboard() {
-  const { data, error, loading, reload } = useApi(loadSnapshot);
+export default function Dashboard(_props: NavigateProps) {
+  const { data, error, loading, reload } = useApi(loadSnapshot, "dashboard");
 
   return (
     <Screen title="Dashboard">

@@ -1,0 +1,29 @@
+/* Old rules, to be replaced together with the screen. */
+.row--stack {
+  display: block;
+}
+
+.row-main {
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: var(--s-3);
+  align-items: center;
+}
+
+.row-main > .dot {
+  justify-self: center;
+}
+
+.row--stack > .conflict-note,
+.row--stack > .form-error {
+  margin: 10px 0 0 32px;
+}
+
+.conflict-note {
+  padding: var(--s-3) 14px;
+  border-radius: var(--r-control);
+  background: var(--group);
+  white-space: pre-wrap;
+  -webkit-user-select: text;
+  user-select: text;
+}

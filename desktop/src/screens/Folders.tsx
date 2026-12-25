@@ -1,7 +1,8 @@
-import { useMemo, useState, type FormEvent } from "react";
+import { useEffect, useMemo, useRef, useState, type FormEvent } from "react";
 import { open } from "@tauri-apps/plugin-dialog";
 import { api, errorMessage, type Direction } from "../lib/api";
 import { useApi } from "../lib/useApi";
+import type { NavigateProps } from "../lib/navigation";
 import { Screen } from "../components/Screen";
 import { Icon } from "../components/Icon";
 import { Select } from "../components/Select";
@@ -36,8 +37,8 @@ function slugId(name: string, taken: Set<string>) {
   return `${base}-${n}`;
 }
 
-export default function Folders() {
-  const { data, error, loading, reload } = useApi(api.folders);
+export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
+  const { data, error, loading, reload } = useApi(api.folders, "folders");
 
   const [pickedPath, setPickedPath] = useState<string | null>(null);
   const [pickName, setPickName] = useState("");
@@ -73,6 +74,14 @@ export default function Folders() {
       setPickError(errorMessage(err));
     }
   }
+
+  // Opened with "Add folder" on another screen: go straight to the picker, once.
+  const opened = useRef(false);
+  useEffect(() => {
+    if (!autoOpen || opened.current) return;
+    opened.current = true;
+    void choose();
+  }, [autoOpen]);
 
   function resetPicker() {
     setPickedPath(null);

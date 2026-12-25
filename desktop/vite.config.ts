@@ -8,6 +8,10 @@ const host = process.env.TAURI_DEV_HOST;
 export default defineConfig(async () => ({
   plugins: [react()],
 
+  // The oldest webview the app runs in is the one of macOS 12. Without this the
+  // build writes media queries that it does not understand.
+  build: { cssTarget: "safari15.4" },
+
   // Vite options tailored for Tauri development and only applied in `tauri dev` or `tauri build`
   //
   // 1. prevent Vite from obscuring rust errors

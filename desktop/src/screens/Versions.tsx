@@ -1,6 +1,7 @@
 import { useState, type FormEvent } from "react";
 import { api, errorMessage, type FileVersion } from "../lib/api";
 import { useApi } from "../lib/useApi";
+import type { NavigateProps } from "../lib/navigation";
 import { formatBytes, timeAgo } from "../lib/format";
 import { Screen } from "../components/Screen";
 import { Icon } from "../components/Icon";
@@ -8,8 +9,8 @@ import { Select } from "../components/Select";
 import { EmptyState } from "../components/EmptyState";
 import { Notice } from "../components/Notice";
 
-export default function Versions() {
-  const folders = useApi(api.folders);
+export default function Versions(_props: NavigateProps) {
+  const folders = useApi(api.folders, "folders");
   const [folderId, setFolderId] = useState("");
   const [path, setPath] = useState("");
   const [versions, setVersions] = useState<FileVersion[] | null>(null);

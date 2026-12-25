@@ -1,0 +1,42 @@
+/* Old rules, to be replaced together with the screen. */
+.picker-row {
+  display: grid;
+  grid-template-columns: auto minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-3) var(--s-4);
+}
+
+.picker-path {
+  font: 12px/18px var(--mono);
+  word-break: break-all;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.adv-add > summary {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding: var(--s-3) var(--s-4);
+  border-radius: var(--r-group);
+  font-weight: 500;
+  color: var(--text-2);
+  list-style: none;
+}
+
+.adv-add > summary::-webkit-details-marker {
+  display: none;
+}
+
+.adv-add > summary:hover {
+  color: var(--text);
+}
+
+.adv-chevron {
+  transition: transform var(--t-base) var(--ease);
+}
+
+.adv-add[open] .adv-chevron {
+  transform: rotate(90deg);
+}
