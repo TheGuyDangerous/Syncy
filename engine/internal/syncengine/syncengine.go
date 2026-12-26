@@ -8,6 +8,7 @@ import (
 	"sync"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
@@ -17,10 +18,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/versioning"
 )
 
-const (
-	versionsDir = ".syncy-versions"
-	maxVersions = 10
-)
+const maxVersions = 10
 
 type Engine struct {
 	id    *identity.Identity
@@ -93,7 +91,7 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	if err != nil {
 		return session.Stats{}, err
 	}
-	versions := versioning.New(filepath.Join(folder.Path, versionsDir), maxVersions)
+	versions := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
 	stats, err := session.Pull(ctx, conn, folderID, folder.Path, idx,
 		session.WithBaseline(baseline),
 		session.WithConflictNaming(e.ID()),
@@ -107,7 +105,14 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	if err != nil {
 		return stats, err
 	}
-	if err := e.store.SetSyncedBaseline(folderID, indexHashes(newIdx)); err != nil {
+	synced := indexHashes(newIdx)
+	for path := range stats.Failed {
+		delete(synced, path)
+		if old, ok := baseline[path]; ok {
+			synced[path] = old
+		}
+	}
+	if err := e.store.SetSyncedBaseline(folderID, synced); err != nil {
 		return stats, err
 	}
 	return stats, nil
@@ -115,7 +120,7 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 
 func (e *Engine) scan(dir string) (*scanner.Index, error) {
 	sc, err := scanner.New(nil, scanner.WithSkip(func(rel string, _ fs.DirEntry) bool {
-		return rel == versionsDir || strings.HasPrefix(rel, versionsDir+"/") || strings.HasSuffix(rel, ".syncy-tmp")
+		return fsafe.Reserved(rel)
 	}))
 	if err != nil {
 		return nil, err
@@ -168,6 +173,6 @@ func (e *Engine) FolderVersions(folderID, relPath string) ([]versioning.Version,
 	if err != nil {
 		return nil, err
 	}
-	store := versioning.New(filepath.Join(folder.Path, versionsDir), maxVersions)
+	store := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
 	return store.Versions(relPath)
 }

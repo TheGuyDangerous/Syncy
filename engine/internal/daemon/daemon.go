@@ -186,11 +186,7 @@ func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 }
 
 func (d *Daemon) serveTrusted(ctx context.Context, conn *transport.Conn) {
-	snapshot, err := d.engine.FolderSnapshot()
-	if err != nil {
-		return
-	}
-	source := session.Folders(snapshot)
+	source := session.Lazy(d.engine.FolderSnapshot)
 	for {
 		s, err := conn.AcceptStream(ctx)
 		if err != nil {

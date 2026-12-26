@@ -42,8 +42,8 @@ No cloud, no account, no subscription. Open source.
 | Pair devices with an invite code | Works | |
 | Encrypted connection, fixed identity per device | Works | |
 | Send only the changed parts of a file | Works | |
-| Two-way sync | In progress: new files and edits arrive, but a round stops after 99 files | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85), [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
-| Check every file after the transfer | In progress: files are checked, two transfers of one file at once can clash | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85) |
+| Two-way sync | In progress: new files and edits arrive, but an old version can replace a newer edit | [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
+| Check every file after the transfer | Works | |
 | Find devices on the local network | In progress: a device is contacted once, not again | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
 | Sync over the internet | In progress: needs an open port or a router that opens one, off by default | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
 | Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |

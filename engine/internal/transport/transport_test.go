@@ -94,9 +94,6 @@ func TestDialAcceptExchangesData(t *testing.T) {
 	if _, err := cs.Write(msg); err != nil {
 		t.Fatalf("Write: %v", err)
 	}
-	if err := cs.Close(); err != nil {
-		t.Fatalf("Close send side: %v", err)
-	}
 
 	got := make([]byte, len(msg))
 	if _, err := io.ReadFull(cs, got); err != nil {
@@ -104,6 +101,9 @@ func TestDialAcceptExchangesData(t *testing.T) {
 	}
 	if string(got) != string(msg) {
 		t.Errorf("echo = %q, want %q", got, msg)
+	}
+	if err := cs.Close(); err != nil {
+		t.Fatalf("Close: %v", err)
 	}
 	if err := <-srvErr; err != nil {
 		t.Fatalf("server stream: %v", err)

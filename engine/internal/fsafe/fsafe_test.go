@@ -1,10 +1,6 @@
 package fsafe
 
-import (
-	"errors"
-	"path/filepath"
-	"testing"
-)
+import "testing"
 
 func TestLocal(t *testing.T) {
 	safe := []string{"a.txt", "sub/dir/file.bin", "docs/report.txt", "a.b/c"}
@@ -22,24 +18,19 @@ func TestLocal(t *testing.T) {
 	}
 }
 
-func TestJoinRejectsEscape(t *testing.T) {
-	base := filepath.FromSlash("/data/photos")
-	if _, err := Join(base, "../secret"); !errors.Is(err, ErrUnsafePath) {
-		t.Errorf("Join escape error = %v, want ErrUnsafePath", err)
+func TestSyncable(t *testing.T) {
+	for _, p := range []string{"a.txt", "sub/.syncy-versions/a", ".syncy-versions-notes.txt", "a/..b"} {
+		if !Syncable(p) {
+			t.Errorf("Syncable(%q) = false, want true", p)
+		}
 	}
-	if _, err := Join(base, "a/../../../etc"); !errors.Is(err, ErrUnsafePath) {
-		t.Errorf("Join deep escape error = %v, want ErrUnsafePath", err)
-	}
-}
-
-func TestJoinAllowsLocal(t *testing.T) {
-	base := filepath.FromSlash("/data/photos")
-	got, err := Join(base, "album/pic.jpg")
-	if err != nil {
-		t.Fatalf("Join: %v", err)
-	}
-	want := filepath.Join(base, filepath.FromSlash("album/pic.jpg"))
-	if got != want {
-		t.Errorf("Join = %q, want %q", got, want)
+	for _, p := range []string{
+		"", ".", "../a", "/a", "a//b", "./a", "a/../.syncy-versions/x",
+		".syncy-versions", ".syncy-versions/a", ".SYNCY-Versions/a", ".syncy-versions./a",
+		"doc.txt.syncy-tmp", "sub/.syncy-1.Syncy-Tmp", "x.syncy-tmp/a",
+	} {
+		if Syncable(p) {
+			t.Errorf("Syncable(%q) = true, want false", p)
+		}
 	}
 }

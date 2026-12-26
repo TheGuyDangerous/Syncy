@@ -1,11 +1,9 @@
 package scanner
 
 import (
-	"errors"
 	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/chunker"
@@ -19,10 +17,6 @@ type FileInfo struct {
 	Mode    fs.FileMode
 	Hash    hashing.Hash
 	Blocks  []chunker.Chunk
-}
-
-type Index struct {
-	Files map[string]FileInfo
 }
 
 type Scanner struct {
@@ -50,26 +44,17 @@ func New(ch *chunker.Chunker, opts ...Option) (*Scanner, error) {
 	return s, nil
 }
 
-func (s *Scanner) Scan(root string) (*Index, error) {
-	info, err := os.Stat(root)
+func (s *Scanner) Scan(dir string) (*Index, error) {
+	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
-	if !info.IsDir() {
-		return nil, errors.New("scanner: root is not a directory")
-	}
+	defer root.Close()
 
-	idx := &Index{Files: make(map[string]FileInfo)}
-	walkErr := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := relPath(root, path)
-		if err != nil {
-			return err
-		}
+	idx := &Index{Files: map[string]FileInfo{}, Failed: map[string]string{}, Skipped: map[string]string{}}
+	walkErr := fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if rel == "." {
-			return nil
+			return err
 		}
 		if s.skip != nil && s.skip(rel, d) {
 			if d.IsDir() {
@@ -77,12 +62,21 @@ func (s *Scanner) Scan(root string) (*Index, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() {
+		if err != nil {
+			idx.fail(rel, err)
+			return fs.SkipDir
+		}
+		if d.IsDir() {
 			return nil
 		}
-		fi, err := s.scanFile(path, rel)
+		if !d.Type().IsRegular() {
+			idx.Skipped[rel] = skipReason(d.Type())
+			return nil
+		}
+		fi, err := s.scanFile(root, rel)
 		if err != nil {
-			return err
+			idx.fail(rel, err)
+			return nil
 		}
 		idx.Files[rel] = fi
 		return nil
@@ -93,8 +87,8 @@ func (s *Scanner) Scan(root string) (*Index, error) {
 	return idx, nil
 }
 
-func (s *Scanner) scanFile(absPath, rel string) (FileInfo, error) {
-	f, err := os.Open(absPath)
+func (s *Scanner) scanFile(root *os.Root, rel string) (FileInfo, error) {
+	f, err := root.Open(rel)
 	if err != nil {
 		return FileInfo{}, err
 	}
@@ -108,8 +102,10 @@ func (s *Scanner) scanFile(absPath, rel string) (FileInfo, error) {
 	hasher := hashing.NewHasher()
 	tee := io.TeeReader(f, hasher)
 
+	var size int64
 	var blocks []chunker.Chunk
 	if err := s.chunker.Split(tee, func(c chunker.Chunk) error {
+		size += int64(c.Length)
 		blocks = append(blocks, c)
 		return nil
 	}); err != nil {
@@ -118,18 +114,10 @@ func (s *Scanner) scanFile(absPath, rel string) (FileInfo, error) {
 
 	return FileInfo{
 		Path:    rel,
-		Size:    stat.Size(),
+		Size:    size,
 		ModTime: stat.ModTime().UTC(),
 		Mode:    stat.Mode().Perm(),
 		Hash:    hasher.Sum(),
 		Blocks:  blocks,
 	}, nil
-}
-
-func relPath(root, target string) (string, error) {
-	rel, err := filepath.Rel(root, target)
-	if err != nil {
-		return "", err
-	}
-	return filepath.ToSlash(rel), nil
 }
