@@ -218,8 +218,6 @@ export const api = {
     conflicts.forget();
   },
   devices: () => requestList<Device>("/devices"),
-  pairDevice: (d: { id: string; name?: string }) =>
-    request<Device>("/devices", { method: "POST", body: JSON.stringify(d) }),
   unpairDevice: (id: string) =>
     request<void>(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
   invite: () => request<Invite>("/invite"),
@@ -256,11 +254,6 @@ export const api = {
     request<{ text: string }>("/ai/explain-conflict", {
       method: "POST",
       body: JSON.stringify(details),
-    }),
-  analyzeLogs: (logs: string) =>
-    request<{ text: string }>("/ai/analyze-logs", {
-      method: "POST",
-      body: JSON.stringify({ logs }),
     }),
 };
 

@@ -19,8 +19,8 @@ export function ProfileRow({
 }) {
   const { name, icon, tone } = useProfile();
   const shown = name.trim();
-  const { engine, conflicts, requests, deviceId } = shell;
-  const summary = engineSummary(engine, conflicts, requests, deviceId !== undefined);
+  const { engine, conflicts, requests, known, deviceId } = shell;
+  const summary = engineSummary(engine, conflicts, requests, known);
   const popover = usePopover();
   const id = useId();
 

@@ -17,7 +17,7 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
 
   useRefresh(dashboard, REFRESH_MS);
 
-  const current = !error && engine !== "offline";
+  const current = dashboard.answers > 0 && !error && engine !== "offline";
   const all = data && headline(data);
   const now = current || all?.urgent ? all : null;
 

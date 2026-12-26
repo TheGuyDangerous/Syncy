@@ -1,25 +1,19 @@
 import { useEffect, useRef, useState, type FormEvent, type RefObject } from "react";
 import { BusyLabel } from "../../components/BusyLabel";
 import { Dialog } from "../../components/Dialog";
-import { api, type Device } from "../../lib/api";
-import { friendlyError, resultText } from "./addFriendText";
 import { CodeNote } from "./CodeNote";
+import { useAddFriend, type AddFriendProps } from "./useAddFriend";
 
 export function AddFriendDialog({
-  devices,
-  onAdded,
   onClose,
   returnFocusRef,
-}: {
-  devices: Device[];
-  onAdded: () => void;
+  ...props
+}: AddFriendProps & {
   onClose: () => void;
   returnFocusRef: RefObject<HTMLElement | null>;
 }) {
   const [code, setCode] = useState("");
-  const [busy, setBusy] = useState(false);
-  const [error, setError] = useState<string | null>(null);
-  const [result, setResult] = useState<string | null>(null);
+  const { busy, error, setError, result, setResult, send } = useAddFriend(props);
   const field = useRef<HTMLInputElement>(null);
   const done = useRef<HTMLButtonElement>(null);
 
@@ -27,21 +21,10 @@ export function AddFriendDialog({
     if (result) done.current?.focus();
   }, [result]);
 
-  async function submit(e: FormEvent) {
+  function submit(e: FormEvent) {
     e.preventDefault();
     const trimmed = code.trim();
-    if (!trimmed || busy || result) return;
-    const friends = new Set(devices.filter((d) => d.trusted).map((d) => d.id));
-    setBusy(true);
-    setError(null);
-    try {
-      const added = await api.addFriend(trimmed);
-      setResult(resultText(added, friends.has(added.device.id)));
-      onAdded();
-    } catch (err) {
-      setError(friendlyError(err));
-    }
-    setBusy(false);
+    if (trimmed && !busy && !result) void send(trimmed);
   }
 
   function another() {
@@ -51,7 +34,7 @@ export function AddFriendDialog({
   }
 
   return (
-    <Dialog open title="Add a friend" busy={busy} onClose={onClose} returnFocusRef={returnFocusRef}>
+    <Dialog open title="Add a friend" onClose={onClose} returnFocusRef={returnFocusRef}>
       <form onSubmit={submit}>
         <div className="field">
           <label className="field-label" htmlFor="devices-code">
@@ -87,8 +70,8 @@ export function AddFriendDialog({
           </div>
         ) : (
           <div className="form-actions">
-            <button type="button" className="btn" onClick={onClose} disabled={busy}>
-              Cancel
+            <button type="button" className="btn" onClick={onClose}>
+              {busy ? "Close" : "Cancel"}
             </button>
             <button
               type="submit"

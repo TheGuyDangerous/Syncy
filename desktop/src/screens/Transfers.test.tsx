@@ -203,3 +203,18 @@ it("opens with the last answers, already in order", async () => {
   expect(screen.getByText("One")).toBeTruthy();
   await settle();
 });
+
+it("asks nobody while the window is hidden, and asks again when it is back", async () => {
+  vi.useFakeTimers();
+  devices = [friend("Attic")];
+  shared = { Attic: away };
+  show();
+  await settle();
+  const hidden = vi.spyOn(document, "hidden", "get").mockReturnValue(true);
+  await act(async () => void vi.advanceTimersByTime(600_000));
+  expect(api.friendFolders).toHaveBeenCalledTimes(1);
+
+  hidden.mockReturnValue(false);
+  await act(async () => void document.dispatchEvent(new Event("visibilitychange")));
+  expect(api.friendFolders).toHaveBeenCalledTimes(2);
+});

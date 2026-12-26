@@ -64,6 +64,7 @@ html[data-platform="windows"] .empty-tile {
   padding: 11px var(--s-4);
   border: 1px solid var(--line);
   border-radius: var(--r-group);
+  overflow-wrap: anywhere;
 }
 
 .empty-row > svg {
