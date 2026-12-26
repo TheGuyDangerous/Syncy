@@ -172,6 +172,9 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- The app, the engine and the Android app show the version of the release they
+  come from. Before, they said 0.1.0, 0.0.0-dev and 1.0.0 in every release.
+- A release no longer carries an Android app from an older release.
 - Changing a file no longer deletes the kept copies of a file with a similar name,
   such as `notes` and `notes.txt`, and the list of versions shows only copies of
   the chosen file. Copies that already exist can still be read.
@@ -246,11 +249,9 @@ reaches its first release.
 - Release builds now set up Go and produce a universal macOS engine sidecar
   (`aarch64` + `x86_64` via `lipo`), so tagged installer builds no longer fail
   on the sidecar step.
-- **Unified releases:** every pre-release now carries both the desktop
-  installers and the Android APKs. Each side is versioned independently and
-  built only when it changes — the other side's artifacts are carried over from
-  the previous release, so a desktop release never rebuilds the mobile app and
-  vice versa. See `RELEASING.md`.
+- **One release from one tag:** the installers, the engine alone and the Android
+  app are built together from the tagged commit and carry the version of the tag.
+  Every release has a `SHA256SUMS.txt`. See `RELEASING.md`.
 - CI gained a desktop job that builds the engine sidecar, compiles the frontend,
   and type-checks the Tauri shell on every push and pull request.
 - `ai` package: an optional, bring-your-own-key assistant that can explain a

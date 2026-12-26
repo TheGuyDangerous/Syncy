@@ -3,6 +3,7 @@ mod engine;
 mod maximize_button;
 #[cfg(windows)]
 mod page;
+mod version;
 #[cfg(windows)]
 mod window_menu;
 
@@ -34,11 +35,6 @@ struct WindowState {
     shown: AtomicBool,
     #[cfg(target_os = "macos")]
     hide_pending: AtomicBool,
-}
-
-#[tauri::command]
-fn app_version() -> String {
-    env!("CARGO_PKG_VERSION").to_string()
 }
 
 #[tauri::command]
@@ -261,7 +257,7 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
-            app_version,
+            version::app_version,
             engine::daemon_info,
             engine::process::start_engine,
             set_appearance,

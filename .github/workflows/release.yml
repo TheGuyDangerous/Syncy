@@ -1,0 +1,280 @@
+name: Release
+
+on:
+  push:
+    tags: ["v*"]
+  pull_request:
+    branches: [main]
+    paths: [".github/workflows/release.yml", "scripts/release/**"]
+  workflow_dispatch:
+    inputs:
+      tag:
+        description: Tag to try, nothing is published
+        required: true
+        default: v0.2.0-alpha
+
+concurrency:
+  group: release-${{ github.ref }}
+  cancel-in-progress: ${{ github.event_name == 'pull_request' }}
+
+permissions:
+  contents: read
+
+defaults:
+  run:
+    shell: bash
+
+env:
+  TAG: ${{ github.event_name == 'push' && github.ref_name || inputs.tag || 'v0.2.0-alpha' }}
+
+jobs:
+  prepare:
+    name: Version and notes
+    runs-on: ubuntu-latest
+    outputs:
+      version: ${{ steps.version.outputs.version }}
+      number: ${{ steps.version.outputs.number }}
+      build: ${{ steps.version.outputs.build }}
+      goflags: ${{ steps.version.outputs.goflags }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 0
+
+      - run: scripts/release/test.sh
+
+      - name: Check that the tag is on main
+        if: github.event_name == 'push'
+        run: git merge-base --is-ancestor HEAD origin/main
+
+      - id: version
+        run: scripts/release/version.sh "$TAG" | tee -a "$GITHUB_OUTPUT"
+
+      - name: Take the notes from the changelog
+        env:
+          VERSION: ${{ steps.version.outputs.version }}
+        run: |
+          if [ "$GITHUB_EVENT_NAME" = push ]; then
+            scripts/release/notes.sh "$VERSION" > notes.md
+          else
+            scripts/release/notes.sh "$VERSION" > notes.md || scripts/release/notes.sh Unreleased > notes.md
+          fi
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: notes
+          path: notes.md
+
+  desktop:
+    name: ${{ matrix.name }}
+    needs: prepare
+    strategy:
+      fail-fast: false
+      matrix:
+        include:
+          - name: Windows
+            os: windows-latest
+          - name: macOS
+            os: macos-15-intel
+            args: --target universal-apple-darwin
+          - name: Linux
+            os: ubuntu-22.04
+    runs-on: ${{ matrix.os }}
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      NUMBER: ${{ needs.prepare.outputs.number }}
+      GOFLAGS: ${{ needs.prepare.outputs.goflags }}
+    defaults:
+      run:
+        working-directory: desktop
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-node@v7
+        with:
+          node-version: 22
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: engine/go.mod
+          cache: false
+
+      - name: Add both Mac targets
+        if: runner.os == 'macOS'
+        run: rustup target add aarch64-apple-darwin x86_64-apple-darwin
+
+      - name: Install Linux dependencies
+        if: runner.os == 'Linux'
+        run: |
+          sudo apt-get update
+          sudo apt-get install -y \
+            libwebkit2gtk-4.1-dev \
+            libappindicator3-dev \
+            librsvg2-dev \
+            patchelf
+
+      - run: npm ci
+
+      - name: Build the installers
+        run: |
+          jq -n '{version: env.VERSION, bundle: {windows: {wix: {version: env.NUMBER}}}}' > "$RUNNER_TEMP/version.json"
+          npm run tauri build -- --config "$RUNNER_TEMP/version.json" ${{ matrix.args }} -- --locked
+
+      - name: Let the final version replace its test versions
+        if: runner.os == 'Linux'
+        run: ../scripts/release/deb.sh src-tauri/target/release/bundle/deb/*.deb
+
+      - name: Check the version in the app and its engine
+        run: |
+          cd src-tauri/target
+          case "$RUNNER_OS" in
+            macOS)
+              app=universal-apple-darwin/release/bundle/macos/Syncy.app/Contents
+              plutil -extract CFBundleShortVersionString raw "$app/Info.plist" | grep -Fx "$VERSION"
+              "$app/MacOS/syncyd" -version | grep -F "syncyd $VERSION "
+              ;;
+            Linux)
+              dpkg-deb -f release/bundle/deb/*.deb Version | grep -Fx "${VERSION/-/~}"
+              rpm -qp --qf '%{VERSION}\n' release/bundle/rpm/*.rpm | grep -Fx "${VERSION/-/~}"
+              release/syncyd -version | grep -F "syncyd $VERSION "
+              ;;
+            Windows)
+              pwsh -c '(Get-Item release/desktop.exe).VersionInfo.ProductVersion' | grep -F "$VERSION"
+              release/syncyd.exe -version | grep -F "syncyd $VERSION "
+              ;;
+          esac
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: ${{ matrix.name }}
+          path: |
+            desktop/src-tauri/target/**/bundle/nsis/*.exe
+            desktop/src-tauri/target/**/bundle/msi/*.msi
+            desktop/src-tauri/target/**/bundle/dmg/*.dmg
+            desktop/src-tauri/target/**/bundle/appimage/*.AppImage
+            desktop/src-tauri/target/**/bundle/deb/*.deb
+            desktop/src-tauri/target/**/bundle/rpm/*.rpm
+          if-no-files-found: error
+
+  engine:
+    name: Engine
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      GOFLAGS: ${{ needs.prepare.outputs.goflags }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: engine/go.mod
+          cache: false
+
+      - run: scripts/release/engine.sh "$VERSION" dist
+
+      - name: Check the version in the engine
+        run: |
+          tar -xzf "dist/syncyd_${VERSION}_linux_amd64.tar.gz" -C "$RUNNER_TEMP"
+          "$RUNNER_TEMP/syncyd" -version | grep -F "syncyd $VERSION "
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Engine
+          path: dist/*
+          if-no-files-found: error
+
+  android:
+    name: Android
+    needs: prepare
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+      BUILD: ${{ needs.prepare.outputs.build }}
+    defaults:
+      run:
+        working-directory: mobile
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/setup-java@v6
+        with:
+          distribution: temurin
+          java-version: "17"
+
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
+        with:
+          flutter-version: 3.50.4
+          channel: stable
+
+      - run: flutter pub get --enforce-lockfile
+
+      - run: |
+          flutter build apk --release --split-per-abi \
+            --build-name "$VERSION" --build-number "$BUILD" --dart-define "SYNCY_VERSION=$VERSION"
+
+      - name: Name the APKs and check the version in them
+        run: |
+          aapt2="$(ls "$ANDROID_HOME"/build-tools/*/aapt2 | tail -1)"
+          mkdir dist
+          for abi in arm64-v8a armeabi-v7a x86_64; do
+            apk="dist/syncy-mobile-$VERSION-$abi.apk"
+            cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "$apk"
+            "$aapt2" dump badging "$apk" > badging.txt
+            grep -E "versionCode='[0-9]+${BUILD: -3}' versionName='$VERSION'" badging.txt
+            unzip -p "$apk" "lib/$abi/libapp.so" | LC_ALL=C grep -acF "Version $VERSION"
+          done
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: Android
+          path: mobile/dist/*.apk
+          if-no-files-found: error
+
+  collect:
+    name: Checksums
+    needs: [prepare, desktop, engine, android]
+    runs-on: ubuntu-latest
+    env:
+      VERSION: ${{ needs.prepare.outputs.version }}
+    steps:
+      - uses: actions/checkout@v7
+
+      - uses: actions/download-artifact@v8
+        with:
+          path: parts
+
+      - run: |
+          mkdir -p release/files
+          mv parts/notes/notes.md release/
+          find parts -type f -exec mv -n -t release/files {} +
+          scripts/release/checksums.sh release/files "$VERSION"
+
+      - uses: actions/upload-artifact@v7
+        with:
+          name: release
+          path: release
+          if-no-files-found: error
+
+  publish:
+    name: Publish
+    if: github.event_name == 'push'
+    needs: collect
+    runs-on: ubuntu-latest
+    permissions:
+      contents: write
+    env:
+      GH_TOKEN: ${{ github.token }}
+      GH_REPO: ${{ github.repository }}
+    steps:
+      - uses: actions/download-artifact@v8
+        with:
+          name: release
+
+      - name: Check the files and publish them
+        run: |
+          (cd files && shasum -a 256 -c SHA256SUMS.txt)
+          prerelease=false
+          if [[ "$TAG" == *-* ]]; then prerelease=true; fi
+          gh release create "$TAG" files/* --verify-tag --prerelease="$prerelease" \
+            --title "Syncy $TAG" --notes-file notes.md

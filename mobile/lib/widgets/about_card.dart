@@ -4,8 +4,10 @@ import '../theme/app_theme.dart';
 import 'brand_mark.dart';
 import 'section_card.dart';
 
-const String _appVersion = '1.0.0';
-const String _buildNumber = '1';
+const String _appVersion = String.fromEnvironment(
+  'SYNCY_VERSION',
+  defaultValue: 'dev',
+);
 
 class AboutCard extends StatelessWidget {
   const AboutCard({super.key});
@@ -27,7 +29,7 @@ class AboutCard extends StatelessWidget {
                   Text('Syncy', style: SyncyText.cardTitle),
                   SizedBox(height: 2),
                   Text(
-                    'Version $_appVersion ($_buildNumber) · Companion preview',
+                    'Version $_appVersion · Companion preview',
                     style: SyncyText.muted,
                   ),
                 ],
