@@ -50,6 +50,12 @@ export function formatDateTime(iso: string): string {
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(t);
 }
 
+export function formatSyncTime(iso: string): string {
+  const when = new Date(iso);
+  if (when.toDateString() !== new Date().toDateString()) return `on ${formatDateTime(iso)}`;
+  return `today at ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(when)}`;
+}
+
 export function splitPath(path: string): { head: string; tail: string } {
   const end = path.replace(/[\\/]+$/, "").length;
   const at = Math.max(path.lastIndexOf("/", end - 1), path.lastIndexOf("\\", end - 1));

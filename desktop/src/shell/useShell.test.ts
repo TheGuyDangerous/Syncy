@@ -12,6 +12,7 @@ beforeEach(() => {
   resetEngine();
   reportEngine(true);
   vi.spyOn(api, "status").mockResolvedValue({ device_id: "SELF", folders: 0, devices: 0 });
+  vi.spyOn(api, "folders").mockResolvedValue([]);
   vi.spyOn(api, "conflicts").mockResolvedValue([]);
   vi.spyOn(api, "friendRequests").mockResolvedValue([]);
 });
