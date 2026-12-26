@@ -1,9 +1,11 @@
 import { getCurrentWindow } from "@tauri-apps/api/window";
+import { useMaximizeButton } from "../lib/maximizeButton";
 import { useWindow } from "../lib/useWindow";
 import { BrandMark } from "./BrandMark";
 
 export function CaptionButtons({ inDialog = false }: { inDialog?: boolean }) {
   const { platform, maximized } = useWindow();
+  const maximize = useMaximizeButton(platform);
   if (platform === "macos") return null;
   const tabIndex = inDialog ? -1 : undefined;
   const resizeLabel = maximized ? "Restore" : "Maximize";
@@ -22,8 +24,9 @@ export function CaptionButtons({ inDialog = false }: { inDialog?: boolean }) {
         </svg>
       </button>
       <button
+        ref={maximize}
         type="button"
-        className="caption-btn"
+        className="caption-btn caption-btn--maximize"
         tabIndex={tabIndex}
         aria-label={resizeLabel}
         title={resizeLabel}

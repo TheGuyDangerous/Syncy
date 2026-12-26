@@ -29,6 +29,15 @@ html[data-platform="linux"]:not([data-maximized]) .app::after {
   padding-left: 14px;
 }
 
+html[data-platform="windows"] .strip {
+  app-region: drag;
+}
+
+html[data-platform="windows"] .strip .caption-btn,
+html[data-platform="windows"] .dialog-box {
+  app-region: no-drag;
+}
+
 .strip-name {
   font-size: 12px;
   line-height: 16px;
@@ -65,12 +74,14 @@ html[data-platform="linux"]:not([data-maximized]) .app::after {
   color: var(--text-3);
 }
 
-.caption-btn:hover {
+.caption-btn:hover,
+[data-maximize-button="hover"] .caption-btn--maximize {
   background: var(--fill);
   color: var(--text);
 }
 
-.caption-btn:active {
+.caption-btn:active,
+[data-maximize-button="pressed"] .caption-btn--maximize {
   background: var(--fill-hover);
 }
 
