@@ -43,8 +43,8 @@ func TestFilesOfABrokenRoundStayAgreed(t *testing.T) {
 		t.Fatal(err)
 	}
 	defer conn.Close()
-	if _, err := b.PullFolder(ctx, conn, "f"); err == nil {
-		t.Fatal("the round should break off")
+	if stats, _ := b.PullFolder(ctx, conn, "f"); stats.Failed["2.txt"] == "" {
+		t.Fatalf("failed = %v, want 2.txt", stats.Failed)
 	}
 
 	assertFile(t, dirB, "1.txt", []byte("arrives"))
