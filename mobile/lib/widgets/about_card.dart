@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/syncy_text.dart';
 import 'brand_mark.dart';
 import 'section_card.dart';
 
@@ -28,17 +28,14 @@ class AboutCard extends StatelessWidget {
                 children: [
                   Text('Syncy', style: SyncyText.cardTitle),
                   SizedBox(height: 2),
-                  Text(
-                    'Version $_appVersion · Companion preview',
-                    style: SyncyText.muted,
-                  ),
+                  Text('Version $_appVersion', style: SyncyText.muted),
                 ],
               ),
             ],
           ),
           SizedBox(height: 16),
           Text(
-            'A window into your Syncy desktop. On-device sync is on the way.',
+            'Syncy keeps folders the same on your devices. Files go straight from device to device.',
             style: SyncyText.muted,
           ),
         ],
