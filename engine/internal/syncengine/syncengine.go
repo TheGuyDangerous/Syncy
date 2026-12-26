@@ -30,6 +30,8 @@ type Engine struct {
 	store    *metadata.Store
 	activity *activity.Tracker
 
+	folderMu sync.Mutex
+
 	epMu sync.RWMutex
 	eps  func() []string
 }
@@ -39,16 +41,6 @@ func New(id *identity.Identity, store *metadata.Store) *Engine {
 }
 
 func (e *Engine) ID() core.DeviceID { return e.id.ID() }
-
-func (e *Engine) AddFolder(f core.Folder) error {
-	defer e.activity.ForgetFolder(f.ID)
-	return e.store.PutFolder(f)
-}
-
-func (e *Engine) RemoveFolder(id string) error {
-	defer e.activity.ForgetFolder(id)
-	return e.store.RemoveFolder(id)
-}
 
 func (e *Engine) Folders() ([]core.Folder, error) { return e.store.ListFolders() }
 

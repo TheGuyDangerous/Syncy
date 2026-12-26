@@ -49,3 +49,5 @@ export function useFolderList(
     remove,
   };
 }
+
+export type FolderListState = ReturnType<typeof useFolderList>;

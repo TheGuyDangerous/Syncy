@@ -15,6 +15,7 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /status` | What the engine is doing, see below. |
 | `GET /events` | The same as a live stream, see below. |
 | `GET /folders`, `POST /folders`, `DELETE /folders/{id}` | List, add and remove folders. Removing keeps the files. |
+| `PATCH /folders/{id}` | Change `label`, `direction` or `paused`. What is not sent stays as it is. Answers with the folder. |
 | `GET /folders/{id}/versions?path=` | Kept versions of a file. |
 | `GET /devices`, `POST /devices`, `DELETE /devices/{id}` | List, add and remove devices. |
 | `GET /invite`, `POST /friends` | Own invite code, and adding a friend by code. |
@@ -23,6 +24,8 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /settings/discovery`, `PUT /settings/discovery` | Look for devices on the local network and over the internet. |
 | `GET /conflicts` | Conflict copies in all folders. |
 | `GET /ai`, `PUT /ai`, `POST /ai/test`, `POST /ai/explain-conflict`, `POST /ai/analyze-logs` | The AI assistant. |
+
+The path of a new folder has to be absolute and lead to a folder that exists and can be read. It cannot be a link, lie inside another synced folder or contain one. The error says which of these is wrong.
 
 ## GET /status
 

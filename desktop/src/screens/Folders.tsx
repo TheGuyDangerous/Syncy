@@ -1,6 +1,5 @@
 import { EmptyState } from "../components/empty/EmptyState";
 import { useLeaving } from "../components/empty/useLeaving";
-import { List } from "../components/List";
 import { Loading } from "../components/Loading";
 import { Problems, useProblem } from "../components/Problems";
 import { Screen } from "../components/Screen";
@@ -10,17 +9,20 @@ import type { NavigateProps } from "../lib/navigation";
 import { useApi } from "../lib/useApi";
 import { AddByPathDialog } from "./folders/AddByPathDialog";
 import { AddFolderDialog } from "./folders/AddFolderDialog";
-import { FolderRow } from "./folders/FolderRow";
+import { FolderList } from "./folders/FolderList";
 import { HeadActions } from "./folders/HeadActions";
 import { useAddFlow } from "./folders/useAddFlow";
+import { useFolderEdit } from "./folders/useFolderEdit";
 import { useFolderList } from "./folders/useFolderList";
 
 export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen?: boolean }) {
   const loaded = useApi(api.folders, "folders");
   const problem = useProblem();
   const add = useAddFlow(autoOpen, problem.setProblem);
-  const list = useFolderList(loaded, add.picked !== null || add.byPath, problem.setProblem);
-  const { folders } = list;
+  const edit = useFolderEdit(loaded, problem.setProblem);
+  const dialogOpen = add.picked !== null || add.byPath || edit.editing !== null;
+  const list = useFolderList(loaded, dialogOpen, problem.setProblem);
+  const folders = list.folders?.map(edit.latest);
   const toast = useToast();
 
   function added(name: string) {
@@ -71,18 +73,7 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
           }
         />
       ) : folders ? (
-        <List label="Folders">
-          {folders.map((f) => (
-            <FolderRow
-              key={f.id}
-              folder={f}
-              asked={list.confirmId === f.id}
-              removing={list.removing}
-              onAsk={list.setConfirmId}
-              onRemove={() => list.remove(f)}
-            />
-          ))}
-        </List>
+        <FolderList folders={folders} list={list} edit={edit} />
       ) : null}
 
       {add.picked !== null ? <AddFolderDialog firstPath={add.picked} {...dialog} /> : null}

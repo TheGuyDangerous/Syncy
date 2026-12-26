@@ -35,6 +35,7 @@ export function AddByPathDialog({ folders, onClose, onAdded, returnFocusRef }: A
       path: path.trim(),
       label: name.trim() || undefined,
       direction,
+      paused: known?.paused,
     }));
   }
 

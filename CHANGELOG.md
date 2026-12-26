@@ -8,6 +8,9 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- Each folder in the desktop app has buttons to pause and resume it, to edit its
+  name and direction, and to show it in Finder, File Explorer or the file manager.
+  The engine has `PATCH /folders/{id}` for the same changes.
 - The engine reports what it is doing. `GET /status` now has the state of each
   folder and device (idle, syncing, up to date or failed) with the last success,
   files and bytes left, speed and last error, and says whether the sync port is
@@ -177,6 +180,9 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- A new folder with a wrong path is no longer accepted. The message says whether
+  the path is not absolute, does not exist, is a file or a link, cannot be read,
+  or overlaps with a folder that is already synced.
 - Changing a file no longer deletes the kept copies of a file with a similar name,
   such as `notes` and `notes.txt`, and the list of versions shows only copies of
   the chosen file. Copies that already exist can still be read.
