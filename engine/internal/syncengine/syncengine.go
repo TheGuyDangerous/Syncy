@@ -27,6 +27,7 @@ type Engine struct {
 	id       *identity.Identity
 	store    *metadata.Store
 	activity *activity.Tracker
+	name     string
 
 	epMu sync.RWMutex
 	eps  func() []string

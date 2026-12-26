@@ -3,7 +3,8 @@ package discovery
 import (
 	"fmt"
 	"log/slog"
-	"net"
+
+	"github.com/TheGuyDangerous/Syncy/engine/internal/netif"
 )
 
 type announcement struct {
@@ -39,6 +40,6 @@ func (a *announcement) withdraw() {
 }
 
 var currentNetwork = func() string {
-	addrs, _ := net.InterfaceAddrs()
+	addrs, _ := netif.Addrs()
 	return fmt.Sprint(addrs)
 }
