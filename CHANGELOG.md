@@ -8,6 +8,10 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- The desktop app shows whether your files are up to date. The Dashboard counts
+  down the files and the size that are left, says when the last sync was, and
+  names the folder and the reason when a sync fails. The line below your name
+  says the same on every screen, and each device shows its last sync.
 - The engine reports what it is doing. `GET /status` now has the state of each
   folder and device (idle, syncing, up to date or failed) with the last success,
   files and bytes left, speed and last error, and says whether the sync port is

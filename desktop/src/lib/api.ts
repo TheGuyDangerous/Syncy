@@ -1,12 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { reportEngine } from "./engine";
+import type { Peer, Port, Sync } from "./feed";
 import { shareAnswer } from "./shareAnswer";
 
 export interface Status {
   device_id: string;
   folders: number;
   devices: number;
+  sync_port?: Port;
+  syncs?: Sync[];
+  peers?: Peer[];
 }
 
 export type Direction = "sendreceive" | "sendonly" | "receiveonly";
@@ -182,6 +186,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   }
   const text = await res.text();
   return (text ? JSON.parse(text) : undefined) as T;
+}
+
+export async function openEvents(signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
+  const { base_url, token } = await daemonInfo();
+  const res = await tauriFetch(`${base_url}/events`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+  if (res.ok && res.body) return res.body;
+  await res.body?.cancel();
+  throw new ApiError(`The engine sends no events (${res.status}).`, res.status);
 }
 
 async function requestList<T>(path: string): Promise<T[]> {

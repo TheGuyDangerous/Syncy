@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, useState } from "react";
 import { isOnline } from "../../components/Device";
 import type { Device } from "../../lib/api";
 import { useEngine } from "../../lib/engine";
+import { useFeed } from "../../lib/events";
 import { isRecent } from "../../lib/format";
 import { useApi, useRefresh } from "../../lib/useApi";
 import { askFriend } from "./askFriend";
@@ -15,6 +16,7 @@ export function useFriendFolders(
 ) {
   const { id, last_seen } = friend;
   const engine = useEngine();
+  const feed = useFeed();
   const shared = useApi(() => askFriend(id), `sharing:${id}`);
   const { data, error, busy, loading, answers, reload } = shared;
   const [pressed, setPressed] = useState(false);
@@ -49,7 +51,7 @@ export function useFriendFolders(
 
   const asking = loading && engine !== "offline";
   const checking = busy && (pressed || (!data && !failure && asking));
-  const online = isOnline(friend, engine) && !failure && !away;
+  const online = isOnline(friend, engine, feed) && !failure && !away;
 
   function refresh() {
     if (checking) return;
