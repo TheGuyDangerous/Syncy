@@ -7,8 +7,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 )
 
-func TestFolderWith250FilesArrivesIssue85(t *testing.T) {
-	waitsFor(t, 85)
+func TestFolderWith250FilesArrives(t *testing.T) {
 	devices := startDevices(t, 2)
 	a, b := devices[0], devices[1]
 

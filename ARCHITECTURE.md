@@ -65,22 +65,24 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | --- | --- |
 | `devices` | Known devices: ID, name, trusted or not, addresses, last seen. |
 | `folders` | Shared folders: ID, name, path, direction, paused. |
-| `synced` | The last agreed hash of each file per folder. One entry for all devices, to be split per device ([#91](https://github.com/TheGuyDangerous/Syncy/issues/91)). |
+| `agreed` | For each file and each other device: the hash of the version last seen there, and the time of the file here and there. The time here is set only when this device had the same content. Forgotten when the folder gets another path and when the folder or the device is removed. |
 | `friend_requests` | Requests that wait for an answer. |
 | `settings` | Settings of the engine. |
 | `queue` | Not used. It will be removed ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)). |
+
+Each step that changes the database is one file in `engine/internal/metadata/migrations/`. The number at the start of its name is the version of the database after it. Take the next free number; a test fails when one is missing or used twice.
 
 There is no table for the files yet. The engine reads and hashes the folder in every round ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)).
 
 ## One sync round
 
-1. The daemon connects to a trusted device: when it is first seen on the local network, and every 30 seconds when the Internet setting is on.
+1. The daemon connects to each trusted device every 30 seconds, and at once when it shows up on the local network. After failures it waits up to four minutes. It uses the addresses found with mDNS and the saved ones. Saved addresses outside its own networks need the Internet setting. Both devices then tell each other their current addresses.
 2. Both devices read their folder and build the list of files with the hash of each part.
 3. The device that connected asks for the list of the other one and compares.
-4. A file that differs is compared with the last agreed hash. Changed only there: take it. Changed only here: keep it. Changed on both sides: store the other version as a conflict copy.
+4. A file that differs is compared with what was agreed with this device before. The hash and the time must both be the same to count as unchanged. Unchanged there: keep the own file. Unchanged here: take the other one. Changed on both sides, or nothing agreed yet: store the other version as a conflict copy.
 5. It fetches the parts it does not have, one file after the other, and checks each part.
 6. It builds the file under a temporary name, checks the whole file, keeps the old one as an earlier version and then replaces it.
-7. It stores the new agreed hashes. The other device does the same in its own round.
+7. It stores what is agreed now, also when the round broke off. The other device does the same in its own round.
 
 Deletes are not sent yet ([#105](https://github.com/TheGuyDangerous/Syncy/issues/105)). A broken transfer starts again ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)).
 

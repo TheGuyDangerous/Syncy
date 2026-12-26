@@ -11,7 +11,6 @@ import (
 	"net/http"
 	"os"
 	"path/filepath"
-	"strconv"
 	"strings"
 	"sync"
 	"time"
@@ -28,10 +27,9 @@ import (
 )
 
 const (
-	remoteDialInterval   = 30 * time.Second
-	natCheckInterval     = time.Minute
-	natRefreshInterval   = 40 * time.Minute
+	contactInterval      = 30 * time.Second
 	untrustedIdleTimeout = 15 * time.Second
+	exitLimit            = 2 * time.Second
 )
 
 type Config struct {
@@ -49,11 +47,15 @@ type Daemon struct {
 
 	strangerLimit time.Duration
 
-	mu      sync.Mutex
-	syncing map[string]bool
+	interval time.Duration
+	peers    *peerTable
+	search   func(ctx context.Context, deviceID string, port int, every time.Duration) <-chan discovery.Peer
+	mapPort  func(ctx context.Context, port int) (nat.Mapping, error)
+	pulling  sync.Map
 
 	epMu     sync.Mutex
-	lanEps   []string
+	listenIP net.IP
+	port     int
 	external string
 }
 
@@ -90,14 +92,18 @@ func New(cfg Config) (*Daemon, error) {
 	}
 
 	return &Daemon{
-		cfg:     cfg,
-		id:      id,
-		store:   store,
-		engine:  syncengine.New(id, store),
-		token:   token,
-		syncing: make(map[string]bool),
+		cfg:    cfg,
+		id:     id,
+		store:  store,
+		engine: syncengine.New(id, store),
+		token:  token,
 
 		strangerLimit: untrustedIdleTimeout,
+
+		interval: contactInterval,
+		peers:    newPeerTable(),
+		search:   discovery.Watch,
+		mapPort:  nat.Map,
 	}, nil
 }
 
@@ -136,28 +142,28 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 	defer ln.Close()
 
+	d.setListenAddr(ln.Addr())
 	go d.acceptLoop(ctx, ln)
 
-	settings, err := d.engine.DiscoverySettings()
-	if err != nil {
-		settings = core.DiscoverySettings{Local: true}
-	}
-	if port, err := listenPort(ln); err == nil {
-		d.setLANEndpoints(port)
-		go d.natLoop(ctx, port)
-		if settings.Local {
-			if announcer, err := discovery.Announce(string(d.id.ID()), port); err == nil {
-				defer announcer.Close()
-			}
-			if peers, err := discovery.Browse(ctx); err == nil {
-				go d.dialLoop(ctx, peers)
-			}
-		}
-	}
-	go d.remoteDialLoop(ctx)
+	var running sync.WaitGroup
+	running.Go(func() { d.keepPortMapped(ctx) })
+	running.Go(func() { (&contacts{Daemon: d}).run(ctx) })
 
 	<-ctx.Done()
+	waitAtMost(exitLimit, &running)
 	return nil
+}
+
+func waitAtMost(limit time.Duration, running *sync.WaitGroup) {
+	done := make(chan struct{})
+	go func() {
+		running.Wait()
+		close(done)
+	}()
+	select {
+	case <-done:
+	case <-time.After(limit):
+	}
 }
 
 func (d *Daemon) authorize(peerID core.DeviceID, _ *x509.Certificate) error {
@@ -188,7 +194,7 @@ func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
 func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 	defer conn.Close()
 	if d.trusted(conn.Peer()) {
-		d.engine.Activity().DeviceSeen(conn.Peer())
+		d.peers.reached(conn.Peer())
 		d.serveTrusted(ctx, conn)
 		return
 	}
@@ -197,6 +203,7 @@ func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 
 func (d *Daemon) serveTrusted(ctx context.Context, conn *transport.Conn) {
 	files := newSharedFiles(d.engine)
+	defer d.keepSeen(ctx, conn.Peer())()
 	for {
 		s, err := conn.AcceptStream(ctx)
 		if err != nil {
@@ -223,12 +230,14 @@ func (d *Daemon) serveTrustedStream(s transport.Stream, peer core.DeviceID, file
 			return
 		}
 		d.engine.RefreshFriend(peer, req.FromName, req.Endpoints)
-		_ = protocol.WriteMessage(s, protocol.TypeFriendResponse, protocol.FriendResponse{
-			Accepted:  true,
-			Name:      d.engine.DeviceName(),
-			Endpoints: d.engine.LocalEndpoints(),
-		})
+		_ = protocol.WriteMessage(s, protocol.TypeFriendResponse, d.engine.Greeting())
 	case protocol.TypeFriendResponse:
+		var resp protocol.FriendResponse
+		if protocol.Decode(frame, &resp) != nil {
+			return
+		}
+		d.engine.RefreshFriend(peer, "", resp.Endpoints)
+		_ = protocol.WriteMessage(s, protocol.TypeFriendResponse, d.engine.Greeting())
 	case protocol.TypeFolderListRequest:
 		if shared, err := files.list(); err == nil {
 			_ = protocol.WriteMessage(s, protocol.TypeFolderListResponse, protocol.FolderListResponse{Folders: shared})
@@ -304,191 +313,6 @@ func setStreamDeadline(s transport.Stream, timeout time.Duration) {
 	if dl, ok := s.(interface{ SetReadDeadline(time.Time) error }); ok {
 		_ = dl.SetReadDeadline(time.Now().Add(timeout))
 	}
-}
-
-func (d *Daemon) dialLoop(ctx context.Context, peers <-chan discovery.Peer) {
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case peer, ok := <-peers:
-			if !ok {
-				return
-			}
-			if peer.DeviceID == string(d.id.ID()) || !d.beginSync(peer.DeviceID) {
-				continue
-			}
-			go func(p discovery.Peer) {
-				defer d.endSync(p.DeviceID)
-				d.syncWithAddr(ctx, core.DeviceID(p.DeviceID), p.Addr)
-			}(peer)
-		}
-	}
-}
-
-func (d *Daemon) remoteDialLoop(ctx context.Context) {
-	ticker := time.NewTicker(remoteDialInterval)
-	defer ticker.Stop()
-	for {
-		select {
-		case <-ctx.Done():
-			return
-		case <-ticker.C:
-		}
-		settings, err := d.engine.DiscoverySettings()
-		if err != nil {
-			slog.Warn("cannot read the discovery settings; no sync this round", "error", err)
-			continue
-		}
-		devices, err := d.store.ListDevices()
-		if err != nil {
-			slog.Warn("cannot read the device list; no sync this round", "error", err)
-			continue
-		}
-		for _, dev := range devices {
-			if dev.ID == d.id.ID() || len(dev.Endpoints) == 0 {
-				continue
-			}
-			if dev.Trusted && !settings.Internet {
-				continue
-			}
-			if !dev.Trusted && !dev.PendingOutgoing {
-				continue
-			}
-			if !d.beginSync(string(dev.ID)) {
-				continue
-			}
-			go func(dev core.Device) {
-				defer d.endSync(string(dev.ID))
-				if !dev.Trusted {
-					d.engine.SendFriendRequest(ctx, dev)
-					return
-				}
-				for _, ep := range dev.Endpoints {
-					if d.syncWithAddr(ctx, dev.ID, ep) {
-						return
-					}
-				}
-			}(dev)
-		}
-	}
-}
-
-func (d *Daemon) syncWithAddr(ctx context.Context, peer core.DeviceID, addr string) bool {
-	dev, err := d.store.GetDevice(peer)
-	if err != nil || !dev.Trusted {
-		return false
-	}
-	conn, err := transport.Dial(ctx, d.id, addr, identity.ExpectPeer(peer))
-	if err != nil {
-		d.engine.Activity().DeviceFailed(peer, fmt.Errorf("cannot reach the device: %w", err))
-		return false
-	}
-	defer conn.Close()
-	d.engine.Activity().DeviceSeen(peer)
-
-	folders, err := d.store.ListFolders()
-	if err != nil {
-		d.engine.Activity().DeviceFailed(peer, err)
-		return false
-	}
-	for _, f := range folders {
-		if !f.Receives() || !d.trusted(peer) {
-			continue
-		}
-		_, _ = d.engine.PullFolder(ctx, conn, f.ID)
-	}
-	return true
-}
-
-func (d *Daemon) natLoop(ctx context.Context, port int) {
-	var lastAttempt time.Time
-	for {
-		settings, err := d.engine.DiscoverySettings()
-		internet := err == nil && settings.Internet
-		switch {
-		case !internet:
-			d.setExternal("")
-			lastAttempt = time.Time{}
-		case lastAttempt.IsZero() || time.Since(lastAttempt) >= natRefreshInterval:
-			d.refreshNAT(ctx, port)
-			lastAttempt = time.Now()
-		}
-		select {
-		case <-ctx.Done():
-			return
-		case <-time.After(natCheckInterval):
-		}
-	}
-}
-
-func (d *Daemon) refreshNAT(ctx context.Context, port int) {
-	mctx, cancel := context.WithTimeout(ctx, 30*time.Second)
-	defer cancel()
-	ep, err := nat.ExternalEndpoint(mctx, port)
-	if err != nil {
-		slog.Warn("no router port mapping; this device is reachable from the internet only via a public IP or manual port-forward",
-			"error", err)
-		d.setExternal("")
-		return
-	}
-	slog.Info("mapped external endpoint", "endpoint", ep)
-	d.setExternal(ep)
-}
-
-func (d *Daemon) setLANEndpoints(port int) {
-	ips, err := nat.LANIPs()
-	if err != nil {
-		return
-	}
-	eps := make([]string, 0, len(ips))
-	for _, ip := range ips {
-		eps = append(eps, nat.Endpoint(ip, port))
-	}
-	d.epMu.Lock()
-	d.lanEps = eps
-	d.epMu.Unlock()
-}
-
-func (d *Daemon) setExternal(ep string) {
-	d.epMu.Lock()
-	d.external = ep
-	d.epMu.Unlock()
-}
-
-func (d *Daemon) endpoints() []string {
-	d.epMu.Lock()
-	defer d.epMu.Unlock()
-	out := make([]string, 0, len(d.lanEps)+1)
-	out = append(out, d.lanEps...)
-	if d.external != "" {
-		out = append(out, d.external)
-	}
-	return out
-}
-
-func (d *Daemon) beginSync(deviceID string) bool {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	if d.syncing[deviceID] {
-		return false
-	}
-	d.syncing[deviceID] = true
-	return true
-}
-
-func (d *Daemon) endSync(deviceID string) {
-	d.mu.Lock()
-	defer d.mu.Unlock()
-	delete(d.syncing, deviceID)
-}
-
-func listenPort(ln *transport.Listener) (int, error) {
-	_, portStr, err := net.SplitHostPort(ln.Addr().String())
-	if err != nil {
-		return 0, err
-	}
-	return strconv.Atoi(portStr)
 }
 
 func loadOrCreateToken(path string) (string, error) {

@@ -5,13 +5,14 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"strings"
 	"sync"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/activity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
@@ -20,10 +21,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/versioning"
 )
 
-const (
-	versionsDir = ".syncy-versions"
-	maxVersions = 10
-)
+const maxVersions = 10
 
 type Engine struct {
 	id       *identity.Identity
@@ -32,10 +30,12 @@ type Engine struct {
 
 	epMu sync.RWMutex
 	eps  func() []string
+
+	discoveryChanged chan struct{}
 }
 
 func New(id *identity.Identity, store *metadata.Store) *Engine {
-	return &Engine{id: id, store: store, activity: activity.New()}
+	return &Engine{id: id, store: store, activity: activity.New(), discoveryChanged: make(chan struct{}, 1)}
 }
 
 func (e *Engine) ID() core.DeviceID { return e.id.ID() }
@@ -108,8 +108,10 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	stats, err := e.pull(ctx, conn, folder, run)
 	if errors.Is(err, session.ErrNotOffered) || errors.Is(err, session.ErrNotPermitted) {
 		run.Skip(err)
-	} else {
+	} else if err != nil {
 		run.Finish(err)
+	} else {
+		run.Finish(stats.LeftOut())
 	}
 	return stats, err
 }
@@ -119,13 +121,13 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil {
 		return session.Stats{}, err
 	}
-	baseline, err := e.store.GetSyncedBaseline(folder.ID)
+	agreed, err := e.store.Agreed(folder.ID, conn.Peer())
 	if err != nil {
 		return session.Stats{}, err
 	}
-	versions := versioning.New(filepath.Join(folder.Path, versionsDir), maxVersions)
+	versions := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
 	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index,
-		session.WithBaseline(baseline),
+		session.WithAgreed(agreed),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
 		session.WithPermission(func() bool { return e.receives(folder.ID) }),
@@ -134,37 +136,18 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil && conn.Lost() {
 		err = fmt.Errorf("lost the connection to the device: %w", err)
 	}
-	if err != nil {
-		return stats, err
-	}
-
-	merged, err := e.ScanFolder(folder)
-	if err != nil {
-		return stats, err
-	}
-	agreed := agreedHashes(folder, merged.Index, baseline, stats.Seen)
-	if err := e.store.SetSyncedBaseline(folder.ID, agreed); err != nil {
-		return stats, err
-	}
-	return stats, nil
+	maps.DeleteFunc(stats.Agreed, func(path string, now core.Agreed) bool { return agreed[path] == now })
+	return stats, errors.Join(err, e.store.SaveAgreed(folder, conn.Peer(), stats.Agreed))
 }
 
 func (e *Engine) scan(dir string) (*scanner.Index, error) {
 	sc, err := scanner.New(nil, scanner.WithSkip(func(rel string, _ fs.DirEntry) bool {
-		return rel == versionsDir || strings.HasPrefix(rel, versionsDir+"/") || strings.HasSuffix(rel, ".syncy-tmp")
+		return fsafe.Reserved(rel)
 	}))
 	if err != nil {
 		return nil, err
 	}
 	return sc.Scan(dir)
-}
-
-func indexHashes(idx *scanner.Index) map[string]hashing.Hash {
-	out := make(map[string]hashing.Hash, len(idx.Files))
-	for path, fi := range idx.Files {
-		out[path] = fi.Hash
-	}
-	return out
 }
 
 type Conflict struct {
@@ -204,6 +187,6 @@ func (e *Engine) FolderVersions(folderID, relPath string) ([]versioning.Version,
 	if err != nil {
 		return nil, err
 	}
-	store := versioning.New(filepath.Join(folder.Path, versionsDir), maxVersions)
+	store := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
 	return store.Versions(relPath)
 }

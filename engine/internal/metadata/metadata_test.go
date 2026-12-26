@@ -24,49 +24,6 @@ func newTestStore(t *testing.T) *Store {
 	return s
 }
 
-func TestOpenAppliesMigrations(t *testing.T) {
-	s := newTestStore(t)
-	got, err := s.schemaVersion()
-	if err != nil {
-		t.Fatalf("schemaVersion: %v", err)
-	}
-	if got != len(migrations) {
-		t.Errorf("schema version = %d, want %d", got, len(migrations))
-	}
-}
-
-func TestReopenIsIdempotent(t *testing.T) {
-	path := filepath.Join(t.TempDir(), "meta.db")
-
-	s1, err := Open(path)
-	if err != nil {
-		t.Fatalf("first Open: %v", err)
-	}
-	if err := s1.PutDevice(core.Device{ID: "dev-1", Name: "laptop"}); err != nil {
-		t.Fatalf("PutDevice: %v", err)
-	}
-	if err := s1.Close(); err != nil {
-		t.Fatalf("Close: %v", err)
-	}
-
-	s2, err := Open(path)
-	if err != nil {
-		t.Fatalf("second Open: %v", err)
-	}
-	defer s2.Close()
-
-	v, err := s2.schemaVersion()
-	if err != nil {
-		t.Fatalf("schemaVersion: %v", err)
-	}
-	if v != len(migrations) {
-		t.Errorf("schema version after reopen = %d, want %d", v, len(migrations))
-	}
-	if _, err := s2.GetDevice("dev-1"); err != nil {
-		t.Errorf("expected persisted device after reopen, got %v", err)
-	}
-}
-
 func TestDeviceRoundTrip(t *testing.T) {
 	s := newTestStore(t)
 	want := core.Device{

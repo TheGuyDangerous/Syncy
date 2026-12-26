@@ -98,6 +98,14 @@
   fill: var(--warn);
 }
 
+.state-mark--failed {
+  fill: var(--danger-fill);
+}
+
+.state-mark--sync {
+  fill: var(--accent-fill);
+}
+
 .state-mark--waiting {
   fill: none;
   stroke: var(--idle);
