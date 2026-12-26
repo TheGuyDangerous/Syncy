@@ -12,15 +12,23 @@ func (s *Store) PutFriendRequest(fr core.FriendRequest) error {
 	if fr.FromID == "" {
 		return errors.New("metadata: friend request device ID must not be empty")
 	}
-	_, err := s.db.Exec(
+	res, err := s.db.Exec(
 		`INSERT INTO friend_requests (from_id, name, endpoints, created_at)
-		 VALUES (?, ?, ?, ?)
+		 SELECT ?, ?, ?, ?
+		 WHERE (SELECT COUNT(*) FROM friend_requests WHERE from_id != ?) < ?
 		 ON CONFLICT(from_id) DO UPDATE SET
 		     name      = excluded.name,
 		     endpoints = excluded.endpoints`,
 		string(fr.FromID), fr.Name, listToJSON(fr.Endpoints), unixOrZero(fr.CreatedAt),
+		string(fr.FromID), MaxFriendRequests,
 	)
-	return err
+	if err != nil {
+		return err
+	}
+	if n, err := res.RowsAffected(); err != nil || n > 0 {
+		return err
+	}
+	return ErrTooManyRequests
 }
 
 func (s *Store) GetFriendRequest(id core.DeviceID) (core.FriendRequest, error) {
