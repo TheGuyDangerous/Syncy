@@ -76,7 +76,7 @@ func (e *Engine) AddFriendByCode(ctx context.Context, token string) (core.Device
 	if existing, err := e.store.GetDevice(id); err == nil && existing.Trusted {
 		return existing, false, nil
 	}
-	if _, err := e.store.GetFriendRequest(id); err == nil {
+	if _, err := e.waitingRequest(id); err == nil {
 		return e.AcceptFriendRequest(ctx, id)
 	}
 
@@ -123,10 +123,6 @@ func (e *Engine) SendFriendRequest(ctx context.Context, dev core.Device) bool {
 	return false
 }
 
-func (e *Engine) FriendRequests() ([]core.FriendRequest, error) {
-	return e.store.ListFriendRequests()
-}
-
 func (e *Engine) FriendFolders(ctx context.Context, id core.DeviceID) ([]protocol.SharedFolder, error) {
 	dev, err := e.store.GetDevice(id)
 	if err != nil {
@@ -160,7 +156,7 @@ func (e *Engine) FriendFolders(ctx context.Context, id core.DeviceID) ([]protoco
 }
 
 func (e *Engine) AcceptFriendRequest(ctx context.Context, from core.DeviceID) (core.Device, bool, error) {
-	fr, err := e.store.GetFriendRequest(from)
+	fr, err := e.waitingRequest(from)
 	if err != nil {
 		return core.Device{}, false, err
 	}
@@ -199,6 +195,9 @@ func (e *Engine) RejectFriendRequest(from core.DeviceID) error {
 }
 
 func (e *Engine) RecordFriendRequest(from core.DeviceID, name string, endpoints []string) error {
+	if err := e.dropOldRequests(); err != nil {
+		return err
+	}
 	return e.store.PutFriendRequest(core.FriendRequest{
 		FromID:    from,
 		Name:      clampName(name),

@@ -51,16 +51,16 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 
 `sync_port` tells whether other devices can connect. If another program holds the port, `open` is `false`, `error` has the reason, and nothing syncs until the engine is started again.
 
-`syncs` has one entry for each folder and trusted device. A folder without any trusted device has one entry without `device_id`. It is about fetching: what this device takes from the other one.
+`syncs` has one entry for each folder and trusted device. A folder without any trusted device has one entry without `device_id`. It is about fetching: what this device takes from the other one. A folder that is paused or Send only fetches nothing, so it stays `idle`.
 
 | State | Meaning |
 | --- | --- |
-| `idle` | Nothing fetched from this device since the engine started, or the device does not offer the folder. `last_error` then says so. |
+| `idle` | No round since the engine started or the folder was changed, or the other device does not offer the folder. In the second case `last_error` says so. |
 | `syncing` | A round is running. |
 | `up_to_date` | The last round ended without an error. |
 | `failed` | The last round stopped, or the folder cannot be read. `last_error` has the reason. |
 
-- `last_success` is the end of the last good round. It is missing if there was none since the engine started.
+- `last_success` is the end of the last good round. It is missing if there was none since the engine started or the folder was changed.
 - `last_error` stays until a round succeeds.
 - `bytes_left` counts what has to come over the network. Parts that this device already has are not in it.
 - `bytes_per_second` is the average of the running round.

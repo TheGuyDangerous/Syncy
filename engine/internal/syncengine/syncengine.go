@@ -4,6 +4,7 @@ import (
 	"context"
 	"errors"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -80,55 +81,67 @@ func (e *Engine) FolderSnapshot() (map[string]session.Folder, error) {
 	}
 	out := make(map[string]session.Folder, len(folders))
 	for _, f := range folders {
-		idx, err := e.scanFolder(f)
-		if err != nil {
+		if !f.Sends() {
 			continue
 		}
-		out[f.ID] = session.Folder{ID: f.ID, Dir: f.Path, Index: idx}
+		if folder, err := e.ScanFolder(f); err == nil {
+			out[f.ID] = folder
+		}
 	}
 	return out, nil
 }
 
+func (e *Engine) Activity() *activity.Tracker { return e.activity }
+
 func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID string) (session.Stats, error) {
-	run := e.activity.Start(folderID, conn.Peer())
-	stats, err := e.pull(ctx, conn, folderID, run)
-	if errors.Is(err, session.ErrNotOffered) {
-		run.Skip(err)
-		return stats, nil
+	folder, err := e.store.GetFolder(folderID)
+	if err != nil {
+		if !errors.Is(err, metadata.ErrNotFound) {
+			e.activity.FolderRead(folderID, err)
+		}
+		return session.Stats{}, err
 	}
-	run.Finish(err)
+	if !folder.Receives() {
+		return session.Stats{}, ErrNotReceiving
+	}
+	run := e.activity.Start(folderID, conn.Peer())
+	stats, err := e.pull(ctx, conn, folder, run)
+	if errors.Is(err, session.ErrNotOffered) || errors.Is(err, session.ErrNotPermitted) {
+		run.Skip(err)
+	} else {
+		run.Finish(err)
+	}
 	return stats, err
 }
 
-func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folderID string, run *activity.Run) (session.Stats, error) {
-	folder, err := e.store.GetFolder(folderID)
+func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Folder, run *activity.Run) (session.Stats, error) {
+	local, err := e.ScanFolder(folder)
 	if err != nil {
 		return session.Stats{}, err
 	}
-	idx, err := e.scanFolder(folder)
-	if err != nil {
-		return session.Stats{}, err
-	}
-	baseline, err := e.store.GetSyncedBaseline(folderID)
+	baseline, err := e.store.GetSyncedBaseline(folder.ID)
 	if err != nil {
 		return session.Stats{}, err
 	}
 	versions := versioning.New(filepath.Join(folder.Path, versionsDir), maxVersions)
-	stats, err := session.Pull(ctx, conn, folderID, folder.Path, idx,
+	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index,
 		session.WithBaseline(baseline),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
+		session.WithPermission(func() bool { return e.receives(folder.ID) }),
 		session.WithProgress(run),
 	)
 	if err != nil {
 		return stats, err
 	}
 
-	newIdx, err := e.scanFolder(folder)
+	merged, err := e.ScanFolder(folder)
 	if err != nil {
 		return stats, err
 	}
-	if err := e.store.SetSyncedBaseline(folderID, indexHashes(newIdx)); err != nil {
+	agreed := indexHashes(merged.Index)
+	maps.Copy(agreed, stats.Kept)
+	if err := e.store.SetSyncedBaseline(folder.ID, agreed); err != nil {
 		return stats, err
 	}
 	return stats, nil

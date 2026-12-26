@@ -48,8 +48,8 @@ No cloud, no account, no subscription. Open source.
 | Sync over the internet | In progress: needs an open port or a router that opens one, off by default | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
 | Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | More than two devices | In progress: an old device can bring old files back | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
-| Send only and Receive only folders | Planned: the app shows the choice, the engine ignores it | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86) |
-| Pause a folder | Planned | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86), [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) |
+| Send only and Receive only folders | Works | |
+| Pause a folder | In progress: the engine obeys it, the button in the app is missing | [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) |
 | Sync at the moment a file changes, and Sync now | Planned | [#97](https://github.com/TheGuyDangerous/Syncy/issues/97) |
 | Deleted and renamed files | Planned: deleted files come back | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |
 | Continue a broken transfer | Planned: it starts again | [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) |
