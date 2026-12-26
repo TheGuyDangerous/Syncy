@@ -27,7 +27,7 @@ You only need the toolchain for the part you're working on.
 | Component       | Requires |
 | --------------- | -------- |
 | Engine (`engine/`)  | Go 1.24+ |
-| Desktop (`desktop/`)| Rust (stable) + Node 18+ + the Tauri prerequisites for your OS |
+| Desktop (`desktop/`)| Rust (stable) + Node 20.19+, 22.13+ or 24+ + the Tauri prerequisites for your OS |
 | Mobile (`flutter` branch) | Flutter 3.24+ (Dart 3.5+) + Android SDK |
 
 ## Building & testing the engine
