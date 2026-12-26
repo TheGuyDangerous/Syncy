@@ -31,13 +31,40 @@ jobs:
           done
           echo "All required project files are present."
 
+  changes:
+    name: Find changed parts
+    runs-on: ubuntu-latest
+    outputs:
+      engine: ${{ steps.find.outputs.engine }}
+      desktop: ${{ steps.find.outputs.desktop }}
+    steps:
+      - uses: actions/checkout@v7
+        with:
+          fetch-depth: 2
+      - id: find
+        env:
+          EVENT: ${{ github.event_name }}
+        run: |
+          files="$(git diff --name-only HEAD^1 HEAD)"
+          changed() {
+            if [ "$EVENT" = push ] || grep -qE "^($1|\.github/workflows/ci\.yml$)" <<< "$files"; then
+              echo true
+            else
+              echo false
+            fi
+          }
+          echo "engine=$(changed 'engine/')" >> "$GITHUB_OUTPUT"
+          echo "desktop=$(changed 'engine/cmd/|engine/go\.|desktop/')" >> "$GITHUB_OUTPUT"
+
   engine:
     name: Engine (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.engine == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
 
@@ -89,11 +116,13 @@ jobs:
 
   desktop:
     name: Desktop (${{ matrix.os }})
+    needs: changes
+    if: needs.changes.outputs.desktop == 'true'
     runs-on: ${{ matrix.os }}
     strategy:
       fail-fast: false
       matrix:
-        os: [ubuntu-latest, windows-latest, macos-latest]
+        os: [ubuntu-latest, windows-latest, macos-15-intel]
     steps:
       - uses: actions/checkout@v7
 

@@ -3,7 +3,6 @@ package syncengine
 import (
 	"context"
 	"io/fs"
-	"maps"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -111,14 +110,7 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	if err != nil {
 		return stats, err
 	}
-	agreed := indexHashes(newIdx)
-	maps.Copy(agreed, stats.Kept)
-	for path := range stats.Failed {
-		delete(agreed, path)
-		if old, ok := baseline[path]; ok {
-			agreed[path] = old
-		}
-	}
+	agreed := agreedHashes(folder, newIdx, baseline, stats)
 	if err := e.store.SetSyncedBaseline(folderID, agreed); err != nil {
 		return stats, err
 	}

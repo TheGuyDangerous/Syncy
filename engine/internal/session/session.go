@@ -57,10 +57,10 @@ type Stats struct {
 	BlocksFetched int
 	BlocksReused  int
 	Conflicts     int
+	Seen          map[string]hashing.Hash
 	Same          map[string]hashing.Hash
 	Failed        map[string]string
 	Skipped       map[string]string
-	Kept          map[string]hashing.Hash
 }
 
 type FolderSource func(folderID string) (Folder, bool)

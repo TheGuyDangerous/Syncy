@@ -2,9 +2,7 @@ package session
 
 import (
 	"errors"
-	"time"
 
-	"github.com/TheGuyDangerous/Syncy/engine/internal/conflict"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
@@ -24,14 +22,15 @@ func (p *puller) pull(rf protocol.FileMeta) error {
 	if hasLocal && p.baseline != nil {
 		switch classify(lf.Hash, rf.Hash, p.baseline[rf.Path]) {
 		case keepLocal:
-			p.stats.Kept[rf.Path] = rf.Hash
 			return nil
 		case conflictCopy:
-			name := conflict.ConflictName(rf.Path, p.localID, time.Now())
+			if hasConflictCopy(p.local, rf) {
+				return nil
+			}
+			name := freeConflictName(p.root, rf.Path, p.localID)
 			if err := p.transfer(rf, name, nil); err != nil {
 				return err
 			}
-			p.stats.Kept[rf.Path] = rf.Hash
 			p.stats.Conflicts++
 			p.stats.FilesUpdated++
 			return nil
