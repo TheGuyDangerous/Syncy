@@ -6,14 +6,14 @@ export function CopyButton({
   text,
   source,
   what,
-  onFailed,
+  onDone,
 }: {
   text: string;
   source: RefObject<HTMLElement | null>;
   what?: string;
-  onFailed?: () => void;
+  onDone?: (copied: boolean) => void;
 }) {
-  const { copied, copy } = useCopy(text, source, onFailed);
+  const { copied, copy } = useCopy(text, source, onDone);
   const label = copied ? "Copied" : "Copy";
   return (
     <>

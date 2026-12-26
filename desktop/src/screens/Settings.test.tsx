@@ -227,3 +227,22 @@ it("shows the device ID to copy, or why it is not there", async () => {
   expect(screen.getByRole("alert").textContent).toContain("Couldn't load the device ID");
   expect(screen.queryByRole("button", { name: "Copy device ID" })).toBeNull();
 });
+
+it("takes the copy error away once copying works", async () => {
+  const user = await open("profile");
+  vi.spyOn(navigator.clipboard, "writeText").mockRejectedValueOnce(new Error("denied"));
+  document.execCommand = vi.fn(() => false);
+  await user.click(button("Copy device ID"));
+  expect(screen.getByRole("alert").textContent).toContain("Couldn't copy the device ID");
+  await user.click(button("Copy device ID"));
+  expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("does not call the key saved for another address", async () => {
+  const user = await open("integrations");
+  expect(field("API key, saved")).toBeTruthy();
+  await user.type(field(/^Base URL/), "https://other.example/v1");
+  expect(field("API key").placeholder).toBe("sk-…");
+  await user.clear(field(/^Base URL/));
+  expect(field("API key, saved")).toBeTruthy();
+});
