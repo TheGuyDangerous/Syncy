@@ -1,3 +1,4 @@
+import { askStatus } from "../../lib/events";
 import { api, type Conflict, type Device, type Folder, type FriendRequest, type Status } from "../../lib/api";
 
 export interface Snapshot {
@@ -10,7 +11,7 @@ export interface Snapshot {
 
 export async function loadSnapshot(): Promise<Snapshot> {
   const [status, folders, devices, conflicts, requests] = await Promise.all([
-    api.status(),
+    askStatus(),
     api.folders(),
     api.devices(),
     api.conflicts(),

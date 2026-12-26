@@ -1,25 +1,37 @@
 import { Badge } from "../../components/Badge";
-import { DeviceId, isInvited, Presence } from "../../components/Device";
+import { DeviceFacts, isInvited, Presence } from "../../components/Device";
 import { EmptyRow } from "../../components/empty/EmptyRow";
 import { List, Row } from "../../components/List";
 import { Notice } from "../../components/Notice";
 import { Section } from "../../components/Section";
-import { Group, SettingRow } from "../../components/SettingRow";
 import { useEngine } from "../../lib/engine";
-import { deviceName, shortId } from "../../lib/format";
+import { useFeed } from "../../lib/events";
+import { deviceName } from "../../lib/format";
 import type { NavigateProps } from "../../lib/navigation";
+import type { SyncWords } from "../../lib/syncWords";
 import { wantToConnect } from "./headline";
 import type { Snapshot } from "./snapshot";
-import { deviceSummary, folderSummary } from "./summaries";
+import { deviceSummary } from "./summaries";
+import { ThisDevice } from "./ThisDevice";
 
-export function Overview({ snapshot, onNavigate }: { snapshot: Snapshot } & NavigateProps) {
-  const { status, folders, conflicts, requests } = snapshot;
+export function Overview({
+  snapshot,
+  syncRow,
+  requestsNotice,
+  onNavigate,
+}: {
+  snapshot: Snapshot;
+  syncRow: SyncWords | null;
+  requestsNotice: boolean;
+} & NavigateProps) {
+  const { status, requests } = snapshot;
   const engine = useEngine();
+  const feed = useFeed();
   const devices = snapshot.devices.filter((d) => d.id !== status.device_id);
 
   return (
     <>
-      {conflicts.length > 0 && requests.length > 0 ? (
+      {requestsNotice ? (
         <Notice
           tone="info"
           icon="devices"
@@ -32,30 +44,11 @@ export function Overview({ snapshot, onNavigate }: { snapshot: Snapshot } & Navi
         />
       ) : null}
 
-      <Section title="This device">
-        <Group>
-          <SettingRow
-            title="Folders"
-            value={folderSummary(folders)}
-            onOpen={() => onNavigate?.("folders")}
-          />
-          <SettingRow
-            title="Device ID"
-            value={
-              <>
-                <span className="mono" aria-hidden="true" title={status.device_id}>
-                  {shortId(status.device_id)}
-                </span>
-                <span className="sr-only">{status.device_id}</span>
-              </>
-            }
-          />
-        </Group>
-      </Section>
+      <ThisDevice snapshot={snapshot} syncRow={syncRow} onNavigate={onNavigate} />
 
       <Section
         title="Devices"
-        note={devices.length > 0 ? deviceSummary(devices, engine) : undefined}
+        note={devices.length > 0 ? deviceSummary(devices, engine, feed) : undefined}
         action={
           <button
             type="button"
@@ -81,7 +74,7 @@ export function Overview({ snapshot, onNavigate }: { snapshot: Snapshot } & Navi
                 icon="devices"
                 title={deviceName(d)}
                 badges={!d.trusted && !isInvited(d) ? <Badge>Not trusted</Badge> : null}
-                detail={<DeviceId id={d.id} name={d.name} />}
+                detail={<DeviceFacts device={d} />}
                 meta={<Presence device={d} />}
               />
             ))}
