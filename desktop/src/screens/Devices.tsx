@@ -77,7 +77,10 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
       ) : null}
 
       {data ? (
-        <InviteCode code={data.invite} onFailed={() => problem.setProblem(COPY_FAILED)} />
+        <InviteCode
+          code={data.invite}
+          onCopied={(copied) => problem.setProblem(copied ? null : COPY_FAILED)}
+        />
       ) : null}
 
       {data && friends.length === 0 ? <NoFriends small={!empty} onAdd={openAdd} /> : null}
@@ -102,6 +105,9 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
         <AddFriendDialog
           devices={data?.devices ?? []}
           onAdded={friendAdded}
+          onFailedLater={(message) =>
+            problem.setProblem({ title: "Couldn't add your friend", message })
+          }
           onClose={() => setAdding(false)}
           returnFocusRef={opener}
         />
