@@ -2,6 +2,7 @@ package syncengine
 
 import (
 	"errors"
+	"fmt"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
@@ -11,6 +12,10 @@ var ErrNotReceiving = errors.New("syncengine: this folder does not take changes 
 
 func (e *Engine) ScanFolder(f core.Folder) (session.Folder, error) {
 	idx, err := e.scan(f.Path)
+	if err != nil {
+		err = fmt.Errorf("cannot read the folder: %w", err)
+	}
+	e.activity.FolderRead(f.ID, err)
 	if err != nil {
 		return session.Folder{}, err
 	}

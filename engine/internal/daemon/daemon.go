@@ -120,8 +120,12 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("daemon: control API cannot bind %s: %w", d.cfg.APIAddr, err)
 	}
+	ln, err := transport.Listen(d.id, d.cfg.ListenAddr, d.authorize)
+	d.engine.Activity().SyncPort(d.cfg.ListenAddr, err)
+
 	httpSrv := &http.Server{
-		Handler: api.New(d.engine, d.token, filepath.Join(d.cfg.DataDir, "ai.json")),
+		Handler:     api.New(d.engine, d.token, filepath.Join(d.cfg.DataDir, "ai.json")),
+		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	go func() { _ = httpSrv.Serve(apiLn) }()
 	defer func() {
@@ -130,7 +134,6 @@ func (d *Daemon) Run(ctx context.Context) error {
 		_ = httpSrv.Shutdown(shutdownCtx)
 	}()
 
-	ln, err := transport.Listen(d.id, d.cfg.ListenAddr, d.authorize)
 	if err != nil {
 		slog.Warn("peer transport unavailable; syncing is paused until restart",
 			"addr", d.cfg.ListenAddr, "error", err)
@@ -139,12 +142,12 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 	defer ln.Close()
 
+	d.setListenAddr(ln.Addr())
 	go d.acceptLoop(ctx, ln)
 
-	d.setListenAddr(ln.Addr())
 	var running sync.WaitGroup
 	running.Go(func() { d.keepPortMapped(ctx) })
-	running.Go(func() { newContacts(d).run(ctx) })
+	running.Go(func() { (&contacts{Daemon: d}).run(ctx) })
 
 	<-ctx.Done()
 	waitAtMost(exitLimit, &running)
@@ -179,6 +182,9 @@ func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
 	for {
 		conn, err := ln.Accept(ctx)
 		if err != nil {
+			if ctx.Err() == nil {
+				d.engine.Activity().SyncPort(d.cfg.ListenAddr, err)
+			}
 			return
 		}
 		go d.serveConn(ctx, conn)
@@ -197,9 +203,7 @@ func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 
 func (d *Daemon) serveTrusted(ctx context.Context, conn *transport.Conn) {
 	files := newSharedFiles(d.engine)
-	connected, disconnect := context.WithCancel(ctx)
-	defer disconnect()
-	go d.keepSeen(connected, conn.Peer())
+	defer d.keepSeen(ctx, conn.Peer())()
 	for {
 		s, err := conn.AcceptStream(ctx)
 		if err != nil {

@@ -16,10 +16,6 @@ type contacts struct {
 	stopSearch context.CancelFunc
 }
 
-func newContacts(d *Daemon) *contacts {
-	return &contacts{Daemon: d, settings: core.DiscoverySettings{Local: true}}
-}
-
 func (c *contacts) run(ctx context.Context) {
 	ticker := time.NewTicker(c.interval)
 	defer ticker.Stop()
@@ -45,9 +41,12 @@ func (c *contacts) run(ctx context.Context) {
 }
 
 func (c *contacts) contactAll(ctx context.Context) {
-	if settings, err := c.engine.DiscoverySettings(); err == nil {
-		c.settings = settings
+	settings, err := c.engine.DiscoverySettings()
+	if err != nil {
+		slog.Warn("cannot read the discovery settings; no sync this round", "error", err)
+		return
 	}
+	c.settings = settings
 	c.setSearch(ctx, c.settings.Local)
 	devices, err := c.store.ListDevices()
 	if err != nil {

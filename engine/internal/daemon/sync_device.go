@@ -2,6 +2,7 @@ package daemon
 
 import (
 	"context"
+	"fmt"
 	"sync"
 	"time"
 
@@ -16,16 +17,16 @@ func (d *Daemon) syncWithAddr(ctx context.Context, peer core.DeviceID, addrs ...
 	}
 	conn, addr, err := transport.DialFirst(ctx, d.id, addrs, identity.ExpectPeer(peer))
 	if err != nil {
+		d.engine.Activity().DeviceFailed(peer, fmt.Errorf("cannot reach the device: %w", err))
 		return false
 	}
 	defer conn.Close()
-	connected, disconnect := context.WithCancel(ctx)
-	defer disconnect()
-	go d.keepSeen(connected, peer)
+	defer d.keepSeen(ctx, peer)()
 	d.engine.ExchangeAddresses(ctx, conn, addr)
 
 	folders, err := d.store.ListFolders()
 	if err != nil {
+		d.engine.Activity().DeviceFailed(peer, err)
 		return false
 	}
 	for _, f := range folders {
@@ -45,15 +46,20 @@ func (d *Daemon) pull(ctx context.Context, conn *transport.Conn, folderID string
 	}
 }
 
-func (d *Daemon) keepSeen(connected context.Context, peer core.DeviceID) {
-	ticker := time.NewTicker(d.interval)
-	defer ticker.Stop()
-	for {
-		d.engine.MarkSeen(peer)
-		select {
-		case <-connected.Done():
-			return
-		case <-ticker.C:
+func (d *Daemon) keepSeen(ctx context.Context, peer core.DeviceID) (disconnected func()) {
+	d.engine.MarkSeen(peer)
+	ctx, disconnected = context.WithCancel(ctx)
+	go func() {
+		ticker := time.NewTicker(d.interval)
+		defer ticker.Stop()
+		for {
+			select {
+			case <-ctx.Done():
+				return
+			case <-ticker.C:
+				d.engine.MarkSeen(peer)
+			}
 		}
-	}
+	}()
+	return disconnected
 }

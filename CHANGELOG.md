@@ -8,6 +8,11 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- The engine reports what it is doing. `GET /status` now has the state of each
+  folder and device (idle, syncing, up to date or failed) with the last success,
+  files and bytes left, speed and last error, and says whether the sync port is
+  open. `GET /events` sends the same as live events. Sync errors are no longer
+  dropped. See `docs/control-api.md`.
 - Initial project foundation: README, architecture overview, roadmap, license
   (MPL‑2.0), contribution guide, security policy and code of conduct.
 - Continuous integration skeleton and issue / pull‑request templates.
@@ -172,6 +177,9 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- Changing a file no longer deletes the kept copies of a file with a similar name,
+  such as `notes` and `notes.txt`, and the list of versions shows only copies of
+  the chosen file. Copies that already exist can still be read.
 - Send only, Receive only and Paused do what they say. A send only folder never
   takes changes from other devices, a receive only folder keeps its own changes
   on the device, and a paused folder does neither. A change of the setting counts

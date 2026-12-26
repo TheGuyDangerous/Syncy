@@ -56,7 +56,7 @@ func TestDeviceIsFoundAtItsNewAddress(t *testing.T) {
 
 	moved, _ := network.start(t, b.cfg.DataDir)
 	moved.dir = b.dir
-	eventually(t, "a new address", func() bool { return moved.listenPort() != 0 && moved.endpoints()[0] != old })
+	eventually(t, "a new address", func() bool { return len(moved.endpoints()) == 1 && moved.endpoints()[0] != old })
 	moved.write(t, "from b.txt", "after the move")
 	eventually(t, "sync after the move", a.has("from b.txt", "after the move"))
 }

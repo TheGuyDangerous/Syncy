@@ -32,8 +32,14 @@ func TestLastSeenFollowsTheConnection(t *testing.T) {
 
 func TestLastSeenMovesOnWhileAConnectionStaysOpen(t *testing.T) {
 	ctx := testContext(t)
-	a, b := newFolderPair(t, ctx)
-	a.interval = testInterval
+	daemon, err := New(testConfig(t.TempDir()))
+	if err != nil {
+		t.Fatalf("New: %v", err)
+	}
+	t.Cleanup(func() { _ = daemon.Close() })
+	daemon.interval = testInterval
+	a, b := &folderDevice{Daemon: daemon, addr: startPeer(t, ctx, daemon)}, newFolderDevice(t, ctx)
+	a.trust(t, b, true)
 	b.connect(t, ctx, a)
 	time.Sleep(1500 * time.Millisecond)
 	now := time.Now().Truncate(time.Second)

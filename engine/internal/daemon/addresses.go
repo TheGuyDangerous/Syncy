@@ -55,11 +55,12 @@ func (d *Daemon) setExternal(ep string) {
 func (d *Daemon) endpoints() []string {
 	d.epMu.Lock()
 	defer d.epMu.Unlock()
-	var ips []string
-	if d.listenIP == nil || d.listenIP.IsUnspecified() {
+	if d.port == 0 {
+		return nil
+	}
+	ips := []string{d.listenIP.String()}
+	if d.listenIP.IsUnspecified() {
 		ips, _ = nat.LANIPs()
-	} else {
-		ips = []string{d.listenIP.String()}
 	}
 	out := make([]string, 0, len(ips)+1)
 	for _, ip := range ips {

@@ -12,6 +12,7 @@ import (
 
 func (e *Engine) MarkSeen(id core.DeviceID) {
 	_ = e.store.MarkFriendSeen(id, time.Now())
+	e.activity.DeviceSeen(id)
 }
 
 func (e *Engine) RefreshFriend(from core.DeviceID, name string, endpoints []string) {

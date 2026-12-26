@@ -44,6 +44,8 @@ func (c *Conn) AcceptStream(ctx context.Context) (Stream, error) {
 	return s, nil
 }
 
+func (c *Conn) Lost() bool { return c.conn.Context().Err() != nil }
+
 func (c *Conn) Close() error {
 	return c.conn.CloseWithError(0, "")
 }
