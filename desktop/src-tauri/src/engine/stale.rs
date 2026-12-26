@@ -1,11 +1,23 @@
 use std::ffi::{OsStr, OsString};
 use std::path::Path;
 
-use sysinfo::{Pid, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
+use sysinfo::{Pid, Process, ProcessRefreshKind, ProcessesToUpdate, System, UpdateKind};
 
 pub const PID_FILE: &str = "syncyd.pid";
 
 pub fn stop(dir: &Path) {
+    with_engine_of(dir, |engine| {
+        let _ = engine.kill_and_wait();
+    });
+}
+
+pub fn kill(dir: &Path) {
+    with_engine_of(dir, |engine| {
+        engine.kill();
+    });
+}
+
+fn with_engine_of(dir: &Path, end: impl FnOnce(&Process)) {
     let Some(pid) = saved_pid(dir) else {
         return;
     };
@@ -19,7 +31,7 @@ pub fn stop(dir: &Path) {
     );
     if let Some(process) = system.process(pid) {
         if is_engine_of(dir, process.cmd()) {
-            let _ = process.kill_and_wait();
+            end(process);
         }
     }
 }

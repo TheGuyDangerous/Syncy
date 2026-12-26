@@ -1,5 +1,6 @@
 pub mod process;
 mod stale;
+pub mod stop;
 
 use std::error::Error;
 use std::path::PathBuf;
