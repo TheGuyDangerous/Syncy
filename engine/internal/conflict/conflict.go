@@ -1,7 +1,6 @@
 package conflict
 
 import (
-	"path"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
@@ -85,11 +84,10 @@ func (v Vector) ConcurrentWith(other Vector) bool {
 }
 
 func ConflictName(relPath string, id core.DeviceID, when time.Time) string {
-	ext := path.Ext(relPath)
-	stem := relPath[:len(relPath)-len(ext)]
+	stem, ext := split(relPath)
 	short := string(id)
 	if len(short) > 7 {
 		short = short[:7]
 	}
-	return stem + ".sync-conflict-" + when.UTC().Format("20060102-150405") + "-" + short + ext
+	return stem + marker + when.UTC().Format("20060102-150405") + "-" + short + ext
 }

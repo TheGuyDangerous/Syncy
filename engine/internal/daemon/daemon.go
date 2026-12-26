@@ -23,7 +23,6 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/nat"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/syncengine"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
@@ -47,6 +46,8 @@ type Daemon struct {
 	store  *metadata.Store
 	engine *syncengine.Engine
 	token  string
+
+	strangerLimit time.Duration
 
 	mu      sync.Mutex
 	syncing map[string]bool
@@ -95,6 +96,8 @@ func New(cfg Config) (*Daemon, error) {
 		engine:  syncengine.New(id, store),
 		token:   token,
 		syncing: make(map[string]bool),
+
+		strangerLimit: untrustedIdleTimeout,
 	}, nil
 }
 
@@ -186,24 +189,24 @@ func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 }
 
 func (d *Daemon) serveTrusted(ctx context.Context, conn *transport.Conn) {
-	snapshot, err := d.engine.FolderSnapshot()
-	if err != nil {
-		return
-	}
-	source := session.Folders(snapshot)
+	files := newSharedFiles(d.engine)
 	for {
 		s, err := conn.AcceptStream(ctx)
 		if err != nil {
 			return
 		}
-		go d.serveTrustedStream(s, conn.Peer(), source)
+		go d.serveTrustedStream(s, conn.Peer(), files)
 	}
 }
 
-func (d *Daemon) serveTrustedStream(s transport.Stream, peer core.DeviceID, source session.FolderSource) {
+func (d *Daemon) serveTrustedStream(s transport.Stream, peer core.DeviceID, files *sharedFiles) {
 	defer s.Close()
 	frame, err := protocol.ReadFrame(s)
 	if err != nil {
+		return
+	}
+	if !d.trusted(peer) {
+		d.answerUntrusted(s, peer, frame)
 		return
 	}
 	switch frame.Type {
@@ -220,32 +223,31 @@ func (d *Daemon) serveTrustedStream(s transport.Stream, peer core.DeviceID, sour
 		})
 	case protocol.TypeFriendResponse:
 	case protocol.TypeFolderListRequest:
-		folders, err := d.engine.Folders()
-		if err != nil {
-			return
+		if shared, err := files.list(); err == nil {
+			_ = protocol.WriteMessage(s, protocol.TypeFolderListResponse, protocol.FolderListResponse{Folders: shared})
 		}
-		shared := make([]protocol.SharedFolder, 0, len(folders))
-		for _, f := range folders {
-			shared = append(shared, protocol.SharedFolder{ID: f.ID, Label: f.Label})
-		}
-		_ = protocol.WriteMessage(s, protocol.TypeFolderListResponse, protocol.FolderListResponse{Folders: shared})
 	default:
-		session.ServeFrame(s, frame, source)
+		d.serveFolder(s, peer, frame, files)
 	}
 }
 
 func (d *Daemon) serveUntrusted(ctx context.Context, conn *transport.Conn) {
-	s, err := conn.AcceptStream(ctx)
+	wait, cancel := context.WithTimeout(ctx, d.strangerLimit)
+	defer cancel()
+	s, err := conn.AcceptStream(wait)
 	if err != nil {
 		return
 	}
 	defer s.Close()
-	setStreamDeadline(s, untrustedIdleTimeout)
+	setStreamDeadline(s, d.strangerLimit)
 	frame, err := protocol.ReadFrame(s)
 	if err != nil {
 		return
 	}
-	peer := conn.Peer()
+	d.answerUntrusted(s, conn.Peer(), frame)
+}
+
+func (d *Daemon) answerUntrusted(s transport.Stream, peer core.DeviceID, frame protocol.Frame) {
 	switch frame.Type {
 	case protocol.TypeFriendRequest:
 		var req protocol.FriendRequest
@@ -287,7 +289,7 @@ func (d *Daemon) replyUntrusted(s transport.Stream, typ protocol.MessageType, ms
 	if protocol.WriteMessage(s, typ, msg) != nil {
 		return
 	}
-	setStreamDeadline(s, untrustedIdleTimeout)
+	setStreamDeadline(s, d.strangerLimit)
 	_, _ = io.Copy(io.Discard, s)
 }
 
@@ -379,7 +381,7 @@ func (d *Daemon) syncWithAddr(ctx context.Context, peer core.DeviceID, addr stri
 		return false
 	}
 	for _, f := range folders {
-		if f.Paused {
+		if !f.Receives() || !d.trusted(peer) {
 			continue
 		}
 		_, _ = d.engine.PullFolder(ctx, conn, f.ID)

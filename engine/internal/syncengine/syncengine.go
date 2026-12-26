@@ -71,11 +71,12 @@ func (e *Engine) FolderSnapshot() (map[string]session.Folder, error) {
 	}
 	out := make(map[string]session.Folder, len(folders))
 	for _, f := range folders {
-		idx, err := e.scan(f.Path)
-		if err != nil {
+		if !f.Sends() {
 			continue
 		}
-		out[f.ID] = session.Folder{ID: f.ID, Dir: f.Path, Index: idx}
+		if folder, err := e.ScanFolder(f); err == nil {
+			out[f.ID] = folder
+		}
 	}
 	return out, nil
 }
@@ -84,6 +85,9 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	folder, err := e.store.GetFolder(folderID)
 	if err != nil {
 		return session.Stats{}, err
+	}
+	if !folder.Receives() {
+		return session.Stats{}, ErrNotReceiving
 	}
 	idx, err := e.scan(folder.Path)
 	if err != nil {
@@ -98,6 +102,7 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 		session.WithBaseline(baseline),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
+		session.WithPermission(func() bool { return e.receives(folderID) }),
 	)
 	if err != nil {
 		return stats, err
@@ -107,7 +112,8 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	if err != nil {
 		return stats, err
 	}
-	if err := e.store.SetSyncedBaseline(folderID, indexHashes(newIdx)); err != nil {
+	agreed := agreedHashes(folder, newIdx, baseline, stats.Seen)
+	if err := e.store.SetSyncedBaseline(folderID, agreed); err != nil {
 		return stats, err
 	}
 	return stats, nil

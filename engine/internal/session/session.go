@@ -10,7 +10,6 @@ import (
 
 	"time"
 
-	"github.com/TheGuyDangerous/Syncy/engine/internal/conflict"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
@@ -20,7 +19,12 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/versioning"
 )
 
-const tmpSuffix = ".syncy-tmp"
+const (
+	tmpSuffix      = ".syncy-tmp"
+	codeNotOffered = "not-offered"
+)
+
+var ErrNotPermitted = errors.New("session: the folder no longer takes changes")
 
 type Folder struct {
 	ID    string
@@ -32,7 +36,10 @@ type config struct {
 	versions *versioning.Store
 	baseline map[string]hashing.Hash
 	localID  core.DeviceID
+	allowed  func() bool
 }
+
+func (c *config) permitted() bool { return c.allowed == nil || c.allowed() }
 
 type Option func(*config)
 
@@ -48,11 +55,16 @@ func WithConflictNaming(localID core.DeviceID) Option {
 	return func(c *config) { c.localID = localID }
 }
 
+func WithPermission(allowed func() bool) Option {
+	return func(c *config) { c.allowed = allowed }
+}
+
 type Stats struct {
 	FilesUpdated  int
 	BlocksFetched int
 	BlocksReused  int
 	Conflicts     int
+	Seen          map[string]hashing.Hash
 }
 
 type FolderSource func(folderID string) (Folder, bool)
@@ -101,6 +113,7 @@ func ServeFrame(s transport.Stream, frame protocol.Frame, source FolderSource) {
 		}
 		folder, ok := source(req.FolderID)
 		if !ok {
+			RefuseFolder(s)
 			return
 		}
 		_ = protocol.WriteMessage(s, protocol.TypeIndexUpdate, protocol.IndexUpdate{
@@ -115,10 +128,15 @@ func ServeFrame(s transport.Stream, frame protocol.Frame, source FolderSource) {
 		}
 		folder, ok := source(req.FolderID)
 		if !ok {
+			RefuseFolder(s)
 			return
 		}
 		serveBlocks(s, folder.Dir, req)
 	}
+}
+
+func RefuseFolder(s transport.Stream) {
+	_ = protocol.WriteMessage(s, protocol.TypeError, protocol.ErrorMsg{Code: codeNotOffered})
 }
 
 func serveBlocks(s transport.Stream, dir string, req protocol.BlockRequest) {
@@ -176,7 +194,7 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		opt(&cfg)
 	}
 
-	var stats Stats
+	stats := Stats{Seen: make(map[string]hashing.Hash)}
 	remote, err := requestIndex(ctx, conn, folderID)
 	if err != nil {
 		return stats, err
@@ -186,6 +204,7 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		if rf.Deleted || !fsafe.Local(rf.Path) {
 			continue
 		}
+		stats.Seen[rf.Path] = rf.Hash
 		lf, hasLocal := local.Files[rf.Path]
 		if hasLocal && lf.Hash == rf.Hash {
 			continue
@@ -197,11 +216,17 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 			case keepLocal:
 				continue
 			case conflictCopy:
-				target = conflict.ConflictName(rf.Path, cfg.localID, time.Now())
+				if hasConflictCopy(local, rf) {
+					continue
+				}
+				target = freeConflictName(destDir, rf.Path, cfg.localID)
 				stats.Conflicts++
 			}
 		}
 
+		if !cfg.permitted() {
+			return stats, ErrNotPermitted
+		}
 		if err := pullFile(ctx, conn, folderID, destDir, rf, target, localBlocks, &cfg, &stats); err != nil {
 			return stats, err
 		}
@@ -390,6 +415,10 @@ func pullFile(ctx context.Context, conn *transport.Conn, folderID, destDir strin
 		return fmt.Errorf("session: file hash mismatch for %s", rf.Path)
 	}
 
+	if !cfg.permitted() {
+		os.Remove(tmpPath)
+		return ErrNotPermitted
+	}
 	if cfg.versions != nil {
 		if _, err := os.Stat(destPath); err == nil {
 			if err := cfg.versions.Archive(destDir, targetRel); err != nil {
