@@ -1,4 +1,6 @@
 mod engine;
+#[cfg(windows)]
+mod page;
 
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -44,6 +46,8 @@ fn set_appearance(window: tauri::WebviewWindow, theme: Option<String>) {
     };
     let _ = window.set_theme(forced);
     if let Some(theme) = forced.or_else(|| window.theme().ok()) {
+        #[cfg(target_os = "linux")]
+        let _ = window.set_theme(Some(theme));
         let _ = window.set_background_color(Some(chrome_color(theme)));
     }
     show_once(window.app_handle());
@@ -68,6 +72,8 @@ fn show_main(app: &tauri::AppHandle) {
     #[cfg(target_os = "macos")]
     state.hide_pending.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window("main") {
+        #[cfg(windows)]
+        page::set_hidden(&window.as_ref().window(), false);
         let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
@@ -80,6 +86,8 @@ fn hide_window(window: &tauri::Window) {
         return;
     }
     let _ = window.hide();
+    #[cfg(windows)]
+    page::set_hidden(window, true);
 }
 
 #[cfg(target_os = "macos")]
@@ -231,8 +239,12 @@ pub fn run() {
                 hide_window(window);
                 api.prevent_close();
             }
+            #[cfg(windows)]
+            WindowEvent::Resized(_) => page::follow_minimize(window),
             WindowEvent::ThemeChanged(theme) => {
-                let _ = window.set_background_color(Some(chrome_color(*theme)));
+                if let Some(window) = window.get_webview_window(window.label()) {
+                    let _ = window.set_background_color(Some(chrome_color(*theme)));
+                }
             }
             _ => {}
         })
