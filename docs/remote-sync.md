@@ -2,8 +2,7 @@
 
 > Status: **experimental (alpha)**. In the engine and in the desktop app: invite
 > codes under Devices, the switch under Settings, Network. The Android app does
-> not have it. A friend's saved addresses are not refreshed after pairing yet, so
-> a changed address breaks the connection ([#92](https://github.com/TheGuyDangerous/Syncy/issues/92)).
+> not have it.
 
 Syncy devices have always found each other on the local network via mDNS. Remote
 sync extends this so two devices on *different* networks can pair and sync —
@@ -32,7 +31,9 @@ talk directly or not at all.
 4. **Sync.** Both sides now trust each other and know each other's endpoints.
    The daemon periodically dials trusted devices' saved endpoints and runs the
    normal DeltaSync reconciliation, exactly as it does for mDNS‑discovered LAN
-   peers.
+   peers. On every connection both sides send each other their current addresses
+   in a `FriendResponse`, so a device that moved is found again as long as one
+   side can still reach the other.
 
 ## Security model
 
@@ -58,8 +59,8 @@ the metadata store:
 
 | Setting    | Default | Effect |
 | ---------- | ------- | ------ |
-| `local`    | on      | mDNS announce/browse and automatic LAN sync (applied at startup). |
-| `internet` | off     | Attempt a UPnP/NAT‑PMP port mapping (refreshed periodically) and periodically dial trusted devices' saved endpoints. |
+| `local`    | on      | mDNS announce/browse, and sync with devices found this way or saved with an address in one of this device's own networks. A change applies at once. |
+| `internet` | off     | Attempt a UPnP/NAT‑PMP port mapping (refreshed periodically, removed on exit) and periodically dial trusted devices' saved endpoints. |
 
 ## Reach — honest limitations
 

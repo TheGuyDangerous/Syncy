@@ -74,7 +74,7 @@ There is no table for the files yet. The engine reads and hashes the folder in e
 
 ## One sync round
 
-1. The daemon connects to a trusted device: when it is first seen on the local network, and every 30 seconds when the Internet setting is on.
+1. The daemon connects to each trusted device every 30 seconds, and at once when it shows up on the local network. After failures it waits up to four minutes. It uses the addresses found with mDNS and the saved ones. Saved addresses outside its own networks need the Internet setting. Both devices then tell each other their current addresses.
 2. Both devices read their folder and build the list of files with the hash of each part.
 3. The device that connected asks for the list of the other one and compares.
 4. A file that differs is compared with the last agreed hash. Changed only there: take it. Changed only here: keep it. Changed on both sides: store the other version as a conflict copy.

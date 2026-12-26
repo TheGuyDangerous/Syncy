@@ -44,8 +44,8 @@ No cloud, no account, no subscription. Open source.
 | Send only the changed parts of a file | Works | |
 | Two-way sync | In progress: new files and edits arrive, but a round stops after 99 files | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85), [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
 | Check every file after the transfer | In progress: files are checked, two transfers of one file at once can clash | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85) |
-| Find devices on the local network | In progress: a device is contacted once, not again | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
-| Sync over the internet | In progress: needs an open port or a router that opens one, off by default | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
+| Find devices on the local network | Works: folders are compared every 30 seconds | |
+| Sync over the internet | In progress: needs an open port or a router that opens one, off by default | |
 | Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | More than two devices | In progress: an old device can bring old files back | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
 | Send only and Receive only folders | Works | |
@@ -125,7 +125,7 @@ Do not install the `.apk` yet. It cannot connect to anything. See [#100](https:/
 1. On the first device open **Devices** and copy the invite code.
 2. On the second device choose **Add a friend** and paste the code. Accept the request on the first one.
 3. On the first device add a folder under **Folders**. On the second one it shows up under **Sharing** (**Transfers** in v0.0.12), where you choose a place for it.
-4. For now, turn on **Settings, Network, Internet** on both devices. They then compare their folders every 30 seconds, also at home. This asks your router to open a port. Without it, devices only sync once after the start ([#92](https://github.com/TheGuyDangerous/Syncy/issues/92)).
+4. Devices on the same network now compare their folders every 30 seconds. For a device somewhere else, turn on **Settings, Network, Internet** on both. This asks your router to open a port. v0.0.12 needs it at home too.
 
 How this works over the internet and where it does not: [docs/remote-sync.md](./docs/remote-sync.md).
 

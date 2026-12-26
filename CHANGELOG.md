@@ -177,6 +177,15 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- Devices on the local network keep syncing. Before, a device was contacted only
+  when it was first seen, so later edits waited for a restart. Friends now
+  compare their folders every 30 seconds, with a longer pause while a device
+  cannot be reached.
+- A friend with a new address is found again, and friends show as online while
+  they are connected.
+- The Local network switch works without a restart. The port that the router
+  opened is closed when Syncy quits or the Internet switch is turned off, and
+  macOS says why Syncy asks for access to the local network.
 - **Quit also stops the sync engine**, from the tray, the macOS menu, with Cmd+Q and
   at the end of the session. The engine gets three seconds to end by itself, then it
   is stopped by force. It also ends when the app crashes. Closing the window still
