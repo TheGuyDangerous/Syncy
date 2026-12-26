@@ -168,6 +168,8 @@ reaches its first release.
   system's height, scroll bars show up only while you scroll, and high contrast
   covers the window buttons, links and pictures. The installer has the Syncy
   icon and picture.
+- The Android app moved from its own branch into `mobile/` and builds with the
+  current Flutter.
 
 ### Fixed
 - Send only, Receive only and Paused do what they say. A send only folder never
