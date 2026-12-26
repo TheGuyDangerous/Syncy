@@ -17,15 +17,15 @@ func TestRunningTransferEndsWhenAccessEnds(t *testing.T) {
 	for range wanted {
 		request.Blocks = append(request.Blocks, block)
 	}
-	cases := map[string]func(t *testing.T, a, b *device){
-		"paused":         func(t *testing.T, a, _ *device) { a.share(t, core.SendReceive, true) },
-		"receive only":   func(t *testing.T, a, _ *device) { a.share(t, core.ReceiveOnly, false) },
-		"removed friend": func(t *testing.T, a, b *device) { a.trust(t, b, false) },
+	cases := map[string]func(t *testing.T, a, b *folderDevice){
+		"paused":         func(t *testing.T, a, _ *folderDevice) { a.share(t, core.SendReceive, true) },
+		"receive only":   func(t *testing.T, a, _ *folderDevice) { a.share(t, core.ReceiveOnly, false) },
+		"removed friend": func(t *testing.T, a, b *folderDevice) { a.trust(t, b, false) },
 	}
 	for name, end := range cases {
 		t.Run(name, func(t *testing.T) {
 			ctx := testContext(t)
-			a, b := newPair(t, ctx)
+			a, b := newFolderPair(t, ctx)
 			a.write(t, "big.txt", strings.Repeat("x", block.Length))
 			s := ask(t, ctx, b.connect(t, ctx, a), protocol.TypeBlockRequest, request)
 			if got := answer(t, s); got.Type != protocol.TypeBlockData {

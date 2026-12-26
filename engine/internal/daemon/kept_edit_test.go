@@ -9,7 +9,7 @@ import (
 
 func TestBothVersionsStayWhenOneSideOnlyReceives(t *testing.T) {
 	ctx := testContext(t)
-	a, b := newPair(t, ctx)
+	a, b := newFolderPair(t, ctx)
 	a.share(t, core.ReceiveOnly, false)
 	b.write(t, "doc.txt", "original")
 	rounds(t, ctx, 1, a, b)

@@ -14,14 +14,14 @@ import (
 
 func TestStrangerWhoSaysNothingIsDisconnected(t *testing.T) {
 	ctx := testContext(t)
-	b := newDevice(t, ctx)
+	b := newFolderDevice(t, ctx)
 	d, err := New(testConfig(t.TempDir()))
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
 	t.Cleanup(func() { _ = d.Close() })
 	d.strangerLimit = 200 * time.Millisecond
-	a := &device{Daemon: d, addr: startPeer(t, ctx, d)}
+	a := &folderDevice{Daemon: d, addr: startPeer(t, ctx, d)}
 
 	conn := b.connect(t, ctx, a)
 	wait, cancel := context.WithTimeout(ctx, 10*time.Second)
@@ -33,7 +33,7 @@ func TestStrangerWhoSaysNothingIsDisconnected(t *testing.T) {
 
 func TestFriendRequestsHaveALimit(t *testing.T) {
 	ctx := testContext(t)
-	a, b := newDevice(t, ctx), newDevice(t, ctx)
+	a, b := newFolderDevice(t, ctx), newFolderDevice(t, ctx)
 	for i := range metadata.MaxFriendRequests {
 		id := core.DeviceID(fmt.Sprintf("stranger-%d", i))
 		if err := a.engine.RecordFriendRequest(id, "", nil); err != nil {

@@ -10,7 +10,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
 
-func (d *device) connect(t *testing.T, ctx context.Context, to *device) *transport.Conn {
+func (d *folderDevice) connect(t *testing.T, ctx context.Context, to *folderDevice) *transport.Conn {
 	t.Helper()
 	conn, err := transport.Dial(ctx, d.id, to.addr, identity.ExpectPeer(to.DeviceID()))
 	if err != nil {
@@ -44,7 +44,7 @@ func answer(t *testing.T, s transport.Stream) protocol.Frame {
 
 func TestEveryRequestIsCheckedOnAnOpenConnection(t *testing.T) {
 	ctx := testContext(t)
-	a, b := newPair(t, ctx)
+	a, b := newFolderPair(t, ctx)
 	a.write(t, "doc.txt", "original")
 	conn := b.connect(t, ctx, a)
 

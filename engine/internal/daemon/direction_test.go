@@ -17,7 +17,7 @@ func testContext(t *testing.T) context.Context {
 
 func TestSendOnlyFolderNeverTakesChanges(t *testing.T) {
 	ctx := testContext(t)
-	a, b := newPair(t, ctx)
+	a, b := newFolderPair(t, ctx)
 	a.share(t, core.SendOnly, false)
 	a.write(t, "doc.txt", "original")
 	rounds(t, ctx, 1, a, b)
@@ -38,7 +38,7 @@ func TestSendOnlyFolderNeverTakesChanges(t *testing.T) {
 
 func TestReceiveOnlyFolderKeepsItsChangesToItself(t *testing.T) {
 	ctx := testContext(t)
-	a, b := newPair(t, ctx)
+	a, b := newFolderPair(t, ctx)
 	a.share(t, core.ReceiveOnly, false)
 	b.write(t, "doc.txt", "original")
 	rounds(t, ctx, 1, a, b)
@@ -59,7 +59,7 @@ func TestReceiveOnlyFolderKeepsItsChangesToItself(t *testing.T) {
 
 func TestPausedFolderRestsAndGoesOnAfterResume(t *testing.T) {
 	ctx := testContext(t)
-	a, b := newPair(t, ctx)
+	a, b := newFolderPair(t, ctx)
 	a.write(t, "doc.txt", "original")
 	rounds(t, ctx, 1, b, a)
 

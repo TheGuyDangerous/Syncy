@@ -5,7 +5,7 @@ import (
 	"testing"
 )
 
-func rounds(t *testing.T, ctx context.Context, n int, a, b *device) {
+func rounds(t *testing.T, ctx context.Context, n int, a, b *folderDevice) {
 	t.Helper()
 	for range n {
 		a.syncFrom(t, ctx, b)
@@ -13,7 +13,7 @@ func rounds(t *testing.T, ctx context.Context, n int, a, b *device) {
 	}
 }
 
-func (d *device) syncFrom(t *testing.T, ctx context.Context, other *device) {
+func (d *folderDevice) syncFrom(t *testing.T, ctx context.Context, other *folderDevice) {
 	t.Helper()
 	for range 3 {
 		if d.syncWithAddr(ctx, other.DeviceID(), other.addr) {
