@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../widgets/empty_state.dart';
 import '../widgets/page_header.dart';
@@ -20,8 +20,7 @@ class HistoryScreen extends StatelessWidget {
             child: EmptyState(
               icon: Icons.timeline_rounded,
               title: 'No activity yet',
-              message:
-                  'When your devices start syncing, every change lands here — files added, updated, and conflicts resolved.',
+              message: 'When your devices start syncing, every change lands here — files added, updated, and conflicts resolved.',
             ),
           ),
         ],

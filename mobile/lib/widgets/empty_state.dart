@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
@@ -36,13 +36,14 @@ class EmptyState extends StatelessWidget {
               child: Icon(icon, color: SyncyColors.accent, size: 28),
             ),
             const SizedBox(height: 22),
-            Text(title, style: SyncyText.screenTitle, textAlign: TextAlign.center),
+            Text(
+              title,
+              style: SyncyText.screenTitle,
+              textAlign: TextAlign.center,
+            ),
             const SizedBox(height: 10),
             Text(message, style: SyncyText.muted, textAlign: TextAlign.center),
-            if (action != null) ...[
-              const SizedBox(height: 24),
-              action!,
-            ],
+            if (action != null) ...[const SizedBox(height: 24), action!],
           ],
         ),
       ),

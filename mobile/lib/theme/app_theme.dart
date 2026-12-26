@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 class SyncyColors {
   const SyncyColors._();
@@ -160,7 +160,10 @@ class AppTheme {
         fillColor: SyncyColors.surfaceRaised,
         hintStyle: const TextStyle(color: SyncyColors.muted),
         labelStyle: const TextStyle(color: SyncyColors.muted),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 16),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 16,
+        ),
         border: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: const BorderSide(color: SyncyColors.border),
@@ -186,9 +189,7 @@ class AppTheme {
         backgroundColor: SyncyColors.surfaceRaised,
         contentTextStyle: const TextStyle(color: SyncyColors.text),
         behavior: SnackBarBehavior.floating,
-        shape: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(12),
-        ),
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
       ),
     );
   }

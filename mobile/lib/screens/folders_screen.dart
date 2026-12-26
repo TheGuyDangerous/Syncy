@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/folder.dart';
 import '../services/api_client.dart';
@@ -18,10 +18,30 @@ class _ShareOption {
 }
 
 const List<_ShareOption> _shareOptions = [
-  _ShareOption('photos', 'Photos', 'Camera roll and screenshots', Icons.photo_library_rounded),
-  _ShareOption('downloads', 'Downloads', 'Files saved from other apps', Icons.download_rounded),
-  _ShareOption('documents', 'Documents', 'PDFs, notes, and docs', Icons.description_rounded),
-  _ShareOption('custom', 'Custom folder', 'Pick any folder to preview', Icons.create_new_folder_rounded),
+  _ShareOption(
+    'photos',
+    'Photos',
+    'Camera roll and screenshots',
+    Icons.photo_library_rounded,
+  ),
+  _ShareOption(
+    'downloads',
+    'Downloads',
+    'Files saved from other apps',
+    Icons.download_rounded,
+  ),
+  _ShareOption(
+    'documents',
+    'Documents',
+    'PDFs, notes, and docs',
+    Icons.description_rounded,
+  ),
+  _ShareOption(
+    'custom',
+    'Custom folder',
+    'Pick any folder to preview',
+    Icons.create_new_folder_rounded,
+  ),
 ];
 
 class FoldersScreen extends StatefulWidget {
@@ -73,9 +93,8 @@ class _FoldersScreenState extends State<FoldersScreen> {
         _loading = false;
       });
       if (hadData) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }
@@ -181,9 +200,14 @@ class _FoldersScreenState extends State<FoldersScreen> {
                 children: [
                   Row(
                     children: [
-                      Expanded(child: Text(folder.label, style: SyncyText.cardTitle)),
+                      Expanded(
+                        child: Text(folder.label, style: SyncyText.cardTitle),
+                      ),
                       const SizedBox(width: 10),
-                      StatusPill(status, label: folder.paused ? 'Paused' : 'Synced'),
+                      StatusPill(
+                        status,
+                        label: folder.paused ? 'Paused' : 'Synced',
+                      ),
                     ],
                   ),
                   const SizedBox(height: 6),
@@ -224,7 +248,11 @@ class _FoldersScreenState extends State<FoldersScreen> {
           child: const Row(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Icon(Icons.info_outline_rounded, color: SyncyColors.accent, size: 18),
+              Icon(
+                Icons.info_outline_rounded,
+                color: SyncyColors.accent,
+                size: 18,
+              ),
               SizedBox(width: 10),
               Expanded(
                 child: Text(

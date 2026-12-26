@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/api_client.dart';
 import '../theme/app_theme.dart';
@@ -34,9 +34,15 @@ class SettingsScreen extends StatelessWidget {
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.start,
                     children: [
-                      _Detail(label: 'Desktop address', value: _displayAddress(api.baseUrl)),
+                      _Detail(
+                        label: 'Desktop address',
+                        value: _displayAddress(api.baseUrl),
+                      ),
                       const Divider(height: 24, color: SyncyColors.border),
-                      _Detail(label: 'Access token', value: _maskToken(api.token)),
+                      _Detail(
+                        label: 'Access token',
+                        value: _maskToken(api.token),
+                      ),
                     ],
                   ),
                 ),
@@ -112,7 +118,10 @@ class SettingsScreen extends StatelessWidget {
             onPressed: () => Navigator.pop(dialogContext, true),
             child: const Text(
               'Disconnect',
-              style: TextStyle(color: SyncyColors.danger, fontWeight: FontWeight.w600),
+              style: TextStyle(
+                color: SyncyColors.danger,
+                fontWeight: FontWeight.w600,
+              ),
             ),
           ),
         ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 enum SyncStatus {
   synced(Color(0xFF35C46A), Color.fromARGB(40, 53, 196, 106), 'Synced'),

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
@@ -32,8 +32,10 @@ class SectionCard extends StatelessWidget {
           if (title != null) ...[
             Row(
               children: [
-                Expanded(child: Text(title!.toUpperCase(), style: SyncyText.eyebrow)),
-                if (trailing != null) trailing!,
+                Expanded(
+                  child: Text(title!.toUpperCase(), style: SyncyText.eyebrow),
+                ),
+                ?trailing,
               ],
             ),
             const SizedBox(height: 16),

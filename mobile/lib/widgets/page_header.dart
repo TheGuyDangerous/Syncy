@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../theme/app_theme.dart';
 
@@ -71,7 +71,11 @@ class RefreshButton extends StatelessWidget {
                   height: 18,
                   child: CircularProgressIndicator(strokeWidth: 2),
                 )
-              : const Icon(Icons.refresh_rounded, color: SyncyColors.muted, size: 22),
+              : const Icon(
+                  Icons.refresh_rounded,
+                  color: SyncyColors.muted,
+                  size: 22,
+                ),
         ),
       ),
     );

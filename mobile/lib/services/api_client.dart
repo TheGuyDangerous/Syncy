@@ -20,7 +20,7 @@ class ApiException implements Exception {
 
 class SyncyApi {
   SyncyApi({required this.baseUrl, required this.token, http.Client? client})
-      : _client = client ?? http.Client();
+    : _client = client ?? http.Client();
 
   final String baseUrl;
   final String token;
@@ -101,7 +101,8 @@ class SyncyApi {
 
   Uri _resolve(String path) {
     final trimmed = baseUrl.trim().replaceAll(RegExp(r'/+$'), '');
-    final withScheme = trimmed.startsWith('http://') || trimmed.startsWith('https://')
+    final withScheme =
+        trimmed.startsWith('http://') || trimmed.startsWith('https://')
         ? trimmed
         : 'http://$trimmed';
     return Uri.parse('$withScheme$path');

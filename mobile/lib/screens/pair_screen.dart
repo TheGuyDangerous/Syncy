@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../services/api_client.dart';
 import '../services/connection_store.dart';
@@ -35,7 +35,10 @@ class _PairScreenState extends State<PairScreen> {
     final address = _addressController.text.trim();
     final token = _tokenController.text.trim();
     if (address.isEmpty || token.isEmpty) {
-      setState(() => _error = 'Enter your desktop address and access token to connect.');
+      setState(
+        () =>
+            _error = 'Enter your desktop address and access token to connect.',
+      );
       return;
     }
 
@@ -94,7 +97,9 @@ class _PairScreenState extends State<PairScreen> {
                     autocorrect: false,
                     textInputAction: TextInputAction.next,
                     style: SyncyText.monoStrong,
-                    decoration: const InputDecoration(hintText: '192.168.1.20:22062'),
+                    decoration: const InputDecoration(
+                      hintText: '192.168.1.20:22062',
+                    ),
                   ),
                   const SizedBox(height: 20),
                   const _FieldLabel('Access token'),
@@ -111,10 +116,13 @@ class _PairScreenState extends State<PairScreen> {
                       hintText: 'Paste the token from Syncy',
                       suffixIcon: IconButton(
                         icon: Icon(
-                          _obscureToken ? Icons.visibility_rounded : Icons.visibility_off_rounded,
+                          _obscureToken
+                              ? Icons.visibility_rounded
+                              : Icons.visibility_off_rounded,
                           color: SyncyColors.muted,
                         ),
-                        onPressed: () => setState(() => _obscureToken = !_obscureToken),
+                        onPressed: () =>
+                            setState(() => _obscureToken = !_obscureToken),
                       ),
                     ),
                   ),
@@ -173,12 +181,20 @@ class _ErrorBanner extends StatelessWidget {
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          const Icon(Icons.error_outline_rounded, color: SyncyColors.danger, size: 20),
+          const Icon(
+            Icons.error_outline_rounded,
+            color: SyncyColors.danger,
+            size: 20,
+          ),
           const SizedBox(width: 10),
           Expanded(
             child: Text(
               message,
-              style: const TextStyle(color: SyncyColors.text, fontSize: 13, height: 1.4),
+              style: const TextStyle(
+                color: SyncyColors.text,
+                fontSize: 13,
+                height: 1.4,
+              ),
             ),
           ),
         ],

@@ -1,4 +1,4 @@
-import 'package:flutter/material.dart';
+import 'package:material_ui/material_ui.dart';
 
 import '../models/conflict.dart';
 import '../models/device.dart';
@@ -63,9 +63,8 @@ class _HomeScreenState extends State<HomeScreen> {
         _loading = false;
       });
       if (hadData) {
-        ScaffoldMessenger.of(context).showSnackBar(
-          SnackBar(content: Text(e.message)),
-        );
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(e.message)));
       }
     }
   }
@@ -164,7 +163,10 @@ class _HomeScreenState extends State<HomeScreen> {
           const SizedBox(height: 16),
           SectionCard(
             title: 'Needs attention',
-            trailing: StatusPill(SyncStatus.error, label: '${_conflicts.length}'),
+            trailing: StatusPill(
+              SyncStatus.error,
+              label: '${_conflicts.length}',
+            ),
             child: Column(children: _conflictRows()),
           ),
         ],
@@ -251,7 +253,11 @@ class _HomeScreenState extends State<HomeScreen> {
 }
 
 class _StatTile extends StatelessWidget {
-  const _StatTile({required this.icon, required this.value, required this.label});
+  const _StatTile({
+    required this.icon,
+    required this.value,
+    required this.label,
+  });
 
   final IconData icon;
   final String value;
