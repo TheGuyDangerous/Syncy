@@ -181,6 +181,12 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- **A drive that was away no longer brings old files back.** Each folder gets a small
+  hidden file, `.syncy-folder`. If it is missing, because only the empty folder of
+  the drive is left or another drive is in its place, nothing is sent or taken and
+  the app says why. Sync goes on by itself when the drive is back. If you emptied
+  or replaced the folder on purpose, press "This is the right folder" on the
+  Dashboard. Existing folders with files get the hidden file at the first start.
 - Devices on the local network keep syncing. Before, a device was contacted only
   when it was first seen, so later edits waited for a restart. Friends now
   compare their folders every 30 seconds, with a longer pause while a device
