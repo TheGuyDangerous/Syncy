@@ -1,5 +1,5 @@
 import { describe, expect, it } from "vitest";
-import { deviceName, parseConflict, splitPath, timeAgo } from "./format";
+import { deviceName, formatSyncTime, parseConflict, splitPath, timeAgo } from "./format";
 
 describe("splitPath", () => {
   it.each([
@@ -38,6 +38,8 @@ describe("timeAgo", () => {
   const HOUR = 3_600_000;
   it.each([
     [0, "just now"],
+    [50_000, "just now"],
+    [61_000, "1m ago"],
     [3 * HOUR, "3h ago"],
     [29 * 24 * HOUR, "29d ago"],
     [61 * 24 * HOUR, "2mo ago"],
@@ -51,4 +53,10 @@ describe("timeAgo", () => {
 it("calls a device without a name by its short id", () => {
   expect(deviceName({ id: "ATTICATTIC", name: "Attic NAS" })).toBe("Attic NAS");
   expect(deviceName({ id: "ATTICATTIC", name: "" })).toBe("ATTICAT");
+});
+
+it("gives the time of a sync, and the date only for another day", () => {
+  const now = new Date();
+  expect(formatSyncTime(now.toISOString())).toMatch(/^today at /);
+  expect(formatSyncTime("2020-05-04T10:00:00Z")).toMatch(/^on .*2020/);
 });

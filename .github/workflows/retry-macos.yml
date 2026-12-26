@@ -2,7 +2,7 @@ name: Retry without a Mac
 
 on:
   workflow_run:
-    workflows: [CI]
+    workflows: [CI, Release]
     types: [completed]
 
 permissions:

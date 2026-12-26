@@ -9,6 +9,7 @@ import (
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/chunker"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
@@ -250,9 +251,9 @@ func TestPullCreatesConflictCopy(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	writeFile(t, src, "doc.txt", []byte("remote edit"))
 	writeFile(t, dst, "doc.txt", []byte("local edit"))
-	baseline := map[string]hashing.Hash{"doc.txt": hashing.OfBytes([]byte("common ancestor"))}
+	agreed := map[string]core.Agreed{"doc.txt": {Hash: hashing.OfString("common ancestor")}}
 
-	stats := syncDirs(t, src, dst, WithBaseline(baseline), WithConflictNaming("MYDEVICE"))
+	stats := syncDirs(t, src, dst, WithAgreed(agreed), WithConflictNaming("MYDEVICE"))
 
 	if stats.Conflicts != 1 {
 		t.Errorf("Conflicts = %d, want 1", stats.Conflicts)
@@ -276,9 +277,10 @@ func TestPullTakesRemoteWhenLocalUnchanged(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	writeFile(t, src, "doc.txt", []byte("remote edit"))
 	writeFile(t, dst, "doc.txt", []byte("ancestor"))
-	baseline := map[string]hashing.Hash{"doc.txt": hashing.OfBytes([]byte("ancestor"))}
+	here := scanDir(t, dst).Files["doc.txt"]
+	agreed := map[string]core.Agreed{"doc.txt": {Hash: here.Hash, TimeHere: here.ModTime.UnixNano()}}
 
-	stats := syncDirs(t, src, dst, WithBaseline(baseline), WithConflictNaming("D"))
+	stats := syncDirs(t, src, dst, WithAgreed(agreed), WithConflictNaming("D"))
 
 	if stats.Conflicts != 0 {
 		t.Errorf("Conflicts = %d, want 0", stats.Conflicts)
@@ -294,9 +296,10 @@ func TestPullKeepsLocalWhenRemoteStale(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	writeFile(t, src, "doc.txt", []byte("ancestor"))
 	writeFile(t, dst, "doc.txt", []byte("local edit"))
-	baseline := map[string]hashing.Hash{"doc.txt": hashing.OfBytes([]byte("ancestor"))}
+	there := scanDir(t, src).Files["doc.txt"]
+	agreed := map[string]core.Agreed{"doc.txt": {Hash: there.Hash, TimeThere: there.ModTime.Unix()}}
 
-	stats := syncDirs(t, src, dst, WithBaseline(baseline), WithConflictNaming("D"))
+	stats := syncDirs(t, src, dst, WithAgreed(agreed), WithConflictNaming("D"))
 
 	if stats.FilesUpdated != 0 {
 		t.Errorf("FilesUpdated = %d, want 0 (local is ahead)", stats.FilesUpdated)

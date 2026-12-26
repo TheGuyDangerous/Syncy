@@ -22,7 +22,7 @@ type Folder struct {
 
 type config struct {
 	versions *versioning.Store
-	baseline map[string]hashing.Hash
+	agreed   map[string]core.Agreed
 	localID  core.DeviceID
 	timeout  time.Duration
 	progress Progress
@@ -37,8 +37,8 @@ func WithVersioning(store *versioning.Store) Option {
 	return func(c *config) { c.versions = store }
 }
 
-func WithBaseline(baseline map[string]hashing.Hash) Option {
-	return func(c *config) { c.baseline = baseline }
+func WithAgreed(agreed map[string]core.Agreed) Option {
+	return func(c *config) { c.agreed = agreed }
 }
 
 func WithConflictNaming(localID core.DeviceID) Option {
@@ -58,7 +58,7 @@ type Stats struct {
 	BlocksFetched int
 	BlocksReused  int
 	Conflicts     int
-	Seen          map[string]hashing.Hash
+	Agreed        map[string]core.Agreed
 	Same          map[string]hashing.Hash
 	Failed        map[string]string
 	Skipped       map[string]string

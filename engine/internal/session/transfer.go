@@ -16,26 +16,26 @@ import (
 
 var errBlockList = errors.New("the list of its parts is wrong")
 
-func (p *puller) transfer(rf protocol.FileMeta, target string, known *scanner.FileInfo) error {
+func (p *puller) transfer(rf protocol.FileMeta, target string, known *scanner.FileInfo) (modified int64, err error) {
 	if !p.permitted() {
-		return ErrNotPermitted
+		return 0, ErrNotPermitted
 	}
 	if !validBlocks(rf) {
-		return errBlockList
+		return 0, errBlockList
 	}
 	if err := p.check(target, rf.Hash, known); err != nil {
-		return err
+		return 0, err
 	}
 	dir := path.Dir(target)
 	if err := p.root.MkdirAll(dir, 0o755); err != nil {
-		return err
+		return 0, err
 	}
 	p.sweep(dir)
 
 	tmpName := path.Join(dir, fsafe.TempPrefix+rand.Text()+fsafe.TempSuffix)
 	tmp, err := p.root.OpenFile(tmpName, os.O_RDWR|os.O_CREATE|os.O_EXCL, 0o666)
 	if err != nil {
-		return err
+		return 0, err
 	}
 	defer func() {
 		_ = tmp.Close()
@@ -43,21 +43,25 @@ func (p *puller) transfer(rf protocol.FileMeta, target string, known *scanner.Fi
 	}()
 
 	if err := p.fill(tmp, rf); err != nil {
-		return err
+		return 0, err
 	}
 	if _, err := tmp.Seek(0, io.SeekStart); err != nil {
-		return err
+		return 0, err
 	}
 	if sum, err := hashing.OfReader(tmp); err != nil || sum != rf.Hash {
-		return errors.Join(err, errDamaged)
+		return 0, errors.Join(err, errDamaged)
 	}
 	if err := tmp.Sync(); err != nil {
-		return err
+		return 0, err
 	}
 	if err := tmp.Close(); err != nil {
-		return err
+		return 0, err
 	}
-	return p.install(tmpName, target, rf.Hash, known)
+	info, err := p.root.Lstat(tmpName)
+	if err != nil {
+		return 0, err
+	}
+	return info.ModTime().UnixNano(), p.install(tmpName, target, rf.Hash, known)
 }
 
 func (p *puller) fill(tmp *os.File, rf protocol.FileMeta) error {
