@@ -97,6 +97,8 @@ jobs:
       - name: Start an emulator
         run: |
           sudo chmod 666 /dev/kvm
+          echo "$ANDROID_HOME/platform-tools" >> "$GITHUB_PATH"
+          PATH="$ANDROID_HOME/platform-tools:$PATH"
           tools="$ANDROID_HOME/cmdline-tools/latest/bin"
           yes | "$tools/sdkmanager" --install emulator "$IMAGE" > /dev/null
           echo no | "$tools/avdmanager" create avd --name phone --package "$IMAGE" --device pixel_6

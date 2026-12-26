@@ -14,13 +14,14 @@ import (
 func testOptions(t *testing.T) Options {
 	t.Helper()
 	t.Setenv("TMPDIR", os.Getenv("TMPDIR"))
+	options := Options{DataDir: t.TempDir(), DeviceName: "Pixel", Token: "secret", ListenAddr: "127.0.0.1:0"}
 	t.Cleanup(func() {
 		if running != nil {
 			running.stop()
 			running = nil
 		}
 	})
-	return Options{DataDir: t.TempDir(), DeviceName: "Pixel", Token: "secret", ListenAddr: "127.0.0.1:0"}
+	return options
 }
 
 func get(t *testing.T, api, token, path string, into any) int {
