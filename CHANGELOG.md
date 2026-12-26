@@ -170,6 +170,9 @@ reaches its first release.
   icon and picture.
 
 ### Fixed
+- Changing a file no longer deletes the kept copies of a file with a similar name,
+  such as `notes` and `notes.txt`, and the list of versions shows only copies of
+  the chosen file. Copies that already exist can still be read.
 - Send only, Receive only and Paused do what they say. A send only folder never
   takes changes from other devices, a receive only folder keeps its own changes
   on the device, and a paused folder does neither. A change of the setting counts
