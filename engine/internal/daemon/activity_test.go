@@ -1,7 +1,7 @@
 package daemon
 
 import (
-	"path/filepath"
+	"os"
 	"strings"
 	"testing"
 	"time"
@@ -54,8 +54,9 @@ func TestStatusNamesFolderDeviceAndTimeAfterSync(t *testing.T) {
 func TestUnreadableFolderShowsAsFailedOnBothSides(t *testing.T) {
 	devices := startDevices(t, 2)
 	reader, owner := devices[0], devices[1]
-	owner.dir = filepath.Join(t.TempDir(), "gone")
-	owner.setFolder(t, core.SendReceive, false)
+	if err := os.Remove(owner.dir); err != nil {
+		t.Fatalf("Remove: %v", err)
+	}
 	for _, round := range []struct{ puller, from *device }{{reader, owner}, {owner, reader}} {
 		round.puller.pull(t, round.from)
 		s := statusOf(t, owner.Daemon).Syncs[0]
