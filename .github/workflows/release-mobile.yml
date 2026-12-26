@@ -2,7 +2,7 @@ name: Release (Mobile)
 
 on:
   push:
-    tags: ['v*']
+    tags: ['mobile-v*']
 
 permissions:
   contents: write
@@ -11,24 +11,28 @@ concurrency:
   group: release-${{ github.ref }}
   cancel-in-progress: false
 
+defaults:
+  run:
+    working-directory: mobile
+
 jobs:
   release:
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
 
-      - uses: actions/setup-java@v4
+      - uses: actions/setup-java@v6
         with:
           distribution: temurin
           java-version: "17"
 
-      - uses: subosito/flutter-action@v2
+      - uses: subosito/flutter-action@65e5822761c45b7f5db6a348c78e39e77e3ff2dc
         with:
-          flutter-version: 3.24.3
+          flutter-version: 3.50.4
           channel: stable
           cache: true
 
-      - run: flutter pub get
+      - run: flutter pub get --enforce-lockfile
 
       - run: flutter build apk --release --split-per-abi
 
@@ -81,7 +85,7 @@ jobs:
             if [ -n "$desktop_ver" ]; then
               echo "| Desktop — Windows, macOS, Linux | $desktop_ver | unchanged (carried from \`$desk_release\`) |"
             else
-              echo "| Desktop — Windows, macOS, Linux | — | published from \`main\` |"
+              echo "| Desktop — Windows, macOS, Linux | — | published with a \`v*\` tag |"
             fi
             echo
             if [ -n "$desktop_ver" ]; then
