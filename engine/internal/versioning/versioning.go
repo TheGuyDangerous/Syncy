@@ -7,7 +7,6 @@ import (
 	"path/filepath"
 	"sort"
 	"strconv"
-	"strings"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
@@ -62,7 +61,7 @@ func (s *Store) Versions(relPath string) ([]Version, error) {
 	}
 	rel := filepath.FromSlash(relPath)
 	dir := filepath.Join(s.dir, filepath.Dir(rel))
-	prefix, ext := splitName(filepath.Base(rel))
+	base := filepath.Base(rel)
 
 	entries, err := os.ReadDir(dir)
 	if errors.Is(err, os.ErrNotExist) {
@@ -73,16 +72,15 @@ func (s *Store) Versions(relPath string) ([]Version, error) {
 	}
 
 	var versions []Version
-	tagPrefix := prefix + "~"
 	for _, e := range entries {
 		if e.IsDir() {
 			continue
 		}
 		name := e.Name()
-		if !strings.HasPrefix(name, tagPrefix) || !strings.HasSuffix(name, ext) {
+		stamp, ok := stampOf(name, base)
+		if !ok {
 			continue
 		}
-		stamp := name[len(tagPrefix) : len(name)-len(ext)]
 		info, err := e.Info()
 		if err != nil {
 			return nil, err
@@ -145,11 +143,6 @@ func (s *Store) uniquePath(relPath, stamp string) string {
 			return candidate
 		}
 	}
-}
-
-func splitName(base string) (prefix, ext string) {
-	ext = filepath.Ext(base)
-	return base[:len(base)-len(ext)], ext
 }
 
 func copyFile(src, dst string) error {

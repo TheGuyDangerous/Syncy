@@ -173,8 +173,13 @@ reaches its first release.
   system's height, scroll bars show up only while you scroll, and high contrast
   covers the window buttons, links and pictures. The installer has the Syncy
   icon and picture.
+- The Android app moved from its own branch into `mobile/` and builds with the
+  current Flutter.
 
 ### Fixed
+- Changing a file no longer deletes the kept copies of a file with a similar name,
+  such as `notes` and `notes.txt`, and the list of versions shows only copies of
+  the chosen file. Copies that already exist can still be read.
 - Send only, Receive only and Paused do what they say. A send only folder never
   takes changes from other devices, a receive only folder keeps its own changes
   on the device, and a paused folder does neither. A change of the setting counts
