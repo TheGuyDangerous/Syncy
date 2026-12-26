@@ -1,7 +1,9 @@
 # Remote sync — friends over the internet
 
-> Status: **experimental (alpha)**. Shipped engine‑side; the desktop and mobile
-> UIs for it land in a later phase.
+> Status: **experimental (alpha)**. In the engine and in the desktop app: invite
+> codes under Devices, the switch under Settings, Network. The Android app does
+> not have it. A friend's saved addresses are not refreshed after pairing yet, so
+> a changed address breaks the connection ([#92](https://github.com/TheGuyDangerous/Syncy/issues/92)).
 
 Syncy devices have always found each other on the local network via mDNS. Remote
 sync extends this so two devices on *different* networks can pair and sync —
@@ -69,7 +71,6 @@ Remote sync is serverless, so it reaches peers that are **addressable**:
   detected and discarded rather than advertised.
 
 If **both** sides sit behind CGNAT or mapping‑refusing NATs, there is currently
-no path between them. NAT hole‑punching is deliberately **not** faked; a future
-optional relay/rendezvous service is the honest fix and is tracked as follow‑up
-work. Also out of scope for now: multi‑seeder swarming — transfers use the
+no path between them. That would need a relay server that someone runs, which is
+not planned for now. Also out of scope for now: multi‑seeder swarming — transfers use the
 existing single seeder → receiver block pull.

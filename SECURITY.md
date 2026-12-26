@@ -4,7 +4,7 @@ Security is a first‑class concern for Syncy: it moves your files directly betw
 
 ## Supported versions
 
-Syncy is in early development. Until the first tagged release, only the latest `main` is supported for security fixes.
+Syncy is in early development. Only the latest `main` is supported for security fixes.
 
 ## Reporting a vulnerability
 
@@ -25,9 +25,9 @@ Syncy is designed to resist a network attacker who can observe, modify, replay o
 | Threat                       | Mitigation |
 | ---------------------------- | ---------- |
 | Unauthorized device access   | Devices must be explicitly **paired**; connections are authenticated with per‑device Ed25519 identities over TLS 1.3. |
-| Eavesdropping                | All transfers are encrypted end‑to‑end; the QUIC transport encrypts metadata in transit. |
-| Tampering / corruption       | Every block and every assembled file is verified against its SHA‑256 hash; corrupted transfers are retried. |
-| Replay attacks               | Protocol messages carry nonces / monotonic sequence numbers; stale or duplicated frames are rejected. |
+| Eavesdropping                | Devices connect directly over QUIC with TLS 1.3, which encrypts files and metadata. |
+| Tampering / corruption       | Every block and every assembled file is verified against its SHA‑256 hash; a corrupted transfer is dropped and tried again in the next round. |
+| Replay attacks               | QUIC with TLS 1.3 rejects replayed packets. |
 | Directory traversal          | All incoming paths are validated and confined to the shared folder root before any filesystem operation. |
 | Malformed / hostile packets  | The wire decoder enforces strict bounds and length checks; malformed frames are dropped without affecting the process. |
 
