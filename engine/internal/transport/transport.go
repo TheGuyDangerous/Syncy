@@ -1,5 +1,3 @@
-// Package transport establishes authenticated QUIC connections between devices,
-// exposing the peer's device ID and multiplexed streams.
 package transport
 
 import (

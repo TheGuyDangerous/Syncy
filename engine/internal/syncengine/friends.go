@@ -63,9 +63,6 @@ func (e *Engine) InviteCode() string {
 	})
 }
 
-// AddFriendByCode records the device behind an invite code and asks it to
-// become a friend. The returned flag reports whether the request (or, for a
-// crossing request, our acceptance) reached the peer.
 func (e *Engine) AddFriendByCode(ctx context.Context, token string) (core.Device, bool, error) {
 	code, err := invite.Decode(token)
 	if err != nil {
@@ -101,9 +98,6 @@ func (e *Engine) AddFriendByCode(ctx context.Context, token string) (core.Device
 	return dev, delivered, nil
 }
 
-// SendFriendRequest dials the device's known endpoints and delivers a friend
-// request; when the peer already trusts us it answers with an acceptance,
-// which is applied immediately.
 func (e *Engine) SendFriendRequest(ctx context.Context, dev core.Device) bool {
 	req := protocol.FriendRequest{
 		FromID:    string(e.ID()),
@@ -133,8 +127,6 @@ func (e *Engine) FriendRequests() ([]core.FriendRequest, error) {
 	return e.store.ListFriendRequests()
 }
 
-// FriendFolders dials a trusted friend at its saved endpoints and returns the
-// folders it shares.
 func (e *Engine) FriendFolders(ctx context.Context, id core.DeviceID) ([]protocol.SharedFolder, error) {
 	dev, err := e.store.GetDevice(id)
 	if err != nil {
@@ -167,8 +159,6 @@ func (e *Engine) FriendFolders(ctx context.Context, id core.DeviceID) ([]protoco
 	return nil, ErrUnreachable
 }
 
-// AcceptFriendRequest trusts the requesting device and, when reachable, tells
-// it so. The returned flag reports whether the peer was notified.
 func (e *Engine) AcceptFriendRequest(ctx context.Context, from core.DeviceID) (core.Device, bool, error) {
 	fr, err := e.store.GetFriendRequest(from)
 	if err != nil {
@@ -208,8 +198,6 @@ func (e *Engine) RejectFriendRequest(from core.DeviceID) error {
 	return e.store.RemoveFriendRequest(from)
 }
 
-// RecordFriendRequest stores an incoming request from an identity-verified but
-// untrusted peer, deduplicated by device.
 func (e *Engine) RecordFriendRequest(from core.DeviceID, name string, endpoints []string) error {
 	return e.store.PutFriendRequest(core.FriendRequest{
 		FromID:    from,
@@ -219,8 +207,6 @@ func (e *Engine) RecordFriendRequest(from core.DeviceID, name string, endpoints 
 	})
 }
 
-// ApplyFriendResponse marks a device we previously asked to befriend as
-// trusted. Responses from devices we never asked are ignored.
 func (e *Engine) ApplyFriendResponse(from core.DeviceID, name string, endpoints []string) bool {
 	dev, err := e.store.GetDevice(from)
 	if err != nil {
@@ -243,8 +229,6 @@ func (e *Engine) ApplyFriendResponse(from core.DeviceID, name string, endpoints 
 	return e.store.PutDevice(dev) == nil
 }
 
-// RefreshFriend updates a trusted device's name and endpoints from a friend
-// message it sent over an authenticated connection.
 func (e *Engine) RefreshFriend(from core.DeviceID, name string, endpoints []string) {
 	dev, err := e.store.GetDevice(from)
 	if err != nil || !dev.Trusted {

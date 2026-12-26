@@ -1,4 +1,3 @@
-// Package metadata is the SQLite-backed store for the engine's local state.
 package metadata
 
 import (

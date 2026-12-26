@@ -1,5 +1,3 @@
-// Package discovery advertises this device on the local network and discovers
-// peers over mDNS / DNS-SD, so devices find each other without configuration.
 package discovery
 
 import (

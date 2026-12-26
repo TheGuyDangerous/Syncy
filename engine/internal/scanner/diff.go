@@ -37,8 +37,6 @@ type Change struct {
 	File    FileInfo
 }
 
-// Diff returns the changes that turn oldIdx into newIdx, pairing identical
-// non-empty content across deletes and adds as renames.
 func Diff(oldIdx, newIdx *Index) []Change {
 	var changes []Change
 	var addedPaths, deletedPaths []string

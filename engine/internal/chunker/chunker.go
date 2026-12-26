@@ -1,4 +1,3 @@
-// Package chunker splits streams into deterministic content-defined blocks.
 package chunker
 
 import (

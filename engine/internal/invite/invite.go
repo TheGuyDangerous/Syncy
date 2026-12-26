@@ -1,6 +1,3 @@
-// Package invite encodes a device's identity and reachable endpoints as a
-// compact copy-pasteable code that another device can use to send a friend
-// request.
 package invite
 
 import (

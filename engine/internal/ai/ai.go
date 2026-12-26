@@ -1,6 +1,3 @@
-// Package ai is an optional, bring-your-own-key assistant for explaining
-// conflicts and summarizing logs. It is self-contained: the sync engine never
-// depends on it, and it reaches a provider only when the user configures one.
 package ai
 
 import (

@@ -1,4 +1,3 @@
-// Package scanner walks a folder into a content-addressed index of its files.
 package scanner
 
 import (

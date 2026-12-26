@@ -1,6 +1,3 @@
-// Package session runs the DeltaSync Protocol over a transport connection to
-// reconcile a folder: it serves a local folder's index and blocks to peers and
-// pulls missing files from them, reusing blocks it already has.
 package session
 
 import (
@@ -58,8 +55,6 @@ type Stats struct {
 	Conflicts     int
 }
 
-// FolderSource resolves a folder by ID so one connection can serve any of the
-// folders a device shares.
 type FolderSource func(folderID string) (Folder, bool)
 
 func SingleFolder(f Folder) FolderSource {
@@ -97,7 +92,6 @@ func serveStream(s transport.Stream, source FolderSource) {
 	ServeFrame(s, frame, source)
 }
 
-// ServeFrame answers a single already-read request frame on its stream.
 func ServeFrame(s transport.Stream, frame protocol.Frame, source FolderSource) {
 	switch frame.Type {
 	case protocol.TypeFolderSummary:
@@ -148,8 +142,6 @@ func serveBlocks(s transport.Stream, dir string, req protocol.BlockRequest) {
 	}
 }
 
-// RequestFolderList asks the peer which folders it shares and returns their
-// ids and labels. Only trusted peers answer; anyone else replies with an error.
 func RequestFolderList(ctx context.Context, conn *transport.Conn) ([]protocol.SharedFolder, error) {
 	s, err := conn.OpenStream(ctx)
 	if err != nil {
