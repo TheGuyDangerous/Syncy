@@ -86,6 +86,7 @@ jobs:
       GOFLAGS: ${{ needs.prepare.outputs.goflags }}
     defaults:
       run:
+        shell: bash
         working-directory: desktop
     steps:
       - uses: actions/checkout@v7
@@ -134,8 +135,9 @@ jobs:
               "$app/MacOS/syncyd" -version | grep -F "syncyd $VERSION "
               ;;
             Linux)
-              dpkg-deb -f release/bundle/deb/*.deb Version | grep -Fx "${VERSION/-/~}"
-              rpm -qp --qf '%{VERSION}\n' release/bundle/rpm/*.rpm | grep -Fx "${VERSION/-/~}"
+              packaged="$(tr - '~' <<< "$VERSION")"
+              dpkg-deb -f release/bundle/deb/*.deb Version | grep -Fx "$packaged"
+              rpm -qp --qf '%{VERSION}\n' release/bundle/rpm/*.rpm | grep -Fx "$packaged"
               release/syncyd -version | grep -F "syncyd $VERSION "
               ;;
             Windows)
@@ -193,6 +195,7 @@ jobs:
       BUILD: ${{ needs.prepare.outputs.build }}
     defaults:
       run:
+        shell: bash
         working-directory: mobile
     steps:
       - uses: actions/checkout@v7
