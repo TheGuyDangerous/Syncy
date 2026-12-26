@@ -1,0 +1,12 @@
+.versions-sheet {
+  --from: translateY(-28px);
+  animation-duration: 600ms;
+}
+
+.versions-sheet--second {
+  animation-delay: 180ms;
+}
+
+.versions-sheet--third {
+  animation-delay: 360ms;
+}

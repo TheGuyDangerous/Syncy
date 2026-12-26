@@ -1,0 +1,13 @@
+.devices-monitor {
+  --from: translateX(-32px);
+}
+
+.devices-phone {
+  --from: translateX(32px);
+}
+
+.devices-link {
+  animation-delay: 640ms;
+  animation-duration: 480ms;
+  animation-timing-function: var(--glide);
+}

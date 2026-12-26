@@ -1,4 +1,5 @@
 import { EmptyState } from "../components/empty/EmptyState";
+import { useLeaving } from "../components/empty/useLeaving";
 import { List } from "../components/List";
 import { Loading } from "../components/Loading";
 import { Problems, useProblem } from "../components/Problems";
@@ -29,7 +30,7 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
     loaded.reload();
   }
 
-  const empty = folders?.length === 0;
+  const { empty, leaving } = useLeaving(folders?.length === 0);
   const dialog = {
     folders: loaded.data,
     onClose: add.close,
@@ -55,7 +56,8 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
 
       {empty ? (
         <EmptyState
-          icon="folder"
+          story="folders"
+          leaving={leaving}
           title="No folders yet"
           hint="Choose a folder on this device. Syncy keeps it in step with the devices you connect."
           action={

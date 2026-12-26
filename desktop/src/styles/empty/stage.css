@@ -1,0 +1,41 @@
+.stage {
+  --ring: 328px;
+  position: absolute;
+  inset: calc(-1 * var(--s-3)) calc(-1 * var(--gutter)) 40px;
+  z-index: -1;
+  overflow: hidden;
+  --fade: radial-gradient(closest-side, black 88%, transparent);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+
+.stage-ring {
+  position: absolute;
+  top: 50%;
+  left: 50%;
+  height: 68%;
+  min-height: var(--ring);
+  max-height: 520px;
+  aspect-ratio: 1;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.7;
+  animation: stage-ring 1000ms var(--ease) 940ms backwards;
+}
+
+.stage-ring:nth-child(2) {
+  height: 93%;
+  min-height: calc(var(--ring) * 1.37);
+  max-height: 712px;
+  opacity: 0.55;
+  animation-delay: 1040ms;
+}
+
+.stage-ring:nth-child(3) {
+  height: 121%;
+  min-height: calc(var(--ring) * 1.78);
+  max-height: 926px;
+  opacity: 0.45;
+  animation-delay: 1140ms;
+}

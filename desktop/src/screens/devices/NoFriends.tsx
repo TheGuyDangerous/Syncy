@@ -4,15 +4,18 @@ import { Section } from "../../components/Section";
 
 export function NoFriends({
   small,
+  leaving,
   onAdd,
 }: {
   small: boolean;
+  leaving: boolean;
   onAdd: (from: HTMLElement) => void;
 }) {
   if (!small) {
     return (
       <EmptyState
-        icon="devices"
+        story="devices"
+        leaving={leaving}
         title="No friends yet"
         hint="Send your invite code to someone, or add the code they sent you."
         action={

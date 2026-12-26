@@ -1,0 +1,24 @@
+.folders-rise {
+  --from: translateY(10px);
+  animation-duration: 400ms;
+}
+
+.folders-sheet {
+  --from: translateY(-40px) rotate(-8deg);
+  animation-duration: 700ms;
+  animation-delay: 300ms;
+}
+
+.folders-flap {
+  --from: scale(0.88, 1.45);
+  transform-origin: 50% 100%;
+  animation-name: folders-open;
+  animation-duration: 640ms;
+  animation-delay: 160ms;
+}
+
+@keyframes folders-open {
+  from {
+    transform: var(--from);
+  }
+}

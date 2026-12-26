@@ -1,0 +1,50 @@
+.logs-window {
+  --from: translateY(10px);
+  animation-duration: 400ms;
+}
+
+.logs-first {
+  animation-delay: 200ms;
+}
+
+.logs-second {
+  animation-delay: 320ms;
+}
+
+.logs-prompt {
+  --from: translateX(-6px);
+  animation-duration: 300ms;
+  animation-delay: 440ms;
+}
+
+.logs-line {
+  animation-delay: 640ms;
+  animation-duration: 440ms;
+  animation-timing-function: steps(5);
+}
+
+.logs-cursor {
+  animation:
+    art-show 240ms var(--ease) 440ms backwards,
+    logs-type 440ms steps(5) 640ms backwards;
+}
+
+.logs-blink {
+  animation: logs-blink 520ms steps(1) 1100ms 2 backwards;
+}
+
+@keyframes logs-type {
+  from {
+    transform: translateX(-12.25px);
+  }
+}
+
+@keyframes logs-blink {
+  0% {
+    opacity: 1;
+  }
+
+  50% {
+    opacity: 0;
+  }
+}

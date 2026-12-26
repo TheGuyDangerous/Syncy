@@ -1,29 +1,26 @@
 import type { ReactNode } from "react";
-import { Icon, type IconName } from "../Icon";
-
-type Picture = { icon: IconName; art?: never } | { icon?: never; art: ReactNode };
+import { Stage } from "./Stage";
+import type { StoryName } from "./stories";
 
 export function EmptyState({
-  icon,
-  art,
+  story,
   title,
   hint,
   action,
-}: Picture & {
+  still = false,
+  leaving = false,
+}: {
+  story: StoryName;
   title: string;
   hint: ReactNode;
   action?: ReactNode;
+  still?: boolean;
+  leaving?: boolean;
 }) {
   return (
-    <div className="empty">
+    <div className="empty" data-still={still || undefined} data-leaving={leaving || undefined}>
       <div className="empty-art">
-        {icon ? (
-          <span className="empty-tile">
-            <Icon name={icon} size={40} />
-          </span>
-        ) : (
-          art
-        )}
+        <Stage story={story} />
       </div>
       <p className="empty-title">{title}</p>
       <p className="empty-hint">{hint}</p>

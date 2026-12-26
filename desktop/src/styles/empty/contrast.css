@@ -1,0 +1,26 @@
+@media (forced-colors: active) {
+  .art {
+    forced-color-adjust: preserve-parent-color;
+    stroke: CanvasText;
+  }
+
+  .art-body {
+    fill: Canvas;
+  }
+
+  .art-faint {
+    stroke: CanvasText;
+  }
+
+  .art-note {
+    stroke: Highlight;
+  }
+
+  .art-dot {
+    fill: Highlight;
+  }
+
+  .conflicts-check {
+    stroke: Canvas;
+  }
+}

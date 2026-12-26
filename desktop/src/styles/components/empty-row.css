@@ -1,0 +1,26 @@
+.empty-row {
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3);
+  padding: 11px var(--s-4);
+  border: 1px solid var(--line);
+  border-radius: var(--r-group);
+  overflow-wrap: anywhere;
+}
+
+.empty-row > svg {
+  color: var(--text-2);
+}
+
+.empty-row-title {
+  font-weight: 500;
+}
+
+.empty-row-hint {
+  text-wrap: balance;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+}

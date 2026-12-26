@@ -6,9 +6,11 @@ import { countOf, fileName, type Result } from "./result";
 export function VersionResult({
   result,
   pageError,
+  asked,
 }: {
   result: Result | null;
   pageError: string | null;
+  asked: boolean;
 }) {
   if (result && "error" in result) {
     return result.error === pageError ? null : (
@@ -19,7 +21,8 @@ export function VersionResult({
   if (result) {
     return (
       <EmptyState
-        icon="versions"
+        story="versions"
+        still={asked}
         title={countOf(result.list)}
         hint={
           <span className="versions-none" title={result.path}>
@@ -31,7 +34,8 @@ export function VersionResult({
   }
   return pageError ? null : (
     <EmptyState
-      icon="versions"
+      story="versions"
+      still={asked}
       title="Look up a file"
       hint="Pick a folder and type the path of a file. Its earlier copies are listed here."
     />

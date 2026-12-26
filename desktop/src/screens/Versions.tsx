@@ -1,4 +1,5 @@
 import { EmptyState } from "../components/empty/EmptyState";
+import { useLeaving } from "../components/empty/useLeaving";
 import { LoadError } from "../components/Notice";
 import { Screen } from "../components/Screen";
 import { api } from "../lib/api";
@@ -13,13 +14,15 @@ export default function Versions({ onNavigate }: NavigateProps) {
   const folders = useApi(api.folders, "folders");
   const search = useVersions();
   const { result, busy } = search;
+  const { empty, leaving } = useLeaving(folders.data?.length === 0);
 
-  if (folders.data?.length === 0) {
+  if (empty) {
     return (
       <Screen title="Versions">
         <LoadError what="your folders" from={folders} />
         <EmptyState
-          icon="versions"
+          story="versions"
+          leaving={leaving}
           title="No folders yet"
           hint="Syncy keeps the earlier copy when a synced change overwrites a file. Add a folder first."
           action={
@@ -43,7 +46,7 @@ export default function Versions({ onNavigate }: NavigateProps) {
     >
       <LoadError what="your folders" from={folders} />
       <VersionForm search={search} folders={folders} />
-      <VersionResult result={result} pageError={folders.error} />
+      <VersionResult result={result} pageError={folders.error} asked={search.asked} />
       <p className="sr-only" role="status">
         {result && "list" in result && !busy
           ? `${countOf(result.list)} of ${fileName(result.path)}`

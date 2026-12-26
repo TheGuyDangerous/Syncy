@@ -1,0 +1,53 @@
+@keyframes art-in {
+  from {
+    opacity: 0;
+    transform: var(--from);
+  }
+
+  30% {
+    opacity: 1;
+  }
+}
+
+@keyframes art-pop {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes art-draw {
+  from {
+    stroke-dashoffset: 111;
+  }
+}
+
+@keyframes art-turn {
+  from {
+    transform: rotate(var(--turn));
+  }
+}
+
+@keyframes art-show {
+  from {
+    opacity: 0;
+  }
+}
+
+@keyframes stage-ring {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+
+.empty[data-still] :is(.stage, .art) * {
+  animation: none;
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .empty[data-leaving],
+  .empty :is(.stage, .art) * {
+    animation: none !important;
+  }
+}
