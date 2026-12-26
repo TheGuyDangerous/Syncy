@@ -73,7 +73,7 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | Live picture of devices and transfers | Planned | [#109](https://github.com/TheGuyDangerous/Syncy/issues/109) |
 | Engine without a window (`syncyd`) | Works | |
 | Command line, service files, Docker image | Planned | [#104](https://github.com/TheGuyDangerous/Syncy/issues/104) |
-| Android app | In progress: screens exist, it does not sync yet | [#89](https://github.com/TheGuyDangerous/Syncy/issues/89), [#100](https://github.com/TheGuyDangerous/Syncy/issues/100), [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) |
+| Android app | In progress: screens exist, it does not sync yet | [#100](https://github.com/TheGuyDangerous/Syncy/issues/100), [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) |
 
 ### Platforms
 
@@ -82,9 +82,9 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | Windows, 64-bit | Works | Works | `.exe` and `.msi`, not signed |
 | macOS, Apple silicon and Intel | Works | Works | `.dmg`, not signed |
 | Linux, x86-64 | Works | Works | `.AppImage`, `.deb`, `.rpm` |
-| Android | Planned ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | In progress ([#89](https://github.com/TheGuyDangerous/Syncy/issues/89)) | `.apk`, not usable yet |
+| Android | Planned ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | In progress ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | `.apk`, not usable yet |
 
-The engine and the desktop app are built and tested on Windows, macOS and Linux for every change. There are no installers for ARM on Windows and Linux.
+The engine and the desktop app are built and tested on Windows, macOS and Linux for every change, the Android app whenever it changes. There are no installers for ARM on Windows and Linux.
 
 ## Install
 
@@ -180,11 +180,10 @@ Engine on the other device
 ```
 engine/     the sync engine
 desktop/    the desktop app
+mobile/     the Android app
 docs/       protocol and internet sync
 .github/    builds, tests, releases
 ```
-
-The Android app is on the branch [`flutter`](https://github.com/TheGuyDangerous/Syncy/tree/flutter) until it moves to `mobile/` ([#89](https://github.com/TheGuyDangerous/Syncy/issues/89)).
 
 More: [ARCHITECTURE.md](./ARCHITECTURE.md) and the [DeltaSync Protocol](./docs/protocol/dsp.md).
 

@@ -119,7 +119,7 @@ jobs:
             if [ -n "$mobile_ver" ]; then
               echo "| Android app | $mobile_ver | unchanged (carried from \`$apk_release\`) |"
             else
-              echo "| Android app | — | published from the \`flutter\` branch |"
+              echo "| Android app | — | published with a \`mobile-v*\` tag |"
             fi
             echo
             if [ -n "$mobile_ver" ]; then
