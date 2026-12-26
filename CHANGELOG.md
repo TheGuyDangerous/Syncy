@@ -187,7 +187,8 @@ reaches its first release.
 - Two transfers of the same file at once no longer share an unfinished file. Each
   one is written on its own, flushed to disk and then put in place, and file names
   of up to 255 letters fit.
-- A file that you change or add while a sync is running is kept.
+- A file that you change or add while a new version of it arrives is not
+  overwritten.
 - Links inside a shared folder are left alone and listed as skipped. A shared
   folder that is itself reached through a link is no longer seen as empty.
 - Changing a file no longer deletes the kept copies of a file with a similar name,
