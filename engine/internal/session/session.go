@@ -27,6 +27,7 @@ const (
 var (
 	ErrNotPermitted = errors.New("session: the folder no longer takes changes")
 	ErrNotOffered   = errors.New("the device does not offer this folder")
+	errNoFileList   = errors.New("the device did not send the file list of this folder")
 )
 
 type Folder struct {
@@ -304,7 +305,7 @@ func requestIndex(ctx context.Context, conn *transport.Conn, folderID string) ([
 	for {
 		frame, err := protocol.ReadFrame(s)
 		if errors.Is(err, io.EOF) {
-			return nil, ErrNotOffered
+			return nil, errNoFileList
 		}
 		if err != nil {
 			return nil, err

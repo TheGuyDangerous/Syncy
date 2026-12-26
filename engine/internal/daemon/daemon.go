@@ -114,6 +114,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("daemon: control API cannot bind %s: %w", d.cfg.APIAddr, err)
 	}
+	ln, err := transport.Listen(d.id, d.cfg.ListenAddr, d.authorize)
+	d.engine.Activity().SyncPort(d.cfg.ListenAddr, err)
+
 	httpSrv := &http.Server{
 		Handler:     api.New(d.engine, d.token, filepath.Join(d.cfg.DataDir, "ai.json")),
 		BaseContext: func(net.Listener) context.Context { return ctx },
@@ -125,8 +128,6 @@ func (d *Daemon) Run(ctx context.Context) error {
 		_ = httpSrv.Shutdown(shutdownCtx)
 	}()
 
-	ln, err := transport.Listen(d.id, d.cfg.ListenAddr, d.authorize)
-	d.engine.Activity().SyncPort(d.cfg.ListenAddr, err)
 	if err != nil {
 		slog.Warn("peer transport unavailable; syncing is paused until restart",
 			"addr", d.cfg.ListenAddr, "error", err)

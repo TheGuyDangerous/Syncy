@@ -44,6 +44,11 @@ func TestStatusNamesFolderDeviceAndTimeAfterSync(t *testing.T) {
 	if status.Peers[0].LastSeen.IsZero() || statusOf(t, b.Daemon).Peers[0].LastSeen.IsZero() {
 		t.Error("both devices should have seen each other")
 	}
+
+	a.setFolder(t, core.SendReceive, false)
+	if s := statusOf(t, a.Daemon).Syncs[0]; s.State != activity.Idle || !s.LastSuccess.IsZero() {
+		t.Errorf("after the folder was changed = %+v, want nothing left of the last round", s)
+	}
 }
 
 func TestUnreadableFolderShowsAsFailedOnBothSides(t *testing.T) {

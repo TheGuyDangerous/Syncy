@@ -60,6 +60,8 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `up_to_date` | The last round ended without an error. |
 | `failed` | The last round stopped, or the folder cannot be read. `last_error` has the reason. |
 
+A device with version 0.0.12 or older does not say that it does not offer a folder. It sends no file list, and the folder shows as `failed` with that reason.
+
 - `last_success` is the end of the last good round. It is missing if there was none since the engine started or the folder was changed.
 - `last_error` stays until a round succeeds.
 - `bytes_left` counts what has to come over the network. Parts that this device already has are not in it.
