@@ -18,7 +18,7 @@ A release is made by pushing a tag. All releases are pre-releases for now. This 
 
 ## What to know
 
-- **Android.** The workflow does not build the app. It copies the APKs of an earlier release, chosen by the date of the commit and not of the release, so v0.0.11 and v0.0.12 carry an older APK than v0.0.10. A tag on the branch `flutter` builds the APKs with `release-mobile.yml` and copies the installers instead.
+- **Android.** A tag `v*` does not build the app. It copies the APKs of an earlier release, chosen by the date of the commit and not of the release, so v0.0.11 and v0.0.12 carry an older APK than v0.0.10. A tag such as `mobile-v0.0.14-alpha` on `main` builds the APKs with [`release-mobile.yml`](./.github/workflows/release-mobile.yml) and copies the installers instead. Raise `version:` in `mobile/pubspec.yaml` first.
 - **Versions.** The tag names the release. The installers have their own number in `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml` and `desktop/package.json`. Raise all three together, otherwise an installer may not replace the old version.
 - **Engine.** It ships inside the desktop app. There is no separate download.
 - **Not there yet.** Checksums ([#95](https://github.com/TheGuyDangerous/Syncy/issues/95)), a permanent key for the APK ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)), signed installers ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)).
