@@ -170,6 +170,10 @@ reaches its first release.
   icon and picture.
 
 ### Fixed
+- **Quit also stops the sync engine**, from the tray, the macOS menu, with Cmd+Q and
+  at the end of the session. The engine gets three seconds to end by itself, then it
+  is stopped by force. It also ends when the app crashes. Closing the window still
+  keeps it running. `syncyd` has a new switch for this, `-stop-with-stdin`.
 - The Windows installer stops a running sync engine first. Before, an update kept
   the old engine and an uninstall left it behind, still running.
 - The window no longer behaves like a web page: Select All and a drag across empty

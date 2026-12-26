@@ -7,7 +7,7 @@ Work goes in waves. Issues of one wave touch different files and can be built si
 ## Already there
 
 - Engine: pairing by invite code, encrypted direct connection, sending only changed parts, checked files, kept old versions, conflict copies, local control API, background service.
-- Desktop app for Windows, macOS and Linux with a tray and light and dark themes.
+- Desktop app for Windows, macOS and Linux with a tray and light and dark themes. Quit also stops the engine.
 - AI assistant with your own key that explains conflicts.
 - Builds and tests on three systems, installers built from a tag.
 
@@ -21,7 +21,6 @@ Work goes in waves. Issues of one wave touch different files and can be built si
 | [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) Engine reports what it is doing: sync state and live events | M |
 | [#88](https://github.com/TheGuyDangerous/Syncy/issues/88) Changing one file can delete the saved versions of another | S |
 | [#89](https://github.com/TheGuyDangerous/Syncy/issues/89) Move the Android app into main as mobile/ | M |
-| [#90](https://github.com/TheGuyDangerous/Syncy/issues/90) Quit must also stop the sync engine | S |
 
 ## Wave 2: make sync steady and visible
 
