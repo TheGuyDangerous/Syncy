@@ -27,13 +27,19 @@ pub unsafe extern "system" fn on_message(
 ) -> LRESULT {
     match message {
         WM_NCHITTEST => return LRESULT(HTMAXBUTTON as _),
+        WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK => {
+            press();
+            return LRESULT(0);
+        }
+        WM_NCLBUTTONUP => {
+            release();
+            return LRESULT(0);
+        }
         WM_NCMOUSEMOVE => enter(hwnd),
         WM_NCMOUSELEAVE => leave(),
-        WM_NCLBUTTONDOWN | WM_NCLBUTTONDBLCLK => press(),
-        WM_NCLBUTTONUP => release(),
-        _ => return DefWindowProcW(hwnd, message, wparam, lparam),
+        _ => {}
     }
-    LRESULT(0)
+    DefWindowProcW(hwnd, message, wparam, lparam)
 }
 
 fn show(state: &str) {
