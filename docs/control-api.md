@@ -1,0 +1,91 @@
+# Control API
+
+The apps talk to the engine over HTTP and JSON on `127.0.0.1:22068` (`-api` changes the address). Every request needs the token from the file `api-token` in the data folder:
+
+```
+Authorization: Bearer <token>
+```
+
+Errors come back as `{"error": "reason"}` with a fitting status code.
+
+## Routes
+
+| Route | What it does |
+| --- | --- |
+| `GET /status` | What the engine is doing, see below. |
+| `GET /events` | The same as a live stream, see below. |
+| `GET /folders`, `POST /folders`, `DELETE /folders/{id}` | List, add and remove folders. Removing keeps the files. |
+| `GET /folders/{id}/versions?path=` | Kept versions of a file. |
+| `GET /devices`, `POST /devices`, `DELETE /devices/{id}` | List, add and remove devices. |
+| `GET /invite`, `POST /friends` | Own invite code, and adding a friend by code. |
+| `GET /friends/{id}/folders` | Folders that a friend offers. |
+| `GET /friend-requests`, `POST /friend-requests/{id}/accept`, `POST /friend-requests/{id}/reject` | Requests that wait for an answer. |
+| `GET /settings/discovery`, `PUT /settings/discovery` | Look for devices on the local network and over the internet. |
+| `GET /conflicts` | Conflict copies in all folders. |
+| `GET /ai`, `PUT /ai`, `POST /ai/test`, `POST /ai/explain-conflict`, `POST /ai/analyze-logs` | The AI assistant. |
+
+## GET /status
+
+```json
+{
+  "device_id": "6SIVO2...",
+  "folders": 1,
+  "devices": 1,
+  "sync_port": { "open": true, "address": ":22067" },
+  "syncs": [
+    {
+      "folder_id": "docs",
+      "device_id": "4NGPJN...",
+      "state": "syncing",
+      "last_success": "2026-12-26T12:34:34Z",
+      "files_left": 55,
+      "bytes_left": 150000530,
+      "bytes_per_second": 41250000
+    }
+  ],
+  "peers": [
+    { "device_id": "4NGPJN...", "last_seen": "2026-12-26T12:34:30Z" }
+  ]
+}
+```
+
+`sync_port` tells whether other devices can connect. If another program holds the port, `open` is `false`, `error` has the reason, and nothing syncs until the engine is started again.
+
+`syncs` has one entry for each folder and trusted device. A folder without any trusted device has one entry without `device_id`. It is about fetching: what this device takes from the other one.
+
+| State | Meaning |
+| --- | --- |
+| `idle` | Nothing fetched from this device since the engine started, or the device does not offer the folder. `last_error` then says so. |
+| `syncing` | A round is running. |
+| `up_to_date` | The last round ended without an error. |
+| `failed` | The last round stopped, or the folder cannot be read. `last_error` has the reason. |
+
+- `last_success` is the end of the last good round. It is missing if there was none since the engine started.
+- `last_error` stays until a round succeeds.
+- `bytes_left` counts what has to come over the network. Parts that this device already has are not in it.
+- `bytes_per_second` is the average of the running round.
+
+`peers` has one entry for each trusted device: when a connection last worked, and in `last_error` why the last try to connect failed. A device that is switched off is not a failed sync.
+
+## GET /events
+
+A stream of [server-sent events](https://developer.mozilla.org/en-US/docs/Web/API/Server-sent_events). It needs the token in the header, so a browser has to read it with `fetch`, not with `EventSource`.
+
+The first event is always `state` with the same body as `GET /status`. After a lost connection, connect again and replace everything with the new `state`. Events that happened in between are not sent again. The engine closes the stream if a client reads too slowly. A comment line arrives every 15 seconds to keep the connection open.
+
+```
+event: file_received
+data: {"type":"file_received","time":"2026-12-26T12:34:31Z","folder_id":"docs","device_id":"4NGPJN...","path":"notes/a.txt","sync":{"folder_id":"docs","device_id":"4NGPJN...","state":"syncing","files_left":54,"bytes_left":150000520,"bytes_per_second":41250000}}
+```
+
+| Event | When | Extra fields |
+| --- | --- | --- |
+| `sync_started` | A round for a folder and a device begins. | `sync` |
+| `progress` | While data arrives, at most twice a second. | `sync` |
+| `file_received` | A file is complete and in its place. | `path`, `sync` |
+| `conflict` | A conflict copy was written. It follows the `file_received` of the copy. | `path` of the copy, `sync` |
+| `error` | A round failed, a folder cannot be read, or the sync port is not open. | `error`, and `sync` for a round |
+| `sync_finished` | The round is over. `sync.state` tells how it ended. | `sync` |
+| `device_seen` | A connection with a trusted device was made. | |
+
+`sync` is the entry from `syncs` in `GET /status` at that moment. New fields and events can be added, so ignore those you do not know.

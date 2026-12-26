@@ -8,6 +8,11 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- The engine reports what it is doing. `GET /status` now has the state of each
+  folder and device (idle, syncing, up to date or failed) with the last success,
+  files and bytes left, speed and last error, and says whether the sync port is
+  open. `GET /events` sends the same as live events. Sync errors are no longer
+  dropped. See `docs/control-api.md`.
 - Initial project foundation: README, architecture overview, roadmap, license
   (MPL‑2.0), contribution guide, security policy and code of conduct.
 - Continuous integration skeleton and issue / pull‑request templates.

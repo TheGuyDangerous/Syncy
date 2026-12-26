@@ -112,7 +112,8 @@ func (d *Daemon) Run(ctx context.Context) error {
 		return fmt.Errorf("daemon: control API cannot bind %s: %w", d.cfg.APIAddr, err)
 	}
 	httpSrv := &http.Server{
-		Handler: api.New(d.engine, d.token, filepath.Join(d.cfg.DataDir, "ai.json")),
+		Handler:     api.New(d.engine, d.token, filepath.Join(d.cfg.DataDir, "ai.json")),
+		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	go func() { _ = httpSrv.Serve(apiLn) }()
 	defer func() {
@@ -122,6 +123,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}()
 
 	ln, err := transport.Listen(d.id, d.cfg.ListenAddr, d.authorize)
+	d.engine.Activity().SyncPort(d.cfg.ListenAddr, err)
 	if err != nil {
 		slog.Warn("peer transport unavailable; syncing is paused until restart",
 			"addr", d.cfg.ListenAddr, "error", err)
@@ -170,6 +172,9 @@ func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
 	for {
 		conn, err := ln.Accept(ctx)
 		if err != nil {
+			if ctx.Err() == nil {
+				d.engine.Activity().SyncPort(d.cfg.ListenAddr, err)
+			}
 			return
 		}
 		go d.serveConn(ctx, conn)
@@ -179,6 +184,7 @@ func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
 func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 	defer conn.Close()
 	if d.trusted(conn.Peer()) {
+		d.engine.Activity().DeviceSeen(conn.Peer())
 		d.serveTrusted(ctx, conn)
 		return
 	}
@@ -188,6 +194,7 @@ func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 func (d *Daemon) serveTrusted(ctx context.Context, conn *transport.Conn) {
 	snapshot, err := d.engine.FolderSnapshot()
 	if err != nil {
+		d.engine.Activity().DeviceFailed(conn.Peer(), err)
 		return
 	}
 	source := session.Folders(snapshot)
@@ -328,10 +335,12 @@ func (d *Daemon) remoteDialLoop(ctx context.Context) {
 		}
 		settings, err := d.engine.DiscoverySettings()
 		if err != nil {
+			slog.Warn("cannot read the discovery settings; no sync this round", "error", err)
 			continue
 		}
 		devices, err := d.store.ListDevices()
 		if err != nil {
+			slog.Warn("cannot read the device list; no sync this round", "error", err)
 			continue
 		}
 		for _, dev := range devices {
@@ -370,12 +379,15 @@ func (d *Daemon) syncWithAddr(ctx context.Context, peer core.DeviceID, addr stri
 	}
 	conn, err := transport.Dial(ctx, d.id, addr, identity.ExpectPeer(peer))
 	if err != nil {
+		d.engine.Activity().DeviceFailed(peer, fmt.Errorf("cannot reach the device: %w", err))
 		return false
 	}
 	defer conn.Close()
+	d.engine.Activity().DeviceSeen(peer)
 
 	folders, err := d.store.ListFolders()
 	if err != nil {
+		d.engine.Activity().DeviceFailed(peer, err)
 		return false
 	}
 	for _, f := range folders {
