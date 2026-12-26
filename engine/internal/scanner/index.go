@@ -6,15 +6,29 @@ import (
 	"strings"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 )
 
 type Index struct {
 	Files   map[string]FileInfo
 	Failed  map[string]string
 	Skipped map[string]string
+	Waiting map[string]bool
+
+	settling *Settling
 }
 
-func (i *Index) Unknown(path string) bool { return Covers(i.Failed, path) }
+func (i *Index) Unknown(path string) bool { return i.Waiting[path] || Covers(i.Failed, path) }
+
+func (i *Index) Gave(path string, hash hashing.Hash) bool {
+	return i.settling != nil && i.settling.gave(path, hash)
+}
+
+func (i *Index) Placed(path string, info fs.FileInfo) {
+	if i.settling != nil {
+		i.settling.placed(path, info)
+	}
+}
 
 func Covers(failed map[string]string, path string) bool {
 	for {
@@ -30,7 +44,9 @@ func Covers(failed map[string]string, path string) bool {
 }
 
 func (i *Index) fail(path string, err error) {
-	if !errors.Is(err, fs.ErrNotExist) {
+	if errors.Is(err, errUnfinished) || fsafe.InUse(err) {
+		i.Waiting[path] = true
+	} else if !errors.Is(err, fs.ErrNotExist) {
 		i.Failed[path] = fsafe.Reason(err)
 	}
 }

@@ -7,6 +7,7 @@ import (
 	"io/fs"
 	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
@@ -32,10 +33,19 @@ type Engine struct {
 	eps  func() []string
 
 	discoveryChanged chan struct{}
+
+	patience scanner.Patience
+	settling sync.Map
 }
 
 func New(id *identity.Identity, store *metadata.Store) *Engine {
-	return &Engine{id: id, store: store, activity: activity.New(), discoveryChanged: make(chan struct{}, 1)}
+	return &Engine{
+		id:               id,
+		store:            store,
+		activity:         activity.New(),
+		discoveryChanged: make(chan struct{}, 1),
+		patience:         scanner.DefaultPatience(),
+	}
 }
 
 func (e *Engine) ID() core.DeviceID { return e.id.ID() }
@@ -111,6 +121,7 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	} else if err != nil {
 		run.Finish(err)
 	} else {
+		run.WaitsFor(slices.Sorted(maps.Keys(stats.Waiting)))
 		run.Finish(stats.LeftOut())
 	}
 	return stats, err
@@ -138,16 +149,6 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	}
 	maps.DeleteFunc(stats.Agreed, func(path string, now core.Agreed) bool { return agreed[path] == now })
 	return stats, errors.Join(err, e.store.SaveAgreed(folder, conn.Peer(), stats.Agreed))
-}
-
-func (e *Engine) scan(dir string) (*scanner.Index, error) {
-	sc, err := scanner.New(nil, scanner.WithSkip(func(rel string, _ fs.DirEntry) bool {
-		return fsafe.Reserved(rel)
-	}))
-	if err != nil {
-		return nil, err
-	}
-	return sc.Scan(dir)
 }
 
 type Conflict struct {

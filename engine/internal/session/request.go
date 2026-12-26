@@ -68,6 +68,7 @@ func requestIndex(ctx context.Context, conn *transport.Conn, limit time.Duration
 		}
 		index.Files = append(index.Files, part.Files...)
 		index.Unsent = append(index.Unsent, part.Unsent...)
+		index.Waiting = append(index.Waiting, part.Waiting...)
 		index.Final = part.Final
 	}
 	return index, nil

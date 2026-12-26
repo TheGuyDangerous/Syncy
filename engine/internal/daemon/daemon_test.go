@@ -11,6 +11,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
 
@@ -105,6 +106,7 @@ func newPeer(t *testing.T, ctx context.Context) (*Daemon, string) {
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
+	d.engine.SetPatience(scanner.Patience{})
 	t.Cleanup(func() { _ = d.Close() })
 	return d, startPeer(t, ctx, d)
 }

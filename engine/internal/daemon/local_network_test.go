@@ -10,6 +10,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/discovery"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/nat"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 )
 
 const testInterval = 200 * time.Millisecond
@@ -67,6 +68,7 @@ func (n *localNetwork) start(t *testing.T, dataDir string) (d *folderDevice, sto
 		t.Fatalf("New: %v", err)
 	}
 	daemon.interval, daemon.search = testInterval, n.watch
+	daemon.engine.SetPatience(scanner.Patience{})
 	daemon.mapPort = func(context.Context, int) (nat.Mapping, error) { return nat.Mapping{}, errors.New("no router") }
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})

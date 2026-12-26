@@ -8,6 +8,7 @@ export type SyncKind =
   | "failed"
   | "checking"
   | "waiting"
+  | "unfinished"
   | "up_to_date"
   | "quiet";
 
@@ -25,6 +26,8 @@ export interface SyncSummary {
   bytesLeft: number;
   bytesPerSecond: number;
   waiting: number;
+  unfinished: number;
+  unfinishedName: string;
   lastSuccess?: string;
 }
 
@@ -35,6 +38,8 @@ const NOTHING: SyncSummary = {
   bytesLeft: 0,
   bytesPerSecond: 0,
   waiting: 0,
+  unfinished: 0,
+  unfinishedName: "",
 };
 
 const add = <T>(list: T[], item: T | undefined) =>
@@ -45,6 +50,9 @@ const isChecking = (s: LiveSync) =>
   s.state === "syncing" && !s.last_error && (!s.settled || s.settled === "idle");
 const sum = (syncs: LiveSync[], key: "files_left" | "bytes_left" | "bytes_per_second") =>
   syncs.reduce((total, s) => total + s[key], 0);
+
+const mostUnfinished = (folder: Folder, syncs: LiveSync[]) =>
+  Math.max(0, ...syncs.filter((s) => s.folder_id === folder.id).map((s) => s.files_waiting ?? 0));
 
 export function latest(syncs: LiveSync[]): string | undefined {
   const times = syncs.flatMap((s) => (s.last_success ? [s.last_success] : []));
@@ -79,12 +87,14 @@ export function summarize(feed: Feed | null, folders: Folder[]): SyncSummary {
     const nothingYet = mine.every((s) => s.settled === "idle" && s.state === "idle");
     return f.direction !== "sendonly" && nothingYet && mine.some(neverMet);
   }).length;
+  const unfinished = active.reduce((total, f) => total + mostUnfinished(f, syncs), 0);
 
   let kind: SyncKind = "quiet";
   if (portError) kind = "stopped";
   else if (running.length > 0) kind = "syncing";
   else if (failures.length > 0) kind = "failed";
   else if (syncs.some(isChecking)) kind = "checking";
+  else if (syncs.some((s) => s.settled === "waiting")) kind = "unfinished";
   else if (waiting > 0) kind = "waiting";
   else if (syncs.some((s) => s.settled === "up_to_date")) kind = "up_to_date";
 
@@ -96,6 +106,8 @@ export function summarize(feed: Feed | null, folders: Folder[]): SyncSummary {
     bytesLeft: sum(running, "bytes_left"),
     bytesPerSecond: sum(running, "bytes_per_second"),
     waiting,
+    unfinished,
+    unfinishedName: syncs.find((s) => s.waiting_for)?.waiting_for ?? "",
     lastSuccess: latest(syncs),
   };
 }

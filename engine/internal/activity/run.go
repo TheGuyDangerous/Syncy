@@ -64,6 +64,15 @@ func (r *Run) Conflict(path string) {
 	r.emit(Event{Type: Conflict, Path: path})
 }
 
+func (r *Run) WaitsFor(paths []string) {
+	r.t.mu.Lock()
+	defer r.t.mu.Unlock()
+	r.sync.FilesWaiting, r.sync.WaitingFor = len(paths), ""
+	if len(paths) > 0 {
+		r.sync.WaitingFor = paths[0]
+	}
+}
+
 func (r *Run) Finish(err error) {
 	r.t.mu.Lock()
 	defer r.t.mu.Unlock()
@@ -76,6 +85,9 @@ func (r *Run) Finish(err error) {
 	} else {
 		r.sync.State, r.sync.LastSuccess = UpToDate, time.Now().UTC()
 		r.sync.FilesLeft, r.sync.BytesLeft = 0, 0
+		if r.sync.FilesWaiting > 0 {
+			r.sync.State = Waiting
+		}
 	}
 	r.emit(Event{Type: SyncFinished})
 }

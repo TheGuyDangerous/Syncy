@@ -3,11 +3,9 @@ package session
 import (
 	"context"
 	"errors"
-	"maps"
 	"net"
 	"os"
 
-	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
@@ -38,12 +36,11 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		local:    local,
 		blocks:   buildBlockIndex(local),
 		swept:    map[string]bool{},
-		stats:    Stats{Same: map[string]hashing.Hash{}, Agreed: map[string]core.Agreed{}, Failed: map[string]string{}, Skipped: local.Skipped},
+		stats:    newStats(local),
 	}
 	for _, opt := range opts {
 		opt(&p.config)
 	}
-	maps.Copy(p.stats.Failed, local.Failed)
 
 	root, err := os.OpenRoot(destDir)
 	if err != nil {
@@ -59,13 +56,16 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 	for _, path := range remote.Unsent {
 		p.stats.Failed[path] = "the other device could not read it"
 	}
+	for _, path := range remote.Waiting {
+		p.stats.Waiting[path] = true
+	}
 	p.progress.Planned(p.outstanding(remote.Files))
 	err = p.pullAll(remote.Files)
 	return p.stats, err
 }
 
 func (p *puller) usable(rf protocol.FileMeta) bool {
-	return !rf.Deleted && !p.local.Unknown(rf.Path)
+	return !rf.Deleted && (p.local.Gave(rf.Path, rf.Hash) || !p.local.Unknown(rf.Path))
 }
 
 func (p *puller) pullAll(files []protocol.FileMeta) error {

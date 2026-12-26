@@ -181,6 +181,11 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- **A file is sent when it is complete.** A copy from a camera, an export or a
+  recording that takes longer than one round is no longer sent half-written, so
+  it leaves no conflict copies and does not push out earlier versions. Until it
+  is complete the app says which file it waits for. A file that never rests,
+  such as a log, is sent about every ten minutes.
 - Devices on the local network keep syncing. Before, a device was contacted only
   when it was first seen, so later edits waited for a restart. Friends now
   compare their folders every 30 seconds, with a longer pause while a device
