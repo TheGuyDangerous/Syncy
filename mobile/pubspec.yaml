@@ -9,7 +9,6 @@ environment:
 dependencies:
   flutter:
     sdk: flutter
-  cupertino_icons: ^2.0.0
   http: ^1.2.2
   shared_preferences: ^2.3.3
   material_ui: ^1.14.0
