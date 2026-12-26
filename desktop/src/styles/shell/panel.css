@@ -94,6 +94,11 @@ html:not([data-platform="macos"]) .panel {
   animation: fade-in var(--t-base) var(--ease);
 }
 
+.body > .section,
+.body > .list {
+  animation: fade-in var(--t-base) var(--ease);
+}
+
 .lead {
   text-wrap: pretty;
   max-width: 68ch;

@@ -1,5 +1,6 @@
 import { EmptyRow } from "../components/empty/EmptyRow";
 import { EmptyState } from "../components/empty/EmptyState";
+import { useLeaving } from "../components/empty/useLeaving";
 import { Loading } from "../components/Loading";
 import { LoadError } from "../components/Notice";
 import { Screen } from "../components/Screen";
@@ -31,7 +32,7 @@ export default function Transfers({ onNavigate }: NavigateProps) {
   useRefresh(sharing, REFRESH_MS);
 
   const alone = data !== null && data.friends.length === 0;
-  const nothing = alone && data.folders.length === 0;
+  const { empty: nothing, leaving } = useLeaving(alone && data.folders.length === 0);
   const toDevices = () => onNavigate?.("devices");
   return (
     <Screen
@@ -45,7 +46,8 @@ export default function Transfers({ onNavigate }: NavigateProps) {
 
       {nothing ? (
         <EmptyState
-          icon="transfers"
+          story="sharing"
+          leaving={leaving}
           title="No friends yet"
           hint={HINT}
           action={<GoToDevices primary onGo={toDevices} />}
@@ -61,7 +63,7 @@ export default function Transfers({ onNavigate }: NavigateProps) {
         />
       ) : null}
 
-      {data && !alone ? (
+      {data && !alone && !nothing ? (
         <FriendList friends={data.friends} mine={data.folders} onAdded={reload} />
       ) : null}
 

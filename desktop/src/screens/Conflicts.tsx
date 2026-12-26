@@ -1,5 +1,5 @@
 import { EmptyState } from "../components/empty/EmptyState";
-import { SettledArt } from "../components/empty/SettledArt";
+import { useLeaving } from "../components/empty/useLeaving";
 import { List } from "../components/List";
 import { Loading } from "../components/Loading";
 import { LoadError } from "../components/Notice";
@@ -24,7 +24,8 @@ export default function Conflicts({ onNavigate }: NavigateProps) {
 
   useRefresh(conflicts, REFRESH_MS);
 
-  const some = data !== null && data.length > 0;
+  const { empty, leaving } = useLeaving(data?.length === 0);
+  const some = !empty && data !== null;
   return (
     <Screen title="Conflicts" lead={some ? LEAD : undefined}>
       <LoadError what="conflicts" from={conflicts} />
@@ -47,9 +48,10 @@ export default function Conflicts({ onNavigate }: NavigateProps) {
         </Section>
       ) : null}
 
-      {data?.length === 0 && !error ? (
+      {empty && !error ? (
         <EmptyState
-          art={<SettledArt />}
+          story="conflicts"
+          leaving={leaving}
           title="No conflicts"
           hint="If two devices change the same file before it syncs, both copies wait for you here."
         />

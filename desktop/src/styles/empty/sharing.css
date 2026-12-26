@@ -1,0 +1,32 @@
+.sharing-you,
+.sharing-friend {
+  --from: scale(0.6);
+  animation-duration: 400ms;
+}
+
+.sharing-friend {
+  animation-delay: 120ms;
+}
+
+.sharing-dot {
+  animation: art-show 240ms var(--ease) 200ms backwards;
+}
+
+.sharing-dot--left {
+  --turn: 120deg;
+}
+
+.sharing-dot--right {
+  --turn: -120deg;
+}
+
+.sharing-dot--left,
+.sharing-dot--right {
+  animation: art-turn 640ms var(--glide) 360ms backwards;
+}
+
+.sharing-send {
+  animation-delay: 460ms;
+  animation-duration: 440ms;
+  animation-timing-function: var(--glide);
+}

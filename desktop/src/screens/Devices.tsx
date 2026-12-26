@@ -1,16 +1,15 @@
 import { useEffect, useRef, useState } from "react";
+import { useLeaving } from "../components/empty/useLeaving";
 import { Icon } from "../components/Icon";
-import { List } from "../components/List";
 import { Loading } from "../components/Loading";
 import { Problems, useProblem } from "../components/Problems";
 import { Screen } from "../components/Screen";
-import { Section } from "../components/Section";
 import type { NavigateProps } from "../lib/navigation";
 import { AddFriendDialog } from "./devices/AddFriendDialog";
-import { FriendRow } from "./devices/FriendRow";
+import { Friends } from "./devices/Friends";
 import { InviteCode } from "./devices/InviteCode";
 import { NoFriends } from "./devices/NoFriends";
-import { RequestRow } from "./devices/RequestRow";
+import { Requests } from "./devices/Requests";
 import { useFriends } from "./devices/useFriends";
 
 const COPY_FAILED = {
@@ -41,7 +40,9 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
     loaded.reload();
   }
 
-  const empty = data !== null && friends.length === 0 && requests.length === 0;
+  const { empty, leaving } = useLeaving(
+    data !== null && friends.length === 0 && requests.length === 0,
+  );
   return (
     <Screen
       title="Devices"
@@ -61,20 +62,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
 
       {loaded.loading && !data && !loaded.error ? <Loading /> : null}
 
-      {requests.length > 0 ? (
-        <Section title="Incoming requests" note={`${requests.length} pending`}>
-          <List label="Incoming requests">
-            {requests.map((r) => (
-              <RequestRow
-                key={r.from_id}
-                request={r}
-                busy={list.answering[r.from_id]}
-                onAnswer={(how) => list.answer(r, how)}
-              />
-            ))}
-          </List>
-        </Section>
-      ) : null}
+      {requests.length > 0 && !empty ? <Requests list={list} /> : null}
 
       {data ? (
         <InviteCode
@@ -85,23 +73,10 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
         />
       ) : null}
 
-      {data && friends.length === 0 ? <NoFriends small={!empty} onAdd={openAdd} /> : null}
-      {friends.length > 0 ? (
-        <Section title="Friends" note={friends.length}>
-          <List label="Friends">
-            {friends.map((d) => (
-              <FriendRow
-                key={d.id}
-                device={d}
-                asked={list.confirmId === d.id}
-                removing={list.removing}
-                onAsk={list.setConfirmId}
-                onRemove={() => list.remove(d)}
-              />
-            ))}
-          </List>
-        </Section>
+      {data && (empty || friends.length === 0) ? (
+        <NoFriends small={!empty} leaving={leaving} onAdd={openAdd} />
       ) : null}
+      {friends.length > 0 && !empty ? <Friends list={list} /> : null}
 
       {adding ? (
         <AddFriendDialog

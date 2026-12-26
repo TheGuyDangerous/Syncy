@@ -7,6 +7,7 @@ export function useVersions() {
   const [path, setPath] = useState("");
   const [busy, setBusy] = useState(false);
   const [result, setResult] = useState<Result | null>(null);
+  const [asked, setAsked] = useState(false);
   const lookup = useRef(0);
   const relPath = path.trim();
   const ready = folderId !== "" && relPath !== "";
@@ -23,6 +24,7 @@ export function useVersions() {
     e.preventDefault();
     if (!ready || busy) return;
     const mine = ++lookup.current;
+    setAsked(true);
     setBusy(true);
     setResult((r) => (r && "error" in r ? null : r));
     const answer = await api.versions(folderId, relPath).then(
@@ -37,7 +39,7 @@ export function useVersions() {
     setBusy(false);
   }
 
-  return { folderId, chooseFolder, path, setPath, busy, ready, result, submit };
+  return { folderId, chooseFolder, path, setPath, busy, ready, asked, result, submit };
 }
 
 export type VersionSearch = ReturnType<typeof useVersions>;

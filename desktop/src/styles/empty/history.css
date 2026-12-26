@@ -1,0 +1,17 @@
+.history-clock {
+  --from: scale(0.8);
+  animation-duration: 400ms;
+}
+
+.history-hour {
+  --turn: 30deg;
+}
+
+.history-minute {
+  --turn: 360deg;
+}
+
+.history-hour,
+.history-minute {
+  animation: art-turn 1120ms var(--glide) 240ms backwards;
+}

@@ -5,7 +5,7 @@ export default function Logs() {
   return (
     <Screen title="Logs">
       <EmptyState
-        icon="logs"
+        story="logs"
         title="Logs aren't available yet"
         hint="The sync engine's messages will show up here in a later version."
       />
