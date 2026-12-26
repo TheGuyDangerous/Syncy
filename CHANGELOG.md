@@ -170,6 +170,10 @@ reaches its first release.
   icon and picture.
 
 ### Fixed
+- **Quit also stops the sync engine**, from the tray, the macOS menu, with Cmd+Q and
+  at the end of the session. The engine gets three seconds to end by itself, then it
+  is stopped by force. It also ends when the app crashes. Closing the window still
+  keeps it running. `syncyd` has a new switch for this, `-stop-with-stdin`.
 - Send only, Receive only and Paused do what they say. A send only folder never
   takes changes from other devices, a receive only folder keeps its own changes
   on the device, and a paused folder does neither. A change of the setting counts

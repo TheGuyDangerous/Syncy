@@ -16,7 +16,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::window::Color;
 #[cfg(target_os = "macos")]
 use tauri::Emitter;
-use tauri::{Manager, Theme, WindowEvent};
+use tauri::{Manager, RunEvent, Theme, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 #[cfg(target_os = "macos")]
 use tauri_plugin_opener::OpenerExt;
@@ -271,10 +271,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
-    app.run(|_app, _event| {
+    app.run(|app, event| match event {
+        RunEvent::Exit => engine::stop::stop(app),
         #[cfg(target_os = "macos")]
-        if let tauri::RunEvent::Reopen { .. } = _event {
-            show_main(_app);
-        }
+        RunEvent::Reopen { .. } => show_main(app),
+        _ => {}
     });
 }
