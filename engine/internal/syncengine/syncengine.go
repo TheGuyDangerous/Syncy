@@ -30,10 +30,12 @@ type Engine struct {
 
 	epMu sync.RWMutex
 	eps  func() []string
+
+	discoveryChanged chan struct{}
 }
 
 func New(id *identity.Identity, store *metadata.Store) *Engine {
-	return &Engine{id: id, store: store, activity: activity.New()}
+	return &Engine{id: id, store: store, activity: activity.New(), discoveryChanged: make(chan struct{}, 1)}
 }
 
 func (e *Engine) ID() core.DeviceID { return e.id.ID() }

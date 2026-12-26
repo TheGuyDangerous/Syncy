@@ -7,6 +7,7 @@ Work goes in waves. Issues of one wave touch different files and can be built si
 ## Already there
 
 - Engine: pairing by invite code, encrypted direct connection, sending only changed parts, checked files, kept old versions, conflict copies, local control API, background service.
+- Devices on the same network are found by themselves and compare their folders every 30 seconds.
 - Desktop app for Windows, macOS and Linux with a tray and light and dark themes. Quit also stops the engine.
 - AI assistant with your own key that explains conflicts.
 - Builds and tests on three systems. One tag builds the installers, the engine alone and the Android app, with version numbers and checksums.
@@ -27,7 +28,6 @@ Work goes in waves. Issues of one wave touch different files and can be built si
 | Issue | Size | Needs |
 | --- | --- | --- |
 | [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) An old version must not overwrite a newer edit | M | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85), [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) |
-| [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) Keep syncing with devices on the local network | M | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86) |
 | [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) Pause, resume and edit a folder | M | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86), [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) |
 | [#94](https://github.com/TheGuyDangerous/Syncy/issues/94) Show sync state and progress in the desktop app | M | [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) |
 | [#95](https://github.com/TheGuyDangerous/Syncy/issues/95) One release from one tag, with version numbers and checksums | M | [#89](https://github.com/TheGuyDangerous/Syncy/issues/89) |
