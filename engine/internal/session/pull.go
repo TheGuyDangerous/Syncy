@@ -37,7 +37,7 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		local:    local,
 		blocks:   buildBlockIndex(local),
 		swept:    map[string]bool{},
-		stats:    Stats{Same: map[string]hashing.Hash{}, Failed: map[string]string{}, Skipped: local.Skipped},
+		stats:    Stats{Same: map[string]hashing.Hash{}, Kept: map[string]hashing.Hash{}, Failed: map[string]string{}, Skipped: local.Skipped},
 	}
 	for _, opt := range opts {
 		opt(&p.config)
@@ -72,6 +72,9 @@ func (p *puller) pullAll(files []protocol.FileMeta) error {
 		if err == nil {
 			silent = 0
 			continue
+		}
+		if errors.Is(err, ErrNotPermitted) {
+			return err
 		}
 		p.stats.Failed[rf.Path] = fsafe.Reason(err)
 		if timeout, ok := errors.AsType[net.Error](err); ok && timeout.Timeout() {

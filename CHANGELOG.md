@@ -184,6 +184,13 @@ reaches its first release.
 - A file that you change or add while a sync is running is kept.
 - Links inside a shared folder are left alone and listed as skipped. A shared
   folder that is itself reached through a link is no longer seen as empty.
+- Send only, Receive only and Paused do what they say. A send only folder never
+  takes changes from other devices, a receive only folder keeps its own changes
+  on the device, and a paused folder does neither. A change of the setting counts
+  at once, also during a transfer, and an edit that the other side did not take
+  stays in place.
+- The engine checks friends and folder settings for every request. Friend requests
+  that nobody answers end after 14 days, and at most 50 can wait.
 - The Windows installer stops a running sync engine first. Before, an update kept
   the old engine and an uninstall left it behind, still running.
 - The window no longer behaves like a web page: Select All and a drag across empty

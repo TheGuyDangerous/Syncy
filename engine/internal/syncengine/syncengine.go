@@ -3,6 +3,7 @@ package syncengine
 import (
 	"context"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -69,11 +70,12 @@ func (e *Engine) FolderSnapshot() (map[string]session.Folder, error) {
 	}
 	out := make(map[string]session.Folder, len(folders))
 	for _, f := range folders {
-		idx, err := e.scan(f.Path)
-		if err != nil {
+		if !f.Sends() {
 			continue
 		}
-		out[f.ID] = session.Folder{ID: f.ID, Dir: f.Path, Index: idx}
+		if folder, err := e.ScanFolder(f); err == nil {
+			out[f.ID] = folder
+		}
 	}
 	return out, nil
 }
@@ -82,6 +84,9 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	folder, err := e.store.GetFolder(folderID)
 	if err != nil {
 		return session.Stats{}, err
+	}
+	if !folder.Receives() {
+		return session.Stats{}, ErrNotReceiving
 	}
 	idx, err := e.scan(folder.Path)
 	if err != nil {
@@ -96,6 +101,7 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 		session.WithBaseline(baseline),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
+		session.WithPermission(func() bool { return e.receives(folderID) }),
 	)
 	if err != nil {
 		return stats, err
@@ -105,14 +111,15 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	if err != nil {
 		return stats, err
 	}
-	synced := indexHashes(newIdx)
+	agreed := indexHashes(newIdx)
+	maps.Copy(agreed, stats.Kept)
 	for path := range stats.Failed {
-		delete(synced, path)
+		delete(agreed, path)
 		if old, ok := baseline[path]; ok {
-			synced[path] = old
+			agreed[path] = old
 		}
 	}
-	if err := e.store.SetSyncedBaseline(folderID, synced); err != nil {
+	if err := e.store.SetSyncedBaseline(folderID, agreed); err != nil {
 		return stats, err
 	}
 	return stats, nil

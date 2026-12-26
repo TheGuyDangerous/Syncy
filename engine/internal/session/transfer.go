@@ -17,6 +17,9 @@ import (
 var errBlockList = errors.New("the list of its parts is wrong")
 
 func (p *puller) transfer(rf protocol.FileMeta, target string, known *scanner.FileInfo) error {
+	if !p.permitted() {
+		return ErrNotPermitted
+	}
 	if !validBlocks(rf) {
 		return errBlockList
 	}

@@ -61,7 +61,8 @@ func answer(s transport.Stream, frame protocol.Frame, source FolderSource) (err 
 			return err
 		}
 		if !ok {
-			return refuseFolder(s)
+			RefuseFolder(s)
+			return nil
 		}
 		return sendIndex(s, folder)
 	case protocol.TypeBlockRequest:
@@ -71,13 +72,14 @@ func answer(s transport.Stream, frame protocol.Frame, source FolderSource) (err 
 		}
 		folder, ok := source(req.FolderID)
 		if !ok {
-			return refuseFolder(s)
+			RefuseFolder(s)
+			return nil
 		}
 		return sendBlocks(s, folder, req)
 	}
 	return nil
 }
 
-func refuseFolder(s transport.Stream) error {
-	return protocol.WriteMessage(s, protocol.TypeError, protocol.ErrorMsg{Code: codeNotOffered})
+func RefuseFolder(s transport.Stream) {
+	_ = protocol.WriteMessage(s, protocol.TypeError, protocol.ErrorMsg{Code: codeNotOffered})
 }

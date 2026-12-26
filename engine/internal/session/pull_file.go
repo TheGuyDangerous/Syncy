@@ -24,12 +24,14 @@ func (p *puller) pull(rf protocol.FileMeta) error {
 	if hasLocal && p.baseline != nil {
 		switch classify(lf.Hash, rf.Hash, p.baseline[rf.Path]) {
 		case keepLocal:
+			p.stats.Kept[rf.Path] = rf.Hash
 			return nil
 		case conflictCopy:
 			name := conflict.ConflictName(rf.Path, p.localID, time.Now())
 			if err := p.transfer(rf, name, nil); err != nil {
 				return err
 			}
+			p.stats.Kept[rf.Path] = rf.Hash
 			p.stats.Conflicts++
 			p.stats.FilesUpdated++
 			return nil

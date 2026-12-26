@@ -25,6 +25,9 @@ var (
 func (p *puller) install(tmpName, target string, want hashing.Hash, known *scanner.FileInfo) error {
 	installing.Lock()
 	defer installing.Unlock()
+	if !p.permitted() {
+		return ErrNotPermitted
+	}
 	if err := p.check(target, want, known); err != nil {
 		return err
 	}

@@ -1,8 +1,7 @@
 package session
 
 import (
-	"log/slog"
-	"sync"
+	"errors"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
@@ -12,6 +11,8 @@ import (
 )
 
 const requestTimeout = time.Minute
+
+var ErrNotPermitted = errors.New("session: the folder no longer takes changes")
 
 type Folder struct {
 	ID    string
@@ -24,7 +25,10 @@ type config struct {
 	baseline map[string]hashing.Hash
 	localID  core.DeviceID
 	timeout  time.Duration
+	allowed  func() bool
 }
+
+func (c *config) permitted() bool { return c.allowed == nil || c.allowed() }
 
 type Option func(*config)
 
@@ -44,6 +48,10 @@ func WithTimeout(limit time.Duration) Option {
 	return func(c *config) { c.timeout = limit }
 }
 
+func WithPermission(allowed func() bool) Option {
+	return func(c *config) { c.allowed = allowed }
+}
+
 type Stats struct {
 	FilesUpdated  int
 	BlocksFetched int
@@ -52,6 +60,7 @@ type Stats struct {
 	Same          map[string]hashing.Hash
 	Failed        map[string]string
 	Skipped       map[string]string
+	Kept          map[string]hashing.Hash
 }
 
 type FolderSource func(folderID string) (Folder, bool)
@@ -63,20 +72,6 @@ func SingleFolder(f Folder) FolderSource {
 func Folders(folders map[string]Folder) FolderSource {
 	return func(id string) (Folder, bool) {
 		f, ok := folders[id]
-		return f, ok
-	}
-}
-
-func Lazy(load func() (map[string]Folder, error)) FolderSource {
-	folders := sync.OnceValue(func() map[string]Folder {
-		loaded, err := load()
-		if err != nil {
-			slog.Warn("the shared folders could not be read", "error", err)
-		}
-		return loaded
-	})
-	return func(id string) (Folder, bool) {
-		f, ok := folders()[id]
 		return f, ok
 	}
 }

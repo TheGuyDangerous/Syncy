@@ -66,10 +66,10 @@ func TestFolderThatIsNotOffered(t *testing.T) {
 
 func TestSlowScanKeepsTheOtherSideInformed(t *testing.T) {
 	var out bytes.Buffer
-	slow := Lazy(func() (map[string]Folder, error) {
+	slow := func(id string) (Folder, bool) {
 		time.Sleep(100 * time.Millisecond)
-		return map[string]Folder{"f": {ID: "f"}}, nil
-	})
+		return Folder{ID: id}, true
+	}
 	folder, ok, err := awaitFolder(&out, "f", slow, 10*time.Millisecond)
 	if err != nil || !ok || folder.ID != "f" {
 		t.Fatalf("folder %+v, ok %v, err %v", folder, ok, err)

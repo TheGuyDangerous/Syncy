@@ -16,9 +16,13 @@ func connectTo(t *testing.T, ctx context.Context, e *Engine) *transport.Conn {
 		t.Fatal(err)
 	}
 	t.Cleanup(func() { _ = ln.Close() })
+	folders, err := e.FolderSnapshot()
+	if err != nil {
+		t.Fatal(err)
+	}
 	go func() {
 		if conn, err := ln.Accept(ctx); err == nil {
-			_ = session.Serve(ctx, conn, session.Lazy(e.FolderSnapshot))
+			_ = session.Serve(ctx, conn, session.Folders(folders))
 		}
 	}()
 	client, err := identity.Generate()
