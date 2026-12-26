@@ -55,4 +55,15 @@ rm files/SHA256SUMS.txt
 touch files/syncy-mobile-1.0.0-x86_64.apk
 refuses "a file of another version" "$here/checksums.sh" files 0.2.0
 
+if command -v dpkg-deb > /dev/null; then
+  mkdir -p tree/DEBIAN
+  printf '%s\n' 'Package: test' 'Version: 0.2.0-alpha.1' 'Architecture: all' 'Maintainer: test' 'Description: test-package' > tree/DEBIAN/control
+  dpkg-deb -b tree test.deb > /dev/null
+  "$here/deb.sh" test.deb > /dev/null
+  version="$(dpkg-deb -f test.deb Version)"
+  dpkg --compare-versions "$version" lt 0.2.0 || fail "a final .deb that replaces its test version"
+  content="$(dpkg-deb -c test.deb)"
+  [[ "$content" == drwxr-xr-x* ]] || fail "permissions in the .deb"
+fi
+
 echo "All release scripts work."
