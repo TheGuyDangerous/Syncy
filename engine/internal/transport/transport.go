@@ -3,7 +3,6 @@ package transport
 import (
 	"context"
 	"errors"
-	"io"
 	"net"
 	"time"
 
@@ -12,12 +11,6 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 )
-
-type Stream interface {
-	io.Reader
-	io.Writer
-	io.Closer
-}
 
 type Conn struct {
 	conn *quic.Conn
@@ -33,7 +26,7 @@ func (c *Conn) OpenStream(ctx context.Context) (Stream, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s, nil
+	return stream{s}, nil
 }
 
 func (c *Conn) AcceptStream(ctx context.Context) (Stream, error) {
@@ -41,7 +34,7 @@ func (c *Conn) AcceptStream(ctx context.Context) (Stream, error) {
 	if err != nil {
 		return nil, err
 	}
-	return s, nil
+	return stream{s}, nil
 }
 
 func (c *Conn) Lost() bool { return c.conn.Context().Err() != nil }

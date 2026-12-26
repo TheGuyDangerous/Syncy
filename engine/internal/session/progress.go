@@ -1,10 +1,6 @@
 package session
 
-import (
-	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
-)
+import "github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 
 type Progress interface {
 	Planned(files int, bytes int64)
@@ -24,17 +20,17 @@ func WithProgress(p Progress) Option {
 	return func(c *config) { c.progress = p }
 }
 
-func outstanding(remote []protocol.FileMeta, local *scanner.Index, blocks map[hashing.Hash]blockLoc, cfg *config) (int, int64) {
-	var files int
-	var bytes int64
-	for _, rf := range remote {
-		if !usable(rf) || decide(rf, local, cfg) == keepLocal {
+func (p *puller) outstanding(files []protocol.FileMeta) (count int, bytes int64) {
+	for _, rf := range files {
+		if !p.usable(rf) || p.decide(rf) == keepLocal {
 			continue
 		}
-		files++
-		for _, b := range missingBlocks(rf, blocks) {
-			bytes += int64(b.Length)
+		count++
+		for _, b := range rf.Blocks {
+			if _, ok := p.blocks[b.Hash]; !ok {
+				bytes += int64(b.Length)
+			}
 		}
 	}
-	return files, bytes
+	return count, bytes
 }
