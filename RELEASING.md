@@ -1,26 +1,35 @@
 # Releasing Syncy
 
-A release is made by pushing a tag. All releases are pre-releases for now. This page describes how it works today. [#95](https://github.com/TheGuyDangerous/Syncy/issues/95) replaces it with one workflow that builds everything from one tag.
+A release is made by pushing a tag. [`release.yml`](./.github/workflows/release.yml) builds the installers for Windows, macOS and Linux, the engine alone and the Android app from that commit, and publishes them together.
 
 ## Cut a release
 
-1. CI on `main` is green, and no open issue of wave 1 or 2 is left out of the release notes.
-2. Push the next tag:
+1. CI on `main` is green.
+2. In [CHANGELOG.md](./CHANGELOG.md) put a line such as `## [0.2.0-alpha] - 2027-01-15` below `## [Unreleased]` and merge it. The text under it becomes the release notes.
+3. Do a trial run. It builds and checks everything and publishes nothing. The files are at the bottom of the run, under `release`.
+
+   ```bash
+   gh workflow run release.yml -f tag=v0.2.0-alpha
+   ```
+
+4. Install one of these files and try it.
+5. Push the tag:
 
    ```bash
    git checkout main && git pull
-   git tag v0.0.13-alpha
-   git push origin v0.0.13-alpha
+   git tag v0.2.0-alpha
+   git push origin v0.2.0-alpha
    ```
 
-3. [`release-desktop.yml`](./.github/workflows/release-desktop.yml) builds the installers for Windows, macOS (universal) and Linux, publishes them and writes the notes.
-4. Download one installer and try it before telling anyone.
+When a build or a check fails, nothing is published. Repeat the failed jobs, or delete the tag, fix `main` and tag again.
 
 ## What to know
 
-- **Android.** A tag `v*` does not build the app. It copies the APKs of an earlier release, chosen by the date of the commit and not of the release, so v0.0.11 and v0.0.12 carry an older APK than v0.0.10. A tag such as `mobile-v0.0.14-alpha` on `main` builds the APKs with [`release-mobile.yml`](./.github/workflows/release-mobile.yml) and copies the installers instead. Raise `version:` in `mobile/pubspec.yaml` first.
-- **Versions.** The tag names the release. The installers have their own number in `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml` and `desktop/package.json`. Raise all three together, otherwise an installer may not replace the old version.
-- **Engine.** It ships inside the desktop app. There is no separate download.
-- **Not there yet.** Checksums ([#95](https://github.com/TheGuyDangerous/Syncy/issues/95)), a permanent key for the APK ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)), signed installers ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)).
+- **Tag.** `v0.2.0`, `v0.2.0-alpha` or `v0.2.0-alpha.1`, on a commit of `main`. With a `-` in it the release is marked as a pre-release.
+- **Version.** It comes from the tag and is the same in all file names, the desktop app, the engine and the Android app. The numbers in `tauri.conf.json`, `Cargo.toml`, `package.json` and `pubspec.yaml` only count for builds without a tag.
+- **First number.** All installers up to v0.0.12 call themselves 0.1.0, so the next tag has to be higher than that. Otherwise the update looks like a step back.
+- **Android.** The version code counts the commits on `main` and so rises with every release. The APKs have no permanent key yet, so an update needs a new installation ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)).
+- **Checksums.** `SHA256SUMS.txt` lists all files. Check a download with `shasum -a 256 -c --ignore-missing SHA256SUMS.txt`.
+- **Not there yet.** Signed installers ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)).
 
 Until 1.0 anything can change between two versions. From then on Syncy follows [Semantic Versioning](https://semver.org).
