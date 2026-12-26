@@ -2,7 +2,6 @@ package versioning
 
 import (
 	"os"
-	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -64,6 +63,7 @@ func TestRepeatedTriesSaveOneCopy(t *testing.T) {
 
 func TestTooLongNameIsReported(t *testing.T) {
 	s, root := newStore(t, 0)
+	archiveText(t, s, root, "a.txt", "whole", firstEdit)
 	rel := strings.Repeat("n", 250)
 	writeAt(t, root, rel, []byte("text"), firstEdit)
 	done := make(chan error, 1)
@@ -76,7 +76,7 @@ func TestTooLongNameIsReported(t *testing.T) {
 	case <-time.After(10 * time.Second):
 		t.Fatal("Archive does not end")
 	}
-	if got := names(t, filepath.Join(root, fsafe.VersionsDir)); len(got) != 0 {
+	if got := names(t, s.dir); len(got) != 1 {
 		t.Errorf("files in the versions folder: %v", got)
 	}
 }
