@@ -55,10 +55,11 @@ func TestOwnUnfinishedStateDoesNotComeBackAsACopy(t *testing.T) {
 func TestUnfinishedFileStaysAsItIs(t *testing.T) {
 	src, dst := t.TempDir(), t.TempDir()
 	writeFile(t, src, "film.mov", []byte("of the other device"))
+	writeFile(t, src, "busy/song.wav", []byte("in a directory that is in use"))
 	writeFile(t, dst, "film.mov", []byte("half"))
 	local := scanDir(t, dst)
 	delete(local.Files, "film.mov")
-	local.Waiting = map[string]bool{"film.mov": true}
+	local.Waiting = map[string]bool{"film.mov": true, "busy": true}
 	stats, err := Pull(testContext(t), connectTo(t, share(t, src)), "f", dst, local, WithAgreed(map[string]core.Agreed{}))
 	if err != nil {
 		t.Fatal(err)

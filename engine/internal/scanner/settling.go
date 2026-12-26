@@ -44,7 +44,7 @@ func (s *Settling) look(path string, info fs.FileInfo, now time.Time) (ready tim
 	}
 	f.size, f.mod = info.Size(), info.ModTime()
 	if !f.ready.After(now) {
-		f.held = time.Time{}
+		f.ready, f.held = time.Time{}, time.Time{}
 		return f.ready, false
 	}
 	if f.held.IsZero() {

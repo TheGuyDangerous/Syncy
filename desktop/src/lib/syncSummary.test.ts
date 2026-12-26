@@ -77,3 +77,13 @@ it("counts a file that is still written once, and names it", () => {
     detail: "Still being written: film.mov and 2 more. Everything else is up to date.",
   });
 });
+
+it("counts only files of folders that wait now, and does not hide a folder without a device", () => {
+  const film = sync({ state: "waiting", files_waiting: 1, waiting_for: "film.mov" });
+  const before = { files_waiting: 5, waiting_for: "old.mov" };
+  const gone = sync({ ...before, device_id: "PC", last_error: "the other device does not offer this folder" });
+  expect(syncWords(sum([gone, film, sync({ folder_id: "Music" })]))).toEqual({
+    title: "Waiting for 1 file",
+    detail: "Still being written: film.mov.",
+  });
+});

@@ -51,6 +51,8 @@ const isChecking = (s: LiveSync) =>
 const sum = (syncs: LiveSync[], key: "files_left" | "bytes_left" | "bytes_per_second") =>
   syncs.reduce((total, s) => total + s[key], 0);
 
+const isUnfinished = (s: LiveSync) => s.settled === "waiting";
+
 const mostUnfinished = (folder: Folder, syncs: LiveSync[]) =>
   Math.max(0, ...syncs.filter((s) => s.folder_id === folder.id).map((s) => s.files_waiting ?? 0));
 
@@ -87,14 +89,15 @@ export function summarize(feed: Feed | null, folders: Folder[]): SyncSummary {
     const nothingYet = mine.every((s) => s.settled === "idle" && s.state === "idle");
     return f.direction !== "sendonly" && nothingYet && mine.some(neverMet);
   }).length;
-  const unfinished = active.reduce((total, f) => total + mostUnfinished(f, syncs), 0);
+  const unready = syncs.filter(isUnfinished);
+  const unfinished = active.reduce((total, f) => total + mostUnfinished(f, unready), 0);
 
   let kind: SyncKind = "quiet";
   if (portError) kind = "stopped";
   else if (running.length > 0) kind = "syncing";
   else if (failures.length > 0) kind = "failed";
   else if (syncs.some(isChecking)) kind = "checking";
-  else if (syncs.some((s) => s.settled === "waiting")) kind = "unfinished";
+  else if (unready.length > 0) kind = "unfinished";
   else if (waiting > 0) kind = "waiting";
   else if (syncs.some((s) => s.settled === "up_to_date")) kind = "up_to_date";
 
@@ -107,7 +110,7 @@ export function summarize(feed: Feed | null, folders: Folder[]): SyncSummary {
     bytesPerSecond: sum(running, "bytes_per_second"),
     waiting,
     unfinished,
-    unfinishedName: syncs.find((s) => s.waiting_for)?.waiting_for ?? "",
+    unfinishedName: unready[0]?.waiting_for ?? "",
     lastSuccess: latest(syncs),
   };
 }

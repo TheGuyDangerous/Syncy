@@ -25,9 +25,10 @@ function progress({ filesLeft, bytesLeft, bytesPerSecond }: SyncSummary): string
   return `${count(filesLeft, "file", "files")} left${size}${speed}.`;
 }
 
-function unfinishedText({ unfinished, unfinishedName }: SyncSummary): string {
+function unfinishedText({ unfinished, unfinishedName, waiting }: SyncSummary): string {
   const files = unfinished > 1 ? `${unfinishedName} and ${unfinished - 1} more` : unfinishedName;
-  return `Still being written: ${files}. Everything else is up to date.`;
+  const rest = waiting === 0 ? " Everything else is up to date." : "";
+  return `Still being written: ${files}.${rest}`;
 }
 
 export function syncWords(sync: SyncSummary): SyncWords | null {

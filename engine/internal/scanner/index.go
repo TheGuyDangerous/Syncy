@@ -18,7 +18,7 @@ type Index struct {
 	settling *Settling
 }
 
-func (i *Index) Unknown(path string) bool { return i.Waiting[path] || Covers(i.Failed, path) }
+func (i *Index) Unknown(path string) bool { return Covers(i.Waiting, path) || Covers(i.Failed, path) }
 
 func (i *Index) Gave(path string, hash hashing.Hash) bool {
 	return i.settling != nil && i.settling.gave(path, hash)
@@ -30,9 +30,9 @@ func (i *Index) Placed(path string, info fs.FileInfo) {
 	}
 }
 
-func Covers(failed map[string]string, path string) bool {
+func Covers[V any](unknown map[string]V, path string) bool {
 	for {
-		if _, ok := failed[path]; ok {
+		if _, ok := unknown[path]; ok {
 			return true
 		}
 		cut := strings.LastIndexByte(path, '/')
