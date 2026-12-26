@@ -177,6 +177,10 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- **Quit also stops the sync engine**, from the tray, the macOS menu, with Cmd+Q and
+  at the end of the session. The engine gets three seconds to end by itself, then it
+  is stopped by force. It also ends when the app crashes. Closing the window still
+  keeps it running. `syncyd` has a new switch for this, `-stop-with-stdin`.
 - Changing a file no longer deletes the kept copies of a file with a similar name,
   such as `notes` and `notes.txt`, and the list of versions shows only copies of
   the chosen file. Copies that already exist can still be read.
