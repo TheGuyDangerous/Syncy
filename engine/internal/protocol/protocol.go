@@ -1,5 +1,3 @@
-// Package protocol defines the DeltaSync Protocol (DSP): the message types and
-// length-prefixed wire framing devices use to reconcile and transfer data.
 package protocol
 
 import (

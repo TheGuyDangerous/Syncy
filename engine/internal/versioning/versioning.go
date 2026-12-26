@@ -1,5 +1,3 @@
-// Package versioning keeps recoverable copies of files before they are
-// overwritten or deleted, and restores them on request.
 package versioning
 
 import (

@@ -1,4 +1,3 @@
-// Command syncyd is the Syncy synchronization daemon.
 package main
 
 import (

@@ -6,7 +6,6 @@ on:
   pull_request:
     branches: [main, dev]
 
-# Cancel superseded runs on the same ref to save CI minutes.
 concurrency:
   group: ci-${{ github.ref }}
   cancel-in-progress: true
@@ -15,7 +14,6 @@ permissions:
   contents: read
 
 jobs:
-  # Lightweight repository hygiene — always runs, even before code exists.
   hygiene:
     name: Repository hygiene
     runs-on: ubuntu-latest
@@ -33,7 +31,6 @@ jobs:
           done
           echo "All required project files are present."
 
-  # Engine build/test — runs on every OS, but no-ops until engine/go.mod exists.
   engine:
     name: Engine (${{ matrix.os }})
     runs-on: ${{ matrix.os }}
@@ -86,14 +83,10 @@ jobs:
         if: steps.detect.outputs.exists == 'true'
         run: cd engine && go test -count=1 ./...
 
-      # The race detector needs cgo and a C toolchain, which is reliably
-      # available on the Linux runner; run it there to guard concurrency bugs.
       - name: Test (race detector)
         if: steps.detect.outputs.exists == 'true' && runner.os == 'Linux'
         run: cd engine && CGO_ENABLED=1 go test -race -count=1 ./...
 
-  # Desktop app — compiles the frontend, builds the Go sidecar, and type-checks
-  # the Rust shell. Full cross-platform installers are produced in release.yml.
   desktop:
     name: Desktop
     runs-on: ubuntu-latest

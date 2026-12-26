@@ -1,5 +1,3 @@
-// Package api serves the daemon's local control API over loopback, authenticated
-// with a bearer token, so desktop and mobile clients can drive the engine.
 package api
 
 import (
