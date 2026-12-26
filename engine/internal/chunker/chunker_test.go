@@ -96,7 +96,6 @@ func TestChunkSizeBounds(t *testing.T) {
 		if ch.Length > c.cfg.Max {
 			t.Errorf("chunk %d length %d exceeds Max %d", i, ch.Length, c.cfg.Max)
 		}
-		// Every chunk except the last must be at least Min bytes.
 		if i < len(chunks)-1 && ch.Length < c.cfg.Min {
 			t.Errorf("non-final chunk %d length %d below Min %d", i, ch.Length, c.cfg.Min)
 		}
@@ -213,7 +212,7 @@ func TestEmptyInput(t *testing.T) {
 
 func TestSmallInputSingleChunk(t *testing.T) {
 	c := testChunker(t)
-	data := pseudoRandom(c.cfg.Min-1, 6) // smaller than Min
+	data := pseudoRandom(c.cfg.Min-1, 6)
 	chunks, err := c.SplitBytes(data)
 	if err != nil {
 		t.Fatalf("SplitBytes: %v", err)

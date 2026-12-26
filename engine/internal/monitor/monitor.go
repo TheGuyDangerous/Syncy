@@ -1,4 +1,3 @@
-// Package monitor turns filesystem activity into a live stream of index changes.
 package monitor
 
 import (
@@ -19,8 +18,6 @@ type Monitor struct {
 	closeOnce sync.Once
 }
 
-// New scans root for a baseline index, starts watching it, and returns the
-// monitor together with that baseline. Subsequent changes arrive on Changes.
 func New(root string, sc *scanner.Scanner, watchOpts ...fswatch.Option) (*Monitor, *scanner.Index, error) {
 	if sc == nil {
 		var err error

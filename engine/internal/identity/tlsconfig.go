@@ -12,12 +12,8 @@ import (
 
 const ALPN = "syncy/1"
 
-// PeerAuthenticator decides whether a connecting peer, identified by its
-// certificate-derived device ID, is allowed to proceed.
 type PeerAuthenticator func(peerID core.DeviceID, cert *x509.Certificate) error
 
-// ExpectPeer pins a connection to one device: the handshake fails unless the
-// remote proves it holds the key behind want.
 func ExpectPeer(want core.DeviceID) PeerAuthenticator {
 	return func(peerID core.DeviceID, _ *x509.Certificate) error {
 		if peerID != want {
@@ -69,7 +65,6 @@ func peerVerifier(auth PeerAuthenticator) func([][]byte, [][]*x509.Certificate) 
 	}
 }
 
-// PeerIdentity derives a device ID from the peer's leaf certificate.
 func PeerIdentity(rawCerts [][]byte) (core.DeviceID, *x509.Certificate, error) {
 	if len(rawCerts) == 0 {
 		return "", nil, errors.New("identity: peer presented no certificate")

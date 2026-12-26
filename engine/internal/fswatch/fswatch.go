@@ -1,5 +1,3 @@
-// Package fswatch is a recursive filesystem watcher that emits debounced
-// batches of changed paths, used to trigger rescans in the sync engine.
 package fswatch
 
 import (

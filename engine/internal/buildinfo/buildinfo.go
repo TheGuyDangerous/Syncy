@@ -1,4 +1,3 @@
-// Package buildinfo exposes version and build metadata, overridable via -ldflags.
 package buildinfo
 
 import (

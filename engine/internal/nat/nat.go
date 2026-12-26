@@ -1,7 +1,3 @@
-// Package nat discovers the router's external address and maps the daemon's
-// QUIC port via UPnP-IGD or NAT-PMP, so peers outside the LAN can connect.
-// Everything here is best-effort: when the router offers no mapping the caller
-// simply stays LAN-only.
 package nat
 
 import (
@@ -67,9 +63,6 @@ func appendClients[T igd](out []igd, clients []T) []igd {
 	return out
 }
 
-// ExternalEndpoint maps localPort (UDP) on the gateway and returns the
-// externally reachable host:port. The mapping leases LeaseSeconds and must be
-// refreshed by the caller.
 func ExternalEndpoint(ctx context.Context, localPort int) (string, error) {
 	if ep, err := upnpEndpoint(ctx, localPort); err == nil {
 		return ep, nil
@@ -124,8 +117,6 @@ func Endpoint(host string, port int) string {
 	return net.JoinHostPort(host, strconv.Itoa(port))
 }
 
-// LANIPs lists the machine's non-loopback addresses peers on the same network
-// can reach.
 func LANIPs() ([]string, error) {
 	addrs, err := net.InterfaceAddrs()
 	if err != nil {
