@@ -12,17 +12,29 @@
   "app": {
     "windows": [
       {
+        "label": "main",
         "title": "Syncy",
-        "width": 1040,
-        "height": 720,
+        "width": 1120,
+        "height": 740,
         "minWidth": 760,
         "minHeight": 540,
         "center": true,
-        "decorations": false
+        "preventOverflow": true,
+        "visible": false,
+        "decorations": false,
+        "shadow": true,
+        "scrollBarStyle": "fluentOverlay"
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "connect-src": "ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      }
     }
   },
   "bundle": {
@@ -40,6 +52,13 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer/hooks.nsh",
+        "sidebarImage": "installer/sidebar.bmp"
+      }
+    }
   }
 }

@@ -1,7 +1,9 @@
 import React from "react";
 import ReactDOM from "react-dom/client";
 import App from "./App";
-import "./styles.css";
+import { TitleBar } from "./components/TitleBar";
+import { syncAppearance } from "./lib/theme";
+import "./styles/index.css";
 
 interface BoundaryState {
   error: Error | null;
@@ -14,21 +16,40 @@ class ErrorBoundary extends React.Component<React.PropsWithChildren, BoundarySta
     return { error };
   }
 
+  componentDidCatch() {
+    void syncAppearance();
+  }
+
   render() {
-    if (this.state.error) {
-      return (
-        <div style={{ padding: 24 }}>
-          <h1 style={{ fontSize: 16, marginBottom: 12 }}>Something went wrong</h1>
-          <pre style={{ whiteSpace: "pre-wrap", fontSize: 12, opacity: 0.8 }}>
-            {this.state.error.message}
-            {"\n"}
-            {this.state.error.stack}
-          </pre>
-        </div>
-      );
-    }
+    if (this.state.error) return <Crash error={this.state.error} />;
     return this.props.children;
   }
+}
+
+function Crash({ error }: { error: Error }) {
+  return (
+    <div className="crash">
+      <div className="crash-top" data-tauri-drag-region="deep" />
+      <main className="crash-body">
+        <h1 className="head-title">Syncy ran into a problem</h1>
+        <p>
+          This is a problem with the window. The sync engine runs separately. Reload to try again.
+        </p>
+        <button type="button" className="btn btn--primary" onClick={() => window.location.reload()}>
+          Reload
+        </button>
+        <details className="crash-details">
+          <summary>Technical details</summary>
+          <pre tabIndex={0}>
+            {error.message}
+            {"\n"}
+            {error.stack}
+          </pre>
+        </details>
+      </main>
+      <TitleBar />
+    </div>
+  );
 }
 
 ReactDOM.createRoot(document.getElementById("root") as HTMLElement).render(

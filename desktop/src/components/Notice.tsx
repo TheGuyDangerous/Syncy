@@ -1,15 +1,78 @@
-import { StatusDot } from "./StatusDot";
+import { useLayoutEffect, useRef, useState, type ReactNode } from "react";
+import type { ApiResult } from "../lib/useApi";
+import { BusyLabel } from "./BusyLabel";
+import { Icon, type IconName } from "./Icon";
 
-export function Notice({ message, onRetry }: { message: string; onRetry?: () => void }) {
+export interface Problem {
+  title: string;
+  message: string;
+}
+
+type Retry = Pick<ApiResult<unknown>, "reload" | "answers">;
+
+export function Notice({
+  tone = "danger",
+  icon = "alert",
+  title,
+  message,
+  retry,
+  action,
+}: {
+  tone?: "danger" | "info";
+  icon?: IconName;
+  title?: string;
+  message?: ReactNode;
+  retry?: Retry;
+  action?: ReactNode;
+}) {
+  const root = useRef<HTMLDivElement>(null);
+  const [pressed, setPressed] = useState({ times: 0, at: -1 });
+  const retrying = pressed.times > 0 && pressed.at === retry?.answers;
+
+  useLayoutEffect(() => {
+    const el = root.current;
+    return () => {
+      if (el?.contains(document.activeElement)) {
+        document.querySelector<HTMLElement>("h1")?.focus();
+      }
+    };
+  }, []);
+
   return (
-    <div className="notice" role="alert">
-      <StatusDot tone="danger" />
-      <span className="notice-text">{message}</span>
-      {onRetry ? (
-        <button className="btn btn--ghost btn--sm" onClick={onRetry}>
-          Retry
+    <div className={`notice notice--${tone}`} ref={root}>
+      <Icon name={icon} size={18} />
+      <div className="notice-text" role={tone === "danger" ? "alert" : undefined}>
+        <div key={retrying ? pressed.times - 1 : pressed.times}>
+          {title ? <p className="notice-title">{title}</p> : null}
+          {message ? <p className={title ? "notice-message" : undefined}>{message}</p> : null}
+        </div>
+      </div>
+      {retry ? (
+        <button
+          type="button"
+          className="btn btn--ghost btn--sm"
+          aria-disabled={retrying || undefined}
+          onClick={() => {
+            if (retrying) return;
+            setPressed(({ times }) => ({ times: times + 1, at: retry.answers }));
+            retry.reload();
+          }}
+        >
+          <BusyLabel busy={retrying} idle="Retry" working="Retrying…" />
         </button>
       ) : null}
+      {action}
     </div>
+  );
+}
+
+export function LoadError({ what, from }: { what: string; from: ApiResult<unknown> }) {
+  if (!from.error) return null;
+  return (
+    <Notice
+      title={`Couldn't ${from.data !== null ? "refresh" : "load"} ${what}`}
+      message={from.error}
+      retry={from}
+    />
   );
 }

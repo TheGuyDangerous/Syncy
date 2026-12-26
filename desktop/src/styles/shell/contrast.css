@@ -1,0 +1,39 @@
+@media (prefers-contrast: more) {
+  .nav-item[aria-current="page"],
+  .profile-row[aria-current="page"] {
+    outline: 1px solid var(--text);
+    outline-offset: -1px;
+  }
+
+  .nav-item[aria-current="page"]:focus-visible,
+  .profile-row[aria-current="page"]:focus-visible {
+    outline: 2px solid var(--accent-fill);
+    outline-offset: -2px;
+  }
+}
+
+@media (forced-colors: active) {
+  .panel {
+    border: 1px solid CanvasText;
+  }
+
+  .nav-item[aria-current="page"],
+  .profile-row[aria-current="page"] {
+    outline: 1px solid Highlight;
+    outline-offset: -1px;
+  }
+
+  .nav-item:focus-visible,
+  .profile-row:focus-visible {
+    outline-width: 3px;
+  }
+
+  .caption-btn:hover,
+  .caption-btn--close:hover,
+  [data-maximize-button="hover"] .caption-btn--maximize,
+  [data-maximize-button="pressed"] .caption-btn--maximize {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
+}

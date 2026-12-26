@@ -49,6 +49,39 @@ func TestAIKeyCarriesOver(t *testing.T) {
 	}
 }
 
+func TestAIKeyStaysWithItsProvider(t *testing.T) {
+	var sent string
+	srv := httptest.NewServer(http.HandlerFunc(func(w http.ResponseWriter, r *http.Request) {
+		sent = r.Header.Get("Authorization")
+		_, _ = w.Write([]byte(`{"choices":[{"message":{"content":"ok"}}]}`))
+	}))
+	defer srv.Close()
+	s := newTestServer(t)
+	saved := `{"enabled":true,"kind":"openai","model":"gpt","api_key":"sk-first"}`
+	do(t, s, "PUT", "/ai", saved, testToken)
+
+	for name, changed := range map[string]string{
+		"other address": `{"kind":"openai","model":"gpt","base_url":"` + srv.URL + `"}`,
+		"other kind":    `{"kind":"custom","model":"gpt","base_url":"` + srv.URL + `"}`,
+	} {
+		do(t, s, "POST", "/ai/test", changed, testToken)
+		if sent != "" {
+			t.Errorf("%s: test sent the saved key", name)
+		}
+		do(t, s, "PUT", "/ai", changed, testToken)
+		if got := s.aiConfig().APIKey; got != "" {
+			t.Errorf("%s: save kept the key", name)
+		}
+		do(t, s, "PUT", "/ai", saved, testToken)
+	}
+
+	same := `{"kind":"openai","model":"gpt","base_url":"https://api.openai.com/v1/"}`
+	do(t, s, "PUT", "/ai", same, testToken)
+	if got := s.aiConfig().APIKey; got != "sk-first" {
+		t.Errorf("the default address written out lost the key: %q", got)
+	}
+}
+
 func TestAITestAndExplain(t *testing.T) {
 	srv := mockOpenAI(t, "keep the newer copy")
 	defer srv.Close()

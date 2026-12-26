@@ -9,6 +9,14 @@ npm install
 npm run tauri dev
 ```
 
+## Test
+
+```bash
+npm test
+```
+
+Runs the component tests and checks the text contrast of both themes.
+
 ## Build installers
 
 ```bash

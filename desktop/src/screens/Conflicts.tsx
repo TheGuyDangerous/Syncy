@@ -1,103 +1,58 @@
-import { useState } from "react";
-import { api, errorMessage } from "../lib/api";
-import { useApi } from "../lib/useApi";
+import { EmptyState } from "../components/empty/EmptyState";
+import { SettledArt } from "../components/empty/SettledArt";
+import { List } from "../components/List";
+import { Loading } from "../components/Loading";
+import { LoadError } from "../components/Notice";
 import { Screen } from "../components/Screen";
-import { StatusDot } from "../components/StatusDot";
-import { EmptyState } from "../components/EmptyState";
-import { Notice } from "../components/Notice";
-import { Icon } from "../components/Icon";
+import { Section } from "../components/Section";
+import { api, type Conflict } from "../lib/api";
+import type { NavigateProps } from "../lib/navigation";
+import { useApi, useRefresh } from "../lib/useApi";
+import { ConflictRow } from "./conflicts/ConflictRow";
 
-interface Note {
-  ok: boolean;
-  text: string;
-}
+const REFRESH_MS = 15_000;
 
-export default function Conflicts() {
-  const { data, error, loading, reload } = useApi(api.conflicts);
-  const [busy, setBusy] = useState<string | null>(null);
-  const [notes, setNotes] = useState<Record<string, Note>>({});
+const LEAD =
+  "These files were changed in two places before they could sync. Open the folder, keep the copy you want and delete the other.";
 
-  async function explain(folderId: string, path: string) {
-    const key = `${folderId}:${path}`;
-    setBusy(key);
-    try {
-      const res = await api.explainConflict({ folder: folderId, path });
-      setNotes((n) => ({ ...n, [key]: { ok: true, text: res.text } }));
-    } catch (err) {
-      const msg = errorMessage(err);
-      setNotes((n) => ({
-        ...n,
-        [key]: {
-          ok: false,
-          text: msg.includes("disabled")
-            ? "Turn on the AI assistant in Settings → Integrations to use this."
-            : msg,
-        },
-      }));
-    } finally {
-      setBusy(null);
-    }
-  }
+const keyOf = (c: Conflict) => `${c.folder_id}:${c.path}`;
 
+export default function Conflicts({ onNavigate }: NavigateProps) {
+  const conflicts = useApi(api.conflicts, "conflicts");
+  const { data, error, loading } = conflicts;
+  const folders = useApi(api.folders, "folders").data;
+
+  useRefresh(conflicts, REFRESH_MS);
+
+  const some = data !== null && data.length > 0;
   return (
-    <Screen title="Conflicts">
-      {error ? <Notice message={error} onRetry={reload} /> : null}
-      {loading && !data ? <div className="loading">Loading…</div> : null}
+    <Screen title="Conflicts" lead={some ? LEAD : undefined}>
+      <LoadError what="conflicts" from={conflicts} />
+      {loading && !data ? <Loading /> : null}
 
-      {data && data.length === 0 ? (
-        <section className="card">
-          <EmptyState
-            icon="conflicts"
-            title="No conflicts"
-            hint="When two devices change the same file before it syncs, both copies land here for you to pick from."
-          />
-        </section>
+      {some ? (
+        <Section
+          title={data.length === 1 ? "1 conflicting file" : `${data.length} conflicting files`}
+        >
+          <List>
+            {data.map((c) => (
+              <ConflictRow
+                key={keyOf(c)}
+                conflict={c}
+                folder={folders?.find((f) => f.id === c.folder_id)}
+                onOpenSettings={() => onNavigate?.("settings", "integrations")}
+              />
+            ))}
+          </List>
+        </Section>
       ) : null}
 
-      {data && data.length > 0 ? (
-        <section className="card">
-          <header className="card-head">
-            <h2 className="card-title">
-              {data.length === 1 ? "1 conflicting file" : `${data.length} conflicting files`}
-            </h2>
-          </header>
-          <ul className="rows">
-            {data.map((c) => {
-              const key = `${c.folder_id}:${c.path}`;
-              const note = notes[key];
-              return (
-                <li key={key} className="row row--stack">
-                  <div className="row-main">
-                    <StatusDot tone="warn" />
-                    <div className="row-body">
-                      <p className="row-path mono" title={c.path}>
-                        {c.path}
-                      </p>
-                      <p className="row-sub">
-                        in <span className="mono">{c.folder_id}</span>
-                      </p>
-                    </div>
-                    <div className="row-end">
-                      <button
-                        className="btn btn--sm"
-                        onClick={() => explain(c.folder_id, c.path)}
-                        disabled={busy === key}
-                      >
-                        <Icon name="sparkle" size={13} />
-                        {busy === key ? "Explaining…" : "Explain"}
-                      </button>
-                    </div>
-                  </div>
-                  {note ? (
-                    <p className={note.ok ? "conflict-note" : "form-error"} role="status">
-                      {note.text}
-                    </p>
-                  ) : null}
-                </li>
-              );
-            })}
-          </ul>
-        </section>
+      {data?.length === 0 && !error ? (
+        <EmptyState
+          art={<SettledArt />}
+          title="No conflicts"
+          hint="If two devices change the same file before it syncs, both copies wait for you here."
+        />
       ) : null}
     </Screen>
   );

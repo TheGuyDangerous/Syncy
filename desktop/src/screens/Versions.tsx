@@ -1,126 +1,54 @@
-import { useState, type FormEvent } from "react";
-import { api, errorMessage, type FileVersion } from "../lib/api";
-import { useApi } from "../lib/useApi";
-import { formatBytes, timeAgo } from "../lib/format";
+import { EmptyState } from "../components/empty/EmptyState";
+import { LoadError } from "../components/Notice";
 import { Screen } from "../components/Screen";
-import { Icon } from "../components/Icon";
-import { Select } from "../components/Select";
-import { EmptyState } from "../components/EmptyState";
-import { Notice } from "../components/Notice";
+import { api } from "../lib/api";
+import type { NavigateProps } from "../lib/navigation";
+import { useApi } from "../lib/useApi";
+import { countOf, fileName } from "./versions/result";
+import { useVersions } from "./versions/useVersions";
+import { VersionForm } from "./versions/VersionForm";
+import { VersionResult } from "./versions/VersionResult";
 
-export default function Versions() {
-  const folders = useApi(api.folders);
-  const [folderId, setFolderId] = useState("");
-  const [path, setPath] = useState("");
-  const [versions, setVersions] = useState<FileVersion[] | null>(null);
-  const [searchedPath, setSearchedPath] = useState("");
-  const [searching, setSearching] = useState(false);
-  const [searchError, setSearchError] = useState<string | null>(null);
+export default function Versions({ onNavigate }: NavigateProps) {
+  const folders = useApi(api.folders, "folders");
+  const search = useVersions();
+  const { result, busy } = search;
 
-  const relPath = path.trim();
-
-  function submit(e: FormEvent) {
-    e.preventDefault();
-    if (!folderId || !relPath || searching) return;
-    setSearching(true);
-    setSearchError(null);
-    api
-      .versions(folderId, relPath)
-      .then((list) => {
-        setSearching(false);
-        setVersions([...list].sort((a, b) => b.stamp.localeCompare(a.stamp)));
-        setSearchedPath(relPath);
-      })
-      .catch((err: unknown) => {
-        setSearching(false);
-        setVersions(null);
-        setSearchError(errorMessage(err));
-      });
+  if (folders.data?.length === 0) {
+    return (
+      <Screen title="Versions">
+        <LoadError what="your folders" from={folders} />
+        <EmptyState
+          icon="versions"
+          title="No folders yet"
+          hint="Syncy keeps the earlier copy when a synced change overwrites a file. Add a folder first."
+          action={
+            <button
+              type="button"
+              className="btn btn--primary"
+              onClick={() => onNavigate?.("folders")}
+            >
+              Go to Folders
+            </button>
+          }
+        />
+      </Screen>
+    );
   }
 
   return (
-    <Screen title="Versions">
-      <p className="screen-desc">
-        Earlier copies of files, kept when changes sync in. Pick a folder, name a file, and see
-        what you can recover.
+    <Screen
+      title="Versions"
+      lead="Earlier copies of files, kept when a synced change overwrites them."
+    >
+      <LoadError what="your folders" from={folders} />
+      <VersionForm search={search} folders={folders} />
+      <VersionResult result={result} pageError={folders.error} />
+      <p className="sr-only" role="status">
+        {result && "list" in result && !busy
+          ? `${countOf(result.list)} of ${fileName(result.path)}`
+          : null}
       </p>
-
-      {folders.error ? <Notice message={folders.error} onRetry={folders.reload} /> : null}
-      {searchError ? <Notice message={searchError} /> : null}
-
-      <form className="card form-card" onSubmit={submit}>
-        <div className="form-grid">
-          <div className="field">
-            <span className="field-label">Folder</span>
-            <Select
-              value={folderId}
-              onChange={setFolderId}
-              options={(folders.data ?? []).map((f) => ({ value: f.id, label: f.label || f.id }))}
-              ariaLabel="Folder"
-              placeholder={folders.loading && !folders.data ? "Loading folders…" : "Choose a folder"}
-            />
-          </div>
-          <label className="field">
-            <span className="field-label">File path</span>
-            <input
-              className="input input--mono"
-              value={path}
-              onChange={(e) => setPath(e.target.value)}
-              placeholder="docs/report.txt"
-            />
-          </label>
-        </div>
-        <div className="form-actions">
-          <button
-            type="submit"
-            className="btn btn--primary"
-            disabled={!folderId || !relPath || searching}
-          >
-            {searching ? "Looking…" : "Show versions"}
-          </button>
-        </div>
-      </form>
-
-      {searching ? <div className="loading">Looking for earlier versions…</div> : null}
-
-      {!searching && versions && versions.length > 0 ? (
-        <section className="card">
-          <header className="card-head">
-            <h2 className="card-title">
-              {versions.length === 1 ? "1 earlier version" : `${versions.length} earlier versions`}
-              <span className="mono"> · {searchedPath}</span>
-            </h2>
-          </header>
-          <ul className="rows">
-            {versions.map((v) => (
-              <li key={`${v.stamp}:${v.path}`} className="row">
-                <span className="row-icon">
-                  <Icon name="versions" />
-                </span>
-                <div className="row-body">
-                  <p className="row-path mono" title={v.path}>
-                    {v.stamp}
-                  </p>
-                  <p className="row-sub">{formatBytes(v.size)}</p>
-                </div>
-                <div className="row-end">
-                  <span className="row-meta">modified {timeAgo(v.mod_time)}</span>
-                </div>
-              </li>
-            ))}
-          </ul>
-        </section>
-      ) : null}
-
-      {!searching && versions && versions.length === 0 ? (
-        <section className="card">
-          <EmptyState
-            icon="versions"
-            title="No earlier versions"
-            hint={`Nothing recovered for "${searchedPath}" yet. A copy is kept each time a synced change overwrites this file.`}
-          />
-        </section>
-      ) : null}
     </Screen>
   );
 }

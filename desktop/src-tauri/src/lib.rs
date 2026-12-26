@@ -1,18 +1,39 @@
-use std::path::PathBuf;
+mod engine;
+#[cfg(windows)]
+mod maximize_button;
+#[cfg(windows)]
+mod page;
+#[cfg(windows)]
+mod window_menu;
 
+use std::sync::atomic::{AtomicBool, Ordering};
+use std::time::Duration;
+
+#[cfg(target_os = "macos")]
+use tauri::menu::HELP_SUBMENU_ID;
 use tauri::menu::{Menu, MenuItem, PredefinedMenuItem};
 use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent};
-use tauri::{Manager, WindowEvent};
+use tauri::window::Color;
+#[cfg(target_os = "macos")]
+use tauri::Emitter;
+use tauri::{Manager, Theme, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
-use tauri_plugin_shell::process::CommandEvent;
-use tauri_plugin_shell::ShellExt;
+#[cfg(target_os = "macos")]
+use tauri_plugin_opener::OpenerExt;
 
-const API_ADDR: &str = "127.0.0.1:22062";
+#[cfg(target_os = "macos")]
+const WEBSITE: &str = "https://github.com/TheGuyDangerous/Syncy";
 
-#[derive(serde::Serialize)]
-struct DaemonInfo {
-    base_url: String,
-    token: String,
+const CHROME_LIGHT: Color = Color(237, 238, 241, 255);
+const CHROME_DARK: Color = Color(20, 21, 23, 255);
+
+const SHOW_FALLBACK: Duration = Duration::from_secs(3);
+
+#[derive(Default)]
+struct WindowState {
+    shown: AtomicBool,
+    #[cfg(target_os = "macos")]
+    hide_pending: AtomicBool,
 }
 
 #[tauri::command]
@@ -21,68 +42,121 @@ fn app_version() -> String {
 }
 
 #[tauri::command]
-fn daemon_info(app: tauri::AppHandle) -> Result<DaemonInfo, String> {
-    let dir = engine_dir(&app).map_err(|e| e.to_string())?;
-    let token = std::fs::read_to_string(dir.join("api-token")).map_err(|e| e.to_string())?;
-    Ok(DaemonInfo {
-        base_url: format!("http://{API_ADDR}"),
-        token: token.trim().to_string(),
-    })
+fn set_appearance(window: tauri::WebviewWindow, theme: Option<String>) {
+    let forced = match theme.as_deref() {
+        Some("light") => Some(Theme::Light),
+        Some("dark") => Some(Theme::Dark),
+        _ => None,
+    };
+    let _ = window.set_theme(forced);
+    if let Some(theme) = forced.or_else(|| window.theme().ok()) {
+        #[cfg(target_os = "linux")]
+        let _ = window.set_theme(Some(theme));
+        let _ = window.set_background_color(Some(chrome_color(theme)));
+    }
+    show_once(window.app_handle());
 }
 
-fn engine_dir(app: &tauri::AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let dir = app.path().app_data_dir()?.join("engine");
-    std::fs::create_dir_all(&dir)?;
-    Ok(dir)
+fn chrome_color(theme: Theme) -> Color {
+    match theme {
+        Theme::Dark => CHROME_DARK,
+        _ => CHROME_LIGHT,
+    }
+}
+
+fn show_once(app: &tauri::AppHandle) {
+    if !app.state::<WindowState>().shown.load(Ordering::SeqCst) {
+        show_main(app);
+    }
 }
 
 fn show_main(app: &tauri::AppHandle) {
+    let state = app.state::<WindowState>();
+    state.shown.store(true, Ordering::SeqCst);
+    #[cfg(target_os = "macos")]
+    state.hide_pending.store(false, Ordering::SeqCst);
     if let Some(window) = app.get_webview_window("main") {
+        #[cfg(windows)]
+        page::set_hidden(&window.as_ref().window(), false);
+        let _ = window.unminimize();
         let _ = window.show();
         let _ = window.set_focus();
     }
 }
 
-fn spawn_engine(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let dir = engine_dir(app)?;
-    kill_stale_engine(&dir);
-    let (mut rx, child) = app
-        .shell()
-        .sidecar("syncyd")?
-        .args(["--data-dir", &dir.to_string_lossy(), "--api", API_ADDR])
-        .spawn()?;
-    let _ = std::fs::write(dir.join("syncyd.pid"), child.pid().to_string());
-    tauri::async_runtime::spawn(async move {
-        let _child = child;
-        while let Some(event) = rx.recv().await {
-            if matches!(event, CommandEvent::Terminated(_)) {
-                break;
-            }
-        }
-    });
-    Ok(())
+fn hide_window(window: &tauri::Window) {
+    #[cfg(target_os = "macos")]
+    if leave_full_screen_then_hide(window) {
+        return;
+    }
+    let _ = window.hide();
+    #[cfg(windows)]
+    page::set_hidden(window, true);
 }
 
-fn kill_stale_engine(dir: &std::path::Path) {
-    let Ok(raw) = std::fs::read_to_string(dir.join("syncyd.pid")) else {
-        return;
-    };
-    let Ok(pid) = raw.trim().parse::<u32>() else {
-        return;
-    };
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("taskkill")
-            .args(["/F", "/PID", &pid.to_string()])
-            .creation_flags(0x0800_0000)
-            .output();
+#[cfg(target_os = "macos")]
+fn leave_full_screen_then_hide(window: &tauri::Window) -> bool {
+    const LEAVE_FULL_SCREEN: Duration = Duration::from_secs(1);
+
+    let state = window.state::<WindowState>();
+    if state.hide_pending.load(Ordering::SeqCst) {
+        return true;
     }
-    #[cfg(not(windows))]
-    {
-        let _ = std::process::Command::new("kill")
-            .args(["-9", &pid.to_string()])
-            .output();
+    if !window.is_fullscreen().unwrap_or(false) || window.set_fullscreen(false).is_err() {
+        return false;
+    }
+    state.hide_pending.store(true, Ordering::SeqCst);
+    let window = window.clone();
+    std::thread::spawn(move || {
+        std::thread::sleep(LEAVE_FULL_SCREEN);
+        if window
+            .state::<WindowState>()
+            .hide_pending
+            .swap(false, Ordering::SeqCst)
+        {
+            let _ = window.hide();
+        }
+    });
+    true
+}
+
+#[cfg(target_os = "macos")]
+fn app_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
+    let menu = Menu::default(app)?;
+    if let Some(app_items) = menu.items()?.first().and_then(|item| item.as_submenu()) {
+        app_items.insert_items(
+            &[
+                &PredefinedMenuItem::separator(app)?,
+                &MenuItem::with_id(app, "settings", "Settings…", true, Some("Cmd+,"))?,
+            ],
+            1,
+        )?;
+    }
+    if let Some(item) = menu.get(HELP_SUBMENU_ID) {
+        if let Some(help) = item.as_submenu() {
+            help.append(&MenuItem::with_id(
+                app,
+                "website",
+                "Syncy on GitHub",
+                true,
+                None::<&str>,
+            )?)?;
+        }
+    }
+    Ok(menu)
+}
+
+#[cfg(target_os = "macos")]
+fn on_app_menu(app: &tauri::AppHandle, id: &str) {
+    match id {
+        "settings" => {
+            show_main(app);
+            let _ = app.emit("open-settings", ());
+        }
+        "website" => {
+            let _ = app.opener().open_url(WEBSITE, None::<&str>);
+        }
+        _ => {}
     }
 }
 
@@ -92,9 +166,16 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> 
     let quit = MenuItem::with_id(app, "quit", "Quit Syncy", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &sep, &quit])?;
 
-    TrayIconBuilder::with_id("main")
-        .icon(app.default_window_icon().unwrap().clone())
-        .tooltip("Syncy")
+    #[cfg(target_os = "macos")]
+    let tray = TrayIconBuilder::with_id("main")
+        .icon(tauri::image::Image::from_bytes(include_bytes!(
+            "../icons/tray-template.png"
+        ))?)
+        .icon_as_template(true);
+    #[cfg(not(target_os = "macos"))]
+    let tray = TrayIconBuilder::with_id("main").icon(app.default_window_icon().unwrap().clone());
+
+    tray.tooltip("Syncy")
         .menu(&menu)
         .show_menu_on_left_click(false)
         .on_menu_event(|app, event| match event.id.as_ref() {
@@ -125,7 +206,19 @@ pub fn run() {
             show_main(app);
         }));
     }
-    builder
+    #[cfg(target_os = "macos")]
+    {
+        builder = builder
+            .menu(app_menu)
+            .on_menu_event(|app, event| on_app_menu(app, event.id.as_ref()));
+    }
+    #[cfg(windows)]
+    {
+        builder = builder.manage(maximize_button::state());
+    }
+    let app = builder
+        .manage(WindowState::default())
+        .manage(engine::process::Engine::default())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
@@ -135,17 +228,53 @@ pub fn run() {
             Some(vec![]),
         ))
         .setup(|app| {
-            spawn_engine(app.handle())?;
+            engine::process::start(app.handle())?;
             build_tray(app.handle())?;
+            if let Some(window) = app.get_webview_window("main") {
+                if let Ok(theme) = window.theme() {
+                    let _ = window.set_background_color(Some(chrome_color(theme)));
+                }
+            }
+            let handle = app.handle().clone();
+            std::thread::spawn(move || {
+                std::thread::sleep(SHOW_FALLBACK);
+                show_once(&handle);
+            });
             Ok(())
         })
-        .on_window_event(|window, event| {
-            if let WindowEvent::CloseRequested { api, .. } = event {
-                let _ = window.hide();
+        .on_window_event(|window, event| match event {
+            WindowEvent::CloseRequested { api, .. } => {
+                hide_window(window);
                 api.prevent_close();
             }
+            #[cfg(windows)]
+            WindowEvent::Resized(_) => {
+                page::follow_minimize(window);
+                maximize_button::follow(window);
+                window_menu::refresh(window);
+            }
+            WindowEvent::ThemeChanged(theme) => {
+                if let Some(window) = window.get_webview_window(window.label()) {
+                    let _ = window.set_background_color(Some(chrome_color(*theme)));
+                }
+            }
+            _ => {}
         })
-        .invoke_handler(tauri::generate_handler![app_version, daemon_info])
-        .run(tauri::generate_context!())
-        .expect("error while running tauri application");
+        .invoke_handler(tauri::generate_handler![
+            app_version,
+            engine::daemon_info,
+            engine::process::start_engine,
+            set_appearance,
+            #[cfg(windows)]
+            maximize_button::place_maximize_button
+        ])
+        .build(tauri::generate_context!())
+        .expect("error while building tauri application");
+
+    app.run(|_app, _event| {
+        #[cfg(target_os = "macos")]
+        if let tauri::RunEvent::Reopen { .. } = _event {
+            show_main(_app);
+        }
+    });
 }

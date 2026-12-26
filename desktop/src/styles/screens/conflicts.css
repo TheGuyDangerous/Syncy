@@ -1,0 +1,46 @@
+.conflicts-where {
+  display: grid;
+  grid-template-columns: minmax(0, max-content) auto minmax(0, max-content);
+  justify-content: start;
+}
+
+.conflicts-folder {
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.conflicts-comma {
+  margin-right: 4px;
+}
+
+.conflicts-explain {
+  min-width: 120px;
+}
+
+.conflicts-answer {
+  padding: var(--s-3) 14px;
+  border-radius: var(--r-control);
+  background: var(--group);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+  animation: fade-in var(--t-base) var(--ease);
+}
+
+.conflicts-failed {
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.conflicts-reason {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+@media (forced-colors: active) {
+  .conflicts-answer {
+    border: 1px solid CanvasText;
+  }
+}

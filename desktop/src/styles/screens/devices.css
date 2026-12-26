@@ -1,0 +1,26 @@
+.devices-invite {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+
+
+.devices-code {
+  grid-column: 1 / -1;
+  line-height: 18px;
+  word-break: break-all;
+  color: var(--text-2);
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.devices-code-note {
+  min-height: 32px;
+}
+
+.devices-result {
+  display: flex;
+  gap: 6px;
+}

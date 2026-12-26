@@ -1,0 +1,70 @@
+.select-wrap {
+  position: relative;
+  min-width: 0;
+}
+
+.select-trigger {
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  text-align: left;
+}
+
+.select-trigger svg {
+  color: var(--text-2);
+}
+
+.select-value {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.select-value--empty {
+  color: var(--text-3);
+}
+
+.select-list {
+  position: absolute;
+  top: calc(100% + 4px);
+  left: 0;
+  right: 0;
+  z-index: 20;
+  overflow-y: auto;
+  padding: 4px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-group);
+  background: var(--float);
+  box-shadow: var(--shadow-pop);
+  animation: fade-in var(--t-fast) var(--ease);
+}
+
+.dialog-box .select-list {
+  border-color: var(--line-strong);
+}
+
+.select-list--above {
+  top: auto;
+  bottom: calc(100% + 4px);
+}
+
+.select-list:focus-visible {
+  outline: none;
+}
+
+.select-opt {
+  height: 32px;
+  display: flex;
+  align-items: center;
+  justify-content: space-between;
+  gap: var(--s-2);
+  padding: 0 7px;
+  border-radius: calc(var(--r-group) - 4px);
+  color: var(--text);
+}
+
+.select-opt--active {
+  background: var(--fill);
+}

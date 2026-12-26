@@ -124,7 +124,67 @@ reaches its first release.
   SIGINT/SIGTERM; data directory, listen and API addresses are configurable.
   Completes the daemon and M5.
 
+### Changed
+- **Redesigned desktop app** with complete light and dark themes. The window is
+  now two surfaces, a quiet sidebar and one rounded panel, with system fonts,
+  one neutral main button per screen and colour only where something needs you.
+- **Native window on macOS**: the system draws the frame, so the window has real
+  rounded corners, a shadow, traffic lights and full screen. Windows and Linux
+  keep an undecorated window with drawn buttons and the system's shadow and
+  resize edges. The window frame follows the theme picked in the app.
+- The Dashboard title says whether anything needs you: conflicts first, then
+  connection requests, then what is missing to get started.
+- "Transfers" is now called **Sharing**, because it lists what you and your
+  friends share. Friends who were away are asked again by themselves.
+- Adding a folder and adding a friend are dialogs, and finished actions show a
+  short message. A request to a friend who is away can be closed while it is still
+  being sent. Conflicts name the file, its folder, and the device and time at which
+  the conflict copy was saved.
+- Screens open with the data they had last and refresh in place. Dashboard,
+  Folders and Conflicts now refresh by themselves too. A refresh waits for a slow
+  answer, the sidebar and the screens share one search for conflicts, and nothing
+  is asked while the window is hidden.
+- The sidebar keeps its labels in small windows, shows open conflicts and
+  requests, and opens Settings with Cmd/Ctrl+comma. On macOS this is also in the
+  app menu, and the Help menu leads to the project page. The desktop front-end has
+  component tests and a contrast check for every theme, both run in CI.
+- **Your name and an avatar** are at the bottom of the sidebar and open Settings,
+  where a new first section, Profile, edits both. They stay on this device. One
+  line below the name says what matters now: conflicts, requests, or that the
+  sync engine is running, connecting or not running, with a button that starts it
+  again. Resting on it shows the state, the device ID with Copy, and Settings.
+  The device ID moved from the sidebar to Settings → Profile, with a copy button.
+- Page titles are level with the first entry of the sidebar, with more room above
+  them, and every empty page has the same centred picture, title and hint. With no
+  conflicts, two copies of a file slide together into one.
+- Icons are from **Iconsax** (MIT, see `desktop/public/licenses/iconsax.txt`).
+- **Windows 11 manners.** Resting on Maximize opens Snap Layouts, a right click on
+  the title strip opens the window menu, the strip and its buttons have the
+  system's height, scroll bars show up only while you scroll, and high contrast
+  covers the window buttons, links and pictures. The installer has the Syncy
+  icon and picture.
+
 ### Fixed
+- The Windows installer stops a running sync engine first. Before, an update kept
+  the old engine and an uninstall left it behind, still running.
+- The window no longer behaves like a web page: Select All and a drag across empty
+  space no longer mark the whole window, the browser's menu and its keys for
+  reload, print and find are off, and the scroll keys work from the sidebar.
+- No device is shown as online while the sync engine is stopped, and none is
+  called offline only because it was not seen for a few minutes.
+- The Versions screen works with the real engine. It expected other field names
+  than the engine sends and failed as soon as a file had two versions.
+- The sidebar says "Not running" when the engine stops, also after it had
+  answered before, and starting the app no longer opens with an error while the
+  engine is still coming up.
+- `npm run tauri build` no longer stops at two different versions of the HTTP
+  plugin: the npm package is back at 2.5.9, like the Rust crate.
+- On macOS a click on the Dock icon brings a closed window back.
+- The window never opens larger than the usable part of the screen.
+- A saved AI key belongs to its provider and address. After a change of either, the
+  assistant asks for a new key.
+- Navigation in small windows, menus and row actions have names for screen
+  readers, and keyboard focus no longer gets lost after a removal or a dialog.
 - The control API now answers CORS preflight requests and sends
   `Access-Control-Allow-Origin`, so the desktop app's web view can actually read
   the engine's responses. Without it, a healthy engine still showed as
@@ -135,14 +195,16 @@ reaches its first release.
   control API **first** and treats the QUIC peer listener as best-effort: a busy
   P2P port pauses syncing until restart instead of taking the whole engine — and
   the UI — down with it.
-- The app cleans up a stale engine left by a previous run (tracked by PID) before
-  starting a new one, and now runs **single-instance**, so relaunching focuses
+- The app cleans up a stale engine left by a previous run before starting a new
+  one, but only if the saved process number still is that engine. It now runs **single-instance**, so relaunching focuses
   the existing window instead of spawning a second, port-conflicting engine.
 - The dashboard retries the connection every 1.5s while the engine is still
   starting, so the first launch settles on its own instead of stalling on
   "Engine offline".
 
 ### Security
+- The desktop page has a content security policy, and only the permissions that it
+  uses.
 - Hardened against **path traversal** (CodeQL `go/path-injection`): a new `fsafe`
   helper rejects non-local paths (absolute or `..`-escaping), and the sync
   session and version store now validate every incoming file path before any
@@ -185,9 +247,9 @@ reaches its first release.
   password key field that shows "saved" without echoing the key, and a Test
   Connection button. The Conflicts screen gained a per-file **Explain** action
   that asks the assistant why a file conflicts and how to resolve it.
-- Custom window frame: the desktop app draws its own titlebar (brand, drag
-  region, minimize / maximize / close, resizable edges) instead of the native OS
-  chrome, so the window is themed with the app in both light and dark. Close
-  still hides to the tray.
+- Custom window frame, today on Windows and Linux only: the desktop app draws its
+  own titlebar (brand, drag region, minimize / maximize / close) instead of the
+  native OS chrome, so the window is themed with the app in both light and dark.
+  Close still hides to the tray.
 - New app icon — a linked-peers mark on a dark ground — shared across the desktop
   installers and the Android app.

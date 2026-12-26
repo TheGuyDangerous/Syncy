@@ -1,0 +1,12 @@
+.confirm {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  animation: fade-in var(--t-base) var(--ease);
+}
+
+.confirm-question {
+  min-width: 0;
+  margin-right: auto;
+  color: var(--text-2);
+}

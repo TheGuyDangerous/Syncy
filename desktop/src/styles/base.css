@@ -1,0 +1,177 @@
+*,
+*::before,
+*::after {
+  box-sizing: border-box;
+  margin: 0;
+  padding: 0;
+}
+
+html,
+body,
+#root {
+  height: 100%;
+  overflow: hidden;
+}
+
+body {
+  font: 14px/20px var(--font);
+  color: var(--text);
+  background: var(--chrome);
+  -webkit-font-smoothing: antialiased;
+  -webkit-user-select: none;
+  user-select: none;
+  cursor: default;
+}
+
+button,
+input,
+textarea {
+  font: inherit;
+  color: inherit;
+}
+
+button {
+  background: none;
+  border: 0;
+  cursor: default;
+}
+
+ul {
+  list-style: none;
+}
+
+img,
+svg,
+a {
+  -webkit-user-drag: none;
+}
+
+svg {
+  flex: none;
+}
+
+input,
+textarea,
+.mono,
+.path,
+.notice-text,
+.form-error,
+.form-ok {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.mono,
+.path {
+  cursor: text;
+}
+
+.mono {
+  font-family: var(--mono);
+  font-size: 12px;
+}
+
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  overflow: hidden;
+  clip-path: inset(50%);
+  white-space: nowrap;
+  -webkit-user-select: none;
+  user-select: none;
+}
+
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 2px;
+}
+
+h1:focus-visible {
+  outline: none;
+}
+
+@keyframes fade-in {
+  from {
+    opacity: 0;
+  }
+}
+
+[data-switching] *,
+[data-switching] *::before,
+[data-switching] *::after {
+  transition: none !important;
+}
+
+::view-transition-old(root),
+::view-transition-new(root) {
+  animation-duration: var(--t-slow);
+}
+
+@media (prefers-reduced-motion: reduce) {
+  *,
+  *::before,
+  *::after {
+    animation-duration: 0.01ms !important;
+    animation-iteration-count: 1 !important;
+    transition-duration: 0.01ms !important;
+  }
+}
+
+@media (forced-colors: active) {
+  :focus-visible {
+    outline: 2px solid Highlight;
+  }
+}
+
+.crash {
+  height: 100%;
+  display: flex;
+  flex-direction: column;
+}
+
+.crash-top {
+  height: calc(var(--head-top) + var(--s-2));
+  flex: none;
+}
+
+html:not([data-platform="macos"]) .crash-top {
+  display: none;
+}
+
+.crash-body {
+  flex: 1;
+  min-height: 0;
+  overflow: auto;
+  padding: var(--s-6) 40px 40px;
+  display: grid;
+  gap: var(--s-4);
+  align-content: start;
+  justify-items: start;
+}
+
+.crash-body p {
+  color: var(--text-2);
+  max-width: 68ch;
+}
+
+.crash-details {
+  max-width: 100%;
+}
+
+.crash-details summary {
+  color: var(--text-2);
+}
+
+.crash-details pre {
+  margin-top: var(--s-2);
+  font: 12px/18px var(--mono);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}

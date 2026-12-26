@@ -1,0 +1,109 @@
+.profile {
+  position: relative;
+  flex: none;
+  display: flex;
+  align-items: center;
+  margin-top: var(--s-2);
+}
+
+.profile-row {
+  flex: 1;
+  min-width: 0;
+  height: 52px;
+  display: flex;
+  align-items: center;
+  gap: 10px;
+  padding: 0 10px;
+  border-radius: var(--r-control);
+  text-align: left;
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.profile-row:hover {
+  background: var(--nav-hover);
+}
+
+.profile-row[aria-current="page"] {
+  background: var(--nav-active);
+}
+
+.profile-row:focus-visible {
+  outline-offset: -2px;
+}
+
+.profile-avatar {
+  position: relative;
+  flex: none;
+}
+
+.profile-avatar .avatar {
+  --cut: radial-gradient(circle at 27px 27px, transparent 7.5px, black 8px);
+  -webkit-mask-image: var(--cut);
+  mask-image: var(--cut);
+}
+
+.profile-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+}
+
+.profile-name,
+.profile-state {
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.profile-name {
+  font-weight: 500;
+}
+
+.profile-state {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}
+
+.profile-retry {
+  position: absolute;
+  right: 8px;
+  top: 14px;
+  width: 24px;
+  height: 24px;
+}
+
+.profile-row:has(+ .profile-retry) .profile-text {
+  margin-right: 24px;
+}
+
+.state-mark {
+  position: absolute;
+  right: -1px;
+  bottom: -1px;
+  fill: var(--ok-dot);
+  stroke: none;
+}
+
+.state-mark path {
+  fill: none;
+  stroke: var(--chrome);
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.state-mark--attention {
+  fill: var(--warn);
+}
+
+.state-mark--waiting {
+  fill: none;
+  stroke: var(--idle);
+  stroke-width: 2.5;
+}
+
+.state-mark--off {
+  fill: var(--idle);
+}

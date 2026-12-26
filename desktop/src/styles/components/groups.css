@@ -1,0 +1,89 @@
+.group {
+  min-width: 0;
+  border-radius: var(--r-group);
+  background: var(--group);
+}
+
+.setting-row {
+  position: relative;
+  width: 100%;
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-6);
+  padding: var(--s-3) var(--s-4);
+  text-align: left;
+}
+
+.setting-row + *::before {
+  content: "";
+  position: absolute;
+  top: 0;
+  left: var(--s-4);
+  right: var(--s-4);
+  height: 1px;
+  background: var(--line);
+}
+
+.setting-row + * {
+  position: relative;
+}
+
+.setting-row--open {
+  transition: background-color var(--t-fast) var(--ease);
+}
+
+.setting-row--open:hover {
+  background: var(--fill);
+}
+
+.setting-row--open:active {
+  background: var(--fill-hover);
+}
+
+.setting-row--open:focus-visible {
+  outline-offset: -2px;
+}
+
+.setting-row:first-child {
+  border-radius: var(--r-group) var(--r-group) 0 0;
+}
+
+.setting-row:last-child {
+  border-radius: 0 0 var(--r-group) var(--r-group);
+}
+
+.setting-row:only-child {
+  border-radius: var(--r-group);
+}
+
+.setting-text {
+  flex: 1;
+  min-width: 0;
+  display: grid;
+  gap: 2px;
+}
+
+.setting-name {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 500;
+}
+
+.setting-hint {
+  text-wrap: pretty;
+  max-width: 60ch;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+.setting-value {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: 6px;
+  color: var(--text-2);
+  font-variant-numeric: tabular-nums;
+}

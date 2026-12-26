@@ -1,0 +1,80 @@
+.switch {
+  position: relative;
+  flex: none;
+  display: inline-flex;
+  width: 38px;
+  height: 22px;
+}
+
+.switch input {
+  position: absolute;
+  inset: 0;
+  width: 100%;
+  height: 100%;
+  opacity: 0;
+}
+
+.switch-track {
+  width: 100%;
+  border-radius: var(--r-full);
+  background: var(--idle);
+  pointer-events: none;
+  transition: background-color var(--t-base) var(--ease);
+}
+
+.switch-track::after {
+  content: "";
+  position: absolute;
+  top: 2px;
+  left: 2px;
+  width: 18px;
+  height: 18px;
+  border-radius: 50%;
+  background: var(--on-fill);
+  box-shadow: var(--shadow-thumb);
+  transition: transform var(--t-base) var(--ease);
+}
+
+.switch input:checked + .switch-track {
+  background: var(--accent-fill);
+}
+
+.switch input:checked + .switch-track::after {
+  transform: translateX(16px);
+}
+
+.switch input:focus-visible + .switch-track {
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 2px;
+}
+
+.switch input:disabled + .switch-track {
+  opacity: 0.5;
+}
+
+.segmented {
+  flex: none;
+  display: inline-flex;
+  padding: 2px;
+  border-radius: var(--r-control);
+  background: var(--fill);
+}
+
+.segmented button {
+  height: 28px;
+  padding: 0 14px;
+  border-radius: calc(var(--r-control) - 2px);
+  color: var(--text-2);
+  font-weight: 500;
+  transition: color var(--t-fast) var(--ease);
+}
+
+.segmented button:hover {
+  color: var(--text);
+}
+
+.segmented button[aria-pressed="true"] {
+  background: var(--raised);
+  color: var(--text);
+  box-shadow: var(--shadow-raised);
+}

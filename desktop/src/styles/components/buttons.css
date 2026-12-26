@@ -1,0 +1,131 @@
+.btn {
+  flex: none;
+  height: 32px;
+  display: inline-flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  padding: 0 14px;
+  border-radius: var(--r-control);
+  background: var(--fill);
+  color: var(--text);
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 500;
+  white-space: nowrap;
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease),
+    opacity var(--t-fast) var(--ease);
+}
+
+.btn:hover {
+  background: var(--fill-hover);
+}
+
+.btn:active {
+  opacity: 0.85;
+}
+
+.btn--sm {
+  height: 28px;
+  padding: 0 10px;
+}
+
+.btn--copy {
+  min-width: 92px;
+}
+
+.btn--primary {
+  background: var(--ink);
+  color: var(--on-ink);
+}
+
+.btn--primary:hover {
+  background: var(--ink-hover);
+}
+
+.btn--ghost {
+  background: transparent;
+  color: var(--text-2);
+}
+
+.btn--ghost:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.btn--ghost:active {
+  background: var(--fill-hover);
+  opacity: 1;
+}
+
+.btn--danger {
+  background: var(--danger-fill);
+  color: var(--on-fill);
+}
+
+.btn--danger:hover {
+  background: var(--danger-fill-hover);
+}
+
+.btn--link,
+.btn--link:hover {
+  height: 20px;
+  padding: 0;
+  border-radius: 4px;
+  background: transparent;
+  color: var(--accent);
+}
+
+.btn--link:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.btn:disabled,
+.btn[aria-disabled="true"],
+.icon-btn:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.busy-label {
+  display: inline-grid;
+  justify-items: center;
+}
+
+.busy-label > span {
+  grid-area: 1 / 1;
+}
+
+.busy-label > [aria-hidden="true"] {
+  visibility: hidden;
+}
+
+.icon-btn {
+  flex: none;
+  width: 28px;
+  height: 28px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-row);
+  color: var(--text-3);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.row:hover .icon-btn,
+.icon-btn[aria-expanded="true"] {
+  color: var(--text);
+}
+
+.icon-btn:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.icon-btn:active {
+  background: var(--fill-hover);
+}

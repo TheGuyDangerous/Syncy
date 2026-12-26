@@ -1,0 +1,44 @@
+.avatar {
+  flex: none;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  background: var(--tone);
+  color: var(--tone-ink);
+}
+
+.tone--slate {
+  --tone: var(--tone-slate);
+  --tone-ink: var(--tone-slate-ink);
+}
+
+.tone--blue {
+  --tone: var(--tone-blue);
+  --tone-ink: var(--tone-blue-ink);
+}
+
+.tone--teal {
+  --tone: var(--tone-teal);
+  --tone-ink: var(--tone-teal-ink);
+}
+
+.tone--sand {
+  --tone: var(--tone-sand);
+  --tone-ink: var(--tone-sand-ink);
+}
+
+.tone--rose {
+  --tone: var(--tone-rose);
+  --tone-ink: var(--tone-rose-ink);
+}
+
+.tone--plum {
+  --tone: var(--tone-plum);
+  --tone-ink: var(--tone-plum-ink);
+}
+
+@media (forced-colors: active) {
+  .avatar {
+    border: 1px solid CanvasText;
+  }
+}

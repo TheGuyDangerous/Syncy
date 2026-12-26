@@ -1,5 +1,7 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
+import { reportEngine } from "./engine";
+import { shareAnswer } from "./shareAnswer";
 
 export interface Status {
   device_id: string;
@@ -116,9 +118,11 @@ export interface ConflictDetails {
 
 export class ApiError extends Error {
   status?: number;
-  constructor(message: string, status?: number) {
+  unreachable: boolean;
+  constructor(message: string, status?: number, unreachable = false) {
     super(message);
     this.status = status;
+    this.unreachable = unreachable;
   }
 }
 
@@ -140,14 +144,19 @@ function daemonInfo(): Promise<DaemonInfo> {
 }
 
 const OFFLINE =
-  "Can't reach the sync engine. It may still be starting — try again in a moment.";
+  "Can't reach the sync engine. It may still be starting. Try again in a moment.";
+
+function unreachable(): ApiError {
+  reportEngine(false);
+  return new ApiError(OFFLINE, undefined, true);
+}
 
 async function request<T>(path: string, init?: RequestInit): Promise<T> {
   let info: DaemonInfo;
   try {
     info = await daemonInfo();
   } catch {
-    throw new ApiError(OFFLINE);
+    throw unreachable();
   }
   let res: Response;
   try {
@@ -159,8 +168,9 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
       },
     });
   } catch {
-    throw new ApiError(OFFLINE);
+    throw unreachable();
   }
+  reportEngine(true);
   if (!res.ok) {
     const body = await res.text().catch(() => "");
     let msg = body.trim();
@@ -178,16 +188,36 @@ async function requestList<T>(path: string): Promise<T[]> {
   return (await request<T[] | null>(path)) ?? [];
 }
 
+interface RawVersion extends Partial<FileVersion> {
+  Stamp?: string;
+  Path?: string;
+  ModTime?: string;
+  Size?: number;
+}
+
+function toVersion(v: RawVersion): FileVersion {
+  return {
+    stamp: v.stamp ?? v.Stamp ?? "",
+    path: v.path ?? v.Path ?? "",
+    mod_time: v.mod_time ?? v.ModTime ?? "",
+    size: v.size ?? v.Size ?? 0,
+  };
+}
+
+const conflicts = shareAnswer(() => requestList<Conflict>("/conflicts"), 10_000);
+
 export const api = {
   status: () => request<Status>("/status"),
   folders: () => requestList<Folder>("/folders"),
-  addFolder: (folder: NewFolder) =>
-    request<void>("/folders", { method: "POST", body: JSON.stringify(folder) }),
-  removeFolder: (id: string) =>
-    request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" }),
+  addFolder: async (folder: NewFolder) => {
+    await request<void>("/folders", { method: "POST", body: JSON.stringify(folder) });
+    conflicts.forget();
+  },
+  removeFolder: async (id: string) => {
+    await request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
+    conflicts.forget();
+  },
   devices: () => requestList<Device>("/devices"),
-  pairDevice: (d: { id: string; name?: string }) =>
-    request<Device>("/devices", { method: "POST", body: JSON.stringify(d) }),
   unpairDevice: (id: string) =>
     request<void>(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
   invite: () => request<Invite>("/invite"),
@@ -208,11 +238,13 @@ export const api = {
       method: "PUT",
       body: JSON.stringify(settings),
     }),
-  conflicts: () => requestList<Conflict>("/conflicts"),
-  versions: (folderId: string, relPath: string) =>
-    requestList<FileVersion>(
-      `/folders/${encodeURIComponent(folderId)}/versions?path=${encodeURIComponent(relPath)}`,
-    ),
+  conflicts: conflicts.get,
+  versions: async (folderId: string, relPath: string) =>
+    (
+      await requestList<RawVersion>(
+        `/folders/${encodeURIComponent(folderId)}/versions?path=${encodeURIComponent(relPath)}`,
+      )
+    ).map(toVersion),
   aiConfig: () => request<AiConfigView>("/ai"),
   saveAiConfig: (cfg: AiConfigInput) =>
     request<AiConfigView>("/ai", { method: "PUT", body: JSON.stringify(cfg) }),
@@ -222,11 +254,6 @@ export const api = {
     request<{ text: string }>("/ai/explain-conflict", {
       method: "POST",
       body: JSON.stringify(details),
-    }),
-  analyzeLogs: (logs: string) =>
-    request<{ text: string }>("/ai/analyze-logs", {
-      method: "POST",
-      body: JSON.stringify({ logs }),
     }),
 };
 

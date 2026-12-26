@@ -1,4 +1,11 @@
 import { useEffect, useId, useRef, useState, type KeyboardEvent } from "react";
+import { Icon } from "./Icon";
+
+const LIST_MAX = 280;
+const OPTION_HEIGHT = 32;
+const LIST_FRAME = 10;
+const LIST_GAP = 4;
+const LIST_ROOM = 12;
 
 export interface SelectOption {
   value: string;
@@ -10,15 +17,18 @@ export function Select({
   onChange,
   options,
   ariaLabel,
+  describedBy,
   placeholder,
 }: {
   value: string;
   onChange: (value: string) => void;
   options: SelectOption[];
   ariaLabel?: string;
+  describedBy?: string;
   placeholder?: string;
 }) {
   const [open, setOpen] = useState(false);
+  const [place, setPlace] = useState({ above: false, maxHeight: LIST_MAX });
   const [active, setActive] = useState(0);
   const rootRef = useRef<HTMLDivElement>(null);
   const buttonRef = useRef<HTMLButtonElement>(null);
@@ -32,7 +42,21 @@ export function Select({
   function show() {
     if (options.length === 0) return;
     setActive(selectedIndex >= 0 ? selectedIndex : 0);
+    setPlace(findPlace());
     setOpen(true);
+  }
+
+  function findPlace() {
+    const button = buttonRef.current;
+    const area = button?.closest(".dialog, .panel")?.getBoundingClientRect();
+    if (!button || !area) return { above: false, maxHeight: LIST_MAX };
+    const at = button.getBoundingClientRect();
+    const below = area.bottom - at.bottom - LIST_GAP - LIST_ROOM;
+    const over = at.top - area.top - LIST_GAP - LIST_ROOM;
+    const needed = Math.min(options.length * OPTION_HEIGHT + LIST_FRAME, LIST_MAX);
+    const above = below < needed && over > below;
+    const room = Math.max(above ? over : below, 3 * OPTION_HEIGHT);
+    return { above, maxHeight: Math.min(room, LIST_MAX) };
   }
 
   function hide(refocus: boolean) {
@@ -106,34 +130,29 @@ export function Select({
         className="input select-trigger"
         aria-haspopup="listbox"
         aria-expanded={open}
-        aria-label={ariaLabel}
+        aria-labelledby={ariaLabel ? `${id}label ${id}value` : undefined}
+        aria-describedby={describedBy}
         onClick={() => (open ? hide(false) : show())}
         onKeyDown={onTriggerKey}
       >
-        <span className={selected ? "select-value" : "select-value select-value--empty"}>
+        <span
+          id={`${id}value`}
+          className={selected ? "select-value" : "select-value select-value--empty"}
+        >
           {selected ? selected.label : (placeholder ?? "Select…")}
         </span>
-        <svg
-          className="select-chevron"
-          width="12"
-          height="12"
-          viewBox="0 0 24 24"
-          fill="none"
-          stroke="currentColor"
-          strokeWidth="2"
-          strokeLinecap="round"
-          strokeLinejoin="round"
-          aria-hidden="true"
-        >
-          <path d="m6 9 6 6 6-6" />
-        </svg>
+        <Icon name="chevron" size={14} />
       </button>
+      <span id={`${id}label`} hidden>
+        {ariaLabel}
+      </span>
       {open ? (
         <ul
           ref={listRef}
-          className="select-pop"
+          className={place.above ? "select-list select-list--above" : "select-list"}
+          style={{ maxHeight: place.maxHeight }}
           role="listbox"
-          tabIndex={-1}
+          tabIndex={0}
           aria-label={ariaLabel}
           aria-activedescendant={`${id}o${active}`}
           onKeyDown={onListKey}
@@ -150,22 +169,7 @@ export function Select({
               onClick={() => choose(i)}
             >
               <span className="select-value">{opt.label}</span>
-              {opt.value === value ? (
-                <svg
-                  className="select-check"
-                  width="13"
-                  height="13"
-                  viewBox="0 0 24 24"
-                  fill="none"
-                  stroke="currentColor"
-                  strokeWidth="2.4"
-                  strokeLinecap="round"
-                  strokeLinejoin="round"
-                  aria-hidden="true"
-                >
-                  <path d="m5 12.5 4.6 4.6L19 7.5" />
-                </svg>
-              ) : null}
+              {opt.value === value ? <Icon name="check" size={14} /> : null}
             </li>
           ))}
         </ul>

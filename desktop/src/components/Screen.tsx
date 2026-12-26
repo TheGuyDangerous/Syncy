@@ -2,20 +2,31 @@ import type { ReactNode } from "react";
 
 export function Screen({
   title,
+  lead,
+  size,
   actions,
   children,
 }: {
   title: string;
+  lead?: ReactNode;
+  size?: "large";
   actions?: ReactNode;
-  children: ReactNode;
+  children?: ReactNode;
 }) {
   return (
-    <div className="screen">
-      <header className="topbar">
-        <h1 className="topbar-title">{title}</h1>
-        {actions ? <div className="topbar-actions">{actions}</div> : null}
+    <>
+      <header className="head" data-tauri-drag-region="deep">
+        <div className="head-inner">
+          <h1 className={size === "large" ? "head-title head-title--large" : "head-title"} tabIndex={-1}>
+            {title}
+          </h1>
+          {actions ? <div className="head-actions">{actions}</div> : null}
+        </div>
       </header>
-      <div className="content">{children}</div>
-    </div>
+      <div className="body">
+        {lead ? <p className="lead">{lead}</p> : null}
+        {children}
+      </div>
+    </>
   );
 }

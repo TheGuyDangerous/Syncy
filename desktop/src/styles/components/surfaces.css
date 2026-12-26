@@ -1,0 +1,11 @@
+.group,
+.dialog-box,
+.toast,
+.select-list {
+  --fill: var(--up);
+  --fill-hover: var(--up-hover);
+}
+
+.group {
+  --line: var(--line-group);
+}

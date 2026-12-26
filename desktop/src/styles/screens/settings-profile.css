@@ -1,0 +1,128 @@
+.profile-card {
+  display: grid;
+  grid-template-columns: 64px minmax(0, 1fr);
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+
+.profile-card > .avatar {
+  margin-top: 10px;
+}
+
+.avatar-picker {
+  display: grid;
+  gap: var(--s-4);
+  margin: 0 var(--s-4);
+  padding: var(--s-4) 0;
+  border-top: 1px solid var(--line);
+}
+
+.tiles-block {
+  display: grid;
+  gap: var(--s-2);
+}
+
+.tiles {
+  display: grid;
+  justify-content: start;
+}
+
+.tiles--icon {
+  grid-template-columns: repeat(8, 40px);
+  gap: var(--s-2);
+}
+
+.tiles--tone {
+  grid-template-columns: repeat(6, 28px);
+  gap: var(--s-3);
+}
+
+.tile {
+  position: relative;
+  display: grid;
+}
+
+.tile input {
+  position: absolute;
+  inset: 0;
+  opacity: 0;
+}
+
+.tile-face {
+  height: 40px;
+  display: grid;
+  place-items: center;
+  border-radius: var(--r-control);
+  color: var(--text-2);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.tiles--tone .tile-face {
+  height: 28px;
+  border-radius: 50%;
+}
+
+.tile:hover .tile-face {
+  color: var(--text);
+}
+
+.tiles--icon .tile:hover .tile-face {
+  background: var(--fill);
+}
+
+.tiles--icon input:checked + .tile-face {
+  background: var(--fill);
+  color: var(--text);
+  box-shadow: inset 0 0 0 1.5px var(--text);
+}
+
+.tone-dot {
+  width: 100%;
+  height: 100%;
+  border-radius: 50%;
+  background: var(--tone);
+}
+
+.tiles--tone input:checked + .tile-face {
+  outline: 2px solid var(--text);
+  outline-offset: 2px;
+}
+
+.tile input:focus-visible + .tile-face {
+  outline: 2px solid var(--accent-fill);
+  outline-offset: 2px;
+}
+
+.device-id {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr) auto;
+  align-items: center;
+  gap: var(--s-3) var(--s-4);
+  padding: var(--s-3) var(--s-4) var(--s-4);
+}
+
+.device-id-code {
+  grid-column: 1 / -1;
+  line-height: 18px;
+  word-break: break-all;
+  color: var(--text-2);
+  -webkit-user-select: all;
+  user-select: all;
+}
+
+.device-id h3 {
+  font-size: inherit;
+}
+
+@media (forced-colors: active) {
+  .tile-face,
+  .tone-dot {
+    forced-color-adjust: none;
+  }
+
+  .tile input:checked + .tile-face {
+    outline: 2px solid Highlight;
+  }
+}
