@@ -10,7 +10,7 @@ import { FriendList } from "./sharing/FriendList";
 import { YouShare } from "./sharing/YouShare";
 
 const REFRESH_MS = 10_000;
-const HINT = "Add a friend. The folders they share with you show up here.";
+const HINT = "Add a friend, and the folders they share with you show up here.";
 
 async function loadSharing() {
   const [devices, folders] = await Promise.all([api.devices(), api.folders()]);

@@ -24,18 +24,21 @@ export function ProfileRow({
   const popover = usePopover();
   const id = useId();
 
+  function openSettings() {
+    popover.close();
+    onOpen();
+  }
+
   return (
     <div className="profile" {...popover.handlers}>
       <button
         type="button"
+        ref={popover.anchor}
         className="profile-row"
         aria-current={open ? "page" : undefined}
         aria-label={`Settings, ${shown || "add your name"}`}
         aria-describedby={id}
-        onClick={() => {
-          popover.close();
-          onOpen();
-        }}
+        onClick={openSettings}
       >
         <span className="profile-avatar">
           <Avatar icon={icon} tone={tone} size={32} />
@@ -67,7 +70,9 @@ export function ProfileRow({
       <p className="sr-only" role="status">
         {summary.line}
       </p>
-      {popover.open ? <ProfilePopover summary={summary} deviceId={deviceId} /> : null}
+      {popover.open ? (
+        <ProfilePopover summary={summary} deviceId={deviceId} onSettings={openSettings} />
+      ) : null}
     </div>
   );
 }

@@ -5,6 +5,7 @@ const LEAVE_MS = 150;
 
 export function usePopover() {
   const [open, setOpen] = useState(false);
+  const anchor = useRef<HTMLButtonElement>(null);
   const timer = useRef<number | undefined>(undefined);
   useEffect(() => () => window.clearTimeout(timer.current), []);
 
@@ -17,7 +18,9 @@ export function usePopover() {
   useEffect(() => {
     if (!open) return;
     const onKey = (e: KeyboardEvent) => {
-      if (e.key === "Escape") change(false);
+      if (e.key !== "Escape") return;
+      if (document.activeElement?.closest(".popover")) anchor.current?.focus();
+      change(false);
     };
     document.addEventListener("keydown", onKey);
     return () => document.removeEventListener("keydown", onKey);
@@ -25,6 +28,7 @@ export function usePopover() {
 
   return {
     open,
+    anchor,
     close: () => change(false),
     handlers: {
       onPointerEnter: (e: PointerEvent) => {

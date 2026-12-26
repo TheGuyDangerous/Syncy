@@ -21,6 +21,7 @@
 @import "./components/notices.css";
 @import "./components/empty.css";
 @import "./components/settled.css";
+@import "./components/settled-motion.css";
 @import "./components/dialog.css";
 @import "./components/toast.css";
 @import "./components/contrast.css";
