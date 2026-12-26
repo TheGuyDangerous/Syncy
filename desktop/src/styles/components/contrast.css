@@ -27,6 +27,24 @@
     forced-color-adjust: auto;
   }
 
+  .settled,
+  .brand-glyph {
+    forced-color-adjust: preserve-parent-color;
+  }
+
+  .settled-sheet {
+    fill: Canvas;
+    stroke: CanvasText;
+  }
+
+  .settled-lines {
+    stroke: CanvasText;
+  }
+
+  .settled-check {
+    stroke: Canvas;
+  }
+
   .segmented button[aria-pressed="true"],
   .select-opt--active {
     outline: 2px solid Highlight;
