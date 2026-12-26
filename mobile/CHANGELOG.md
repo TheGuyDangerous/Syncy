@@ -1,7 +1,7 @@
 # Changelog — Syncy Mobile
 
-All notable changes to the Android companion app are recorded here. The app is
-versioned independently of the desktop engine and lives in `mobile/`.
+All notable changes to the Android companion app are recorded here. The app
+has the version of the Syncy release it comes with and lives in `mobile/`.
 
 ## [Unreleased]
 
@@ -25,6 +25,7 @@ versioned independently of the desktop engine and lives in `mobile/`.
   Kotlin 2.4.20, and needs Android 7.0 or newer.
 
 ### Fixed
+- Settings show the version of the release, not always 1.0.0.
 - The release build may use the network. Only debug builds had the permission.
 - The display name now reads **Syncy** everywhere it is shown (launcher label,
   About, pairing copy), not a lowercase or "Mobile"-suffixed variant.
@@ -34,6 +35,5 @@ versioned independently of the desktop engine and lives in `mobile/`.
   silently; keyboard flow through the pairing form and list tap targets tightened.
 - Continuous integration: analyze, test, and per-architecture debug APK builds
   (`--split-per-abi`) uploaded as artifacts on every push and pull request.
-- Release workflow: a `mobile-v*` tag builds per-architecture release
-  APKs (`syncy-mobile-<version>-<abi>.apk`) and publishes them alongside the
-  latest desktop installers, carried over unchanged from the previous release.
+- Release workflow: a `v*` tag builds per-architecture release APKs
+  (`syncy-mobile-<version>-<abi>.apk`) together with the desktop installers.

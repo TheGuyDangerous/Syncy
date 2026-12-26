@@ -9,7 +9,7 @@ Work goes in waves. Issues of one wave touch different files and can be built si
 - Engine: pairing by invite code, encrypted direct connection, sending only changed parts, checked files, kept old versions, conflict copies, local control API, background service.
 - Desktop app for Windows, macOS and Linux with a tray and light and dark themes. Quit also stops the engine.
 - AI assistant with your own key that explains conflicts.
-- Builds and tests on three systems, installers built from a tag.
+- Builds and tests on three systems. One tag builds the installers, the engine alone and the Android app, with version numbers and checksums.
 
 ## Wave 1: make sync safe
 

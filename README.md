@@ -90,11 +90,11 @@ The engine and the desktop app are built and tested on Windows, macOS and Linux 
 
 Download the file for your system from the [Releases](https://github.com/TheGuyDangerous/Syncy/releases) page. All releases are test versions. The newest one, v0.0.12-alpha, is older than the design in the picture above. To get that, [build it yourself](#build-it-yourself).
 
-The installers are not signed yet ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)), so Windows and macOS warn you. Only go on when the file comes from the Releases page of this repository.
+The installers are not signed yet ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)), so Windows and macOS warn you. Only go on when the file comes from the Releases page of this repository. Releases after v0.0.12 come with a `SHA256SUMS.txt` to [check it](./RELEASING.md#what-to-know), and with the engine alone (`syncyd`).
 
 **Windows**
 
-1. Run `Syncy_0.1.0_x64-setup.exe`.
+1. Run the file that ends in `x64-setup.exe`.
 2. When Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**.
 
 **macOS**
@@ -109,9 +109,9 @@ The installers are not signed yet ([#113](https://github.com/TheGuyDangerous/Syn
 **Linux**
 
 ```bash
-chmod +x Syncy_0.1.0_amd64.AppImage && ./Syncy_0.1.0_amd64.AppImage
-sudo apt install ./Syncy_0.1.0_amd64.deb
-sudo dnf install ./Syncy-0.1.0-1.x86_64.rpm
+chmod +x Syncy_*_amd64.AppImage && ./Syncy_*_amd64.AppImage
+sudo apt install ./Syncy_*_amd64.deb
+sudo dnf install ./Syncy-*.x86_64.rpm
 ```
 
 One of the three is enough: the AppImage runs anywhere, the others are for Debian or Ubuntu and for Fedora.

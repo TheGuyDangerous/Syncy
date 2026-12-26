@@ -2,12 +2,9 @@ import 'package:material_ui/material_ui.dart';
 
 import '../services/api_client.dart';
 import '../theme/app_theme.dart';
-import '../widgets/brand_mark.dart';
+import '../widgets/about_card.dart';
 import '../widgets/page_header.dart';
 import '../widgets/section_card.dart';
-
-const String _appVersion = '1.0.0';
-const String _buildNumber = '1';
 
 class SettingsScreen extends StatelessWidget {
   const SettingsScreen({super.key, required this.api, required this.onUnpair});
@@ -47,36 +44,7 @@ class SettingsScreen extends StatelessWidget {
                   ),
                 ),
                 const SizedBox(height: 16),
-                const SectionCard(
-                  title: 'About',
-                  child: Column(
-                    crossAxisAlignment: CrossAxisAlignment.start,
-                    children: [
-                      Row(
-                        children: [
-                          BrandMark(size: 40),
-                          SizedBox(width: 14),
-                          Column(
-                            crossAxisAlignment: CrossAxisAlignment.start,
-                            children: [
-                              Text('Syncy', style: SyncyText.cardTitle),
-                              SizedBox(height: 2),
-                              Text(
-                                'Version $_appVersion ($_buildNumber) · Companion preview',
-                                style: SyncyText.muted,
-                              ),
-                            ],
-                          ),
-                        ],
-                      ),
-                      SizedBox(height: 16),
-                      Text(
-                        'A window into your Syncy desktop. On-device sync is on the way.',
-                        style: SyncyText.muted,
-                      ),
-                    ],
-                  ),
-                ),
+                const AboutCard(),
                 const SizedBox(height: 16),
                 _DisconnectButton(onConfirm: () => _confirmDisconnect(context)),
               ],
