@@ -1,7 +1,15 @@
 # DeltaSync Protocol (DSP) — design specification
 
-> Status: **draft**. This document describes the target design of DSP. It will
-> evolve alongside the implementation in `engine/internal/protocol`.
+> Status: **draft of the target design**. Not all of it is in the code.
+>
+> In the code today: device identity and trust, the framing, `FolderSummary`,
+> `IndexUpdate` with the full file list, `BlockRequest`, `BlockData`, `Error`,
+> the friend messages, and checking of parts and whole files.
+>
+> Not in the code yet: `Hello` and versions ([#101](https://github.com/TheGuyDangerous/Syncy/issues/101)), short digests and lists of
+> only what changed ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)), fetching several parts at once ([#111](https://github.com/TheGuyDangerous/Syncy/issues/111)), going on with a
+> broken transfer ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)), asking again for a bad part. `Ping` and `Pong` are
+> defined but not used. `Ack` only answers friend requests.
 
 DSP is Syncy's application‑layer synchronization protocol. Its job is to let two
 paired devices reconcile the state of a shared folder and exchange only the data
@@ -111,13 +119,14 @@ compatibility); malformed frames terminate the stream.
 
 ## Security properties
 
-- **Replay protection:** frames within a session are ordered; stale/duplicate
-  control frames are rejected.
+- **Replay protection:** provided by QUIC with TLS 1.3. The protocol adds no
+  numbers of its own.
 - **Path safety:** every incoming path is normalized and confined to the shared
   folder root; `..` and absolute paths are rejected.
 - **Integrity:** per‑block and per‑file SHA‑256 verification.
 - **Confidentiality & authenticity:** provided by TLS 1.3 over QUIC between
-  authenticated device identities, with end‑to‑end encryption of payloads.
+  authenticated device identities. Devices connect directly, so this protects
+  the data from end to end; there is no second layer.
 
 ## Open questions (tracked as the implementation matures)
 

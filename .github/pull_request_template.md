@@ -4,9 +4,9 @@
 
 <!-- What does this PR change, and why is it needed? -->
 
-## Related milestone / issue
+## Issue
 
-<!-- e.g. M1 — engine core; Fixes #123 -->
+<!-- Fixes #123 -->
 
 ## Changes
 

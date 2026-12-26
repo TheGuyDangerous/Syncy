@@ -2,161 +2,198 @@
 
 # Syncy
 
-![Syncy desktop dashboard and folders interface](docs/images/syncy-desktop-banner.png)
+![Syncy desktop app with the Dashboard and Folders screens](docs/images/syncy-desktop-banner.png)
 
-<sub>Syncy desktop dashboard and folder management.</sub>
+**Keeps folders the same on your computers, directly from device to device.**
 
-**A fast, secure, local‑first peer‑to‑peer folder synchronization engine.**
-
-Keep your folders in sync across Windows, macOS, Linux and Android — with no cloud, no subscription and no one in the middle. Your data stays on your devices.
+No cloud, no account, no subscription. Open source.
 
 [![CI](https://github.com/TheGuyDangerous/Syncy/actions/workflows/ci.yml/badge.svg)](https://github.com/TheGuyDangerous/Syncy/actions/workflows/ci.yml)
 [![Release](https://img.shields.io/github/v/release/TheGuyDangerous/Syncy?include_prereleases&sort=semver&label=release)](https://github.com/TheGuyDangerous/Syncy/releases)
 [![License: MPL-2.0](https://img.shields.io/badge/License-MPL_2.0-brightgreen.svg)](./LICENSE)
 [![Go](https://img.shields.io/badge/engine-Go-00ADD8.svg?logo=go&logoColor=white)](https://go.dev)
 [![Desktop](https://img.shields.io/badge/desktop-Tauri-24C8DB.svg?logo=tauri&logoColor=white)](https://tauri.app)
-[![Mobile](https://img.shields.io/badge/mobile-Flutter-02569B.svg?logo=flutter&logoColor=white)](https://flutter.dev)
-[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux%20%7C%20Android-4c1.svg)](#platform-support)
+[![Platforms](https://img.shields.io/badge/platforms-Windows%20%7C%20macOS%20%7C%20Linux-4c1.svg)](#platforms)
+
+[Install](#install) · [What works](#what-works) · [Roadmap board](https://github.com/users/TheGuyDangerous/projects/4) · [Contributing](./CONTRIBUTING.md)
 
 </div>
 
-> [!NOTE]
-> **Status: early development (pre‑alpha).** Syncy is being built in the open, milestone by milestone. This README documents the target architecture and tracks what is actually implemented — see the [feature status](#features) and [roadmap](./ROADMAP.md). Features are only ticked once they are implemented **and tested**.
->
-> **Implemented so far:** the engine core (SHA‑256 content identifiers, content‑defined chunking, SQLite metadata store); a folder scanner with rename/move/delete‑aware index diffing and a live filesystem monitor; per‑device **Ed25519 identity with mutual TLS**; an authenticated **QUIC transport**; the **DeltaSync Protocol**; a **reconciliation session that syncs real files between two peers** (delta block reuse, dedup, block + whole‑file integrity); and the **sync engine** — bidirectional convergence, version history with rollback, conflict detection with conflict copies, and a durable offline queue. All unit‑ and integration‑tested and green on Windows, macOS and Linux CI. The engine also runs as a real background daemon (`syncyd`): LAN peer discovery over mDNS, a token‑authenticated local control API, and automatic sync with trusted discovered peers. The **desktop app** (Tauri) bundles that engine as a sidecar and drives it through a quiet, native‑feeling UI with full light and dark themes — a system‑tray background service with close‑to‑tray, and Dashboard, Folders, Devices, Sharing, Conflicts, Versions and Settings screens — packaged as native installers for Windows, macOS and Linux. An **Android companion app** (Flutter) ships on every release, an **optional bring‑your‑own‑key AI assistant** can explain conflicts and summarize logs, and each release bundles the desktop installers and mobile APKs together, independently versioned.
+> [!WARNING]
+> **Syncy is an early version. Keep another copy of your files.** Known faults can bring an old version of a file back over a newer one, and deleted files return. Fixing this comes first: see wave 1 to 5 of the [roadmap](./ROADMAP.md).
 
----
+## What Syncy does
 
-## Why Syncy?
+- Two devices pair with an invite code and connect directly, encrypted. There is no server in between.
+- Only the changed parts of a file are sent, and every part is checked before it replaces the old file.
+- Before a file is replaced, the old one is kept. When both sides changed a file, both versions are kept.
+- The desktop app runs in the tray. The engine behind it can also run alone, without a window.
 
-Most "sync" tools ask you to trust a company's servers with your files, pay a monthly fee, or both. Syncy takes the opposite approach:
+## What works
 
-- **Local‑first & peer‑to‑peer.** Every device runs the same synchronization engine and talks directly to your other devices. There is no cloud, no hosted API and no recurring cost.
-- **Private by design.** Transfers are end‑to‑end encrypted. Only devices you have explicitly paired can exchange data.
-- **Efficient at scale.** Block‑level (delta) synchronization means a one‑byte change in a large file transfers a few kilobytes, not the whole file. Metadata is exchanged before data so millions of files can be reconciled quickly.
-- **Resilient.** If a device is offline, pending operations are queued and applied automatically once it reconnects. Interrupted transfers resume where they left off.
-- **One engine, many clients.** The core is a single Go engine embedded by a desktop app (Tauri) and a mobile app (Flutter), and designed to also power a CLI, a headless server, NAS and Docker deployments later — without a rewrite.
+**Works**: it is in the app or the engine, and tests or a run with two devices show it.
+**In progress**: a part works, the issue says what is missing.
+**Planned**: not there yet.
 
-Syncy is inspired by the strengths of Syncthing, Resilio Sync and Dropbox, but built as a clean, modern, fully open‑source platform.
+### Sync
 
-## Features
+| Feature | Status | Issue |
+| --- | --- | --- |
+| Pair devices with an invite code | Works | |
+| Encrypted connection, fixed identity per device | Works | |
+| Send only the changed parts of a file | Works | |
+| Two-way sync | In progress: new files and edits arrive, but a round stops after 99 files | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85), [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
+| Check every file after the transfer | In progress: files are checked, two transfers of one file at once can clash | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85) |
+| Find devices on the local network | In progress: a device is contacted once, not again | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
+| Sync over the internet | In progress: needs an open port or a router that opens one, off by default | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
+| Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
+| More than two devices | In progress: an old device can bring old files back | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
+| Send only and Receive only folders | Planned: the app shows the choice, the engine ignores it | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86) |
+| Pause a folder | Planned | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86), [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) |
+| Sync at the moment a file changes, and Sync now | Planned | [#97](https://github.com/TheGuyDangerous/Syncy/issues/97) |
+| Deleted and renamed files | Planned: deleted files come back | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |
+| Continue a broken transfer | Planned: it starts again | [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) |
+| Choose which friend gets which folder | Planned: every friend you accept gets every folder you add | [#106](https://github.com/TheGuyDangerous/Syncy/issues/106) |
+| Leave out files (`.syncyignore`) | Planned | [#108](https://github.com/TheGuyDangerous/Syncy/issues/108) |
+| Dates, permissions, empty folders | Planned | [#110](https://github.com/TheGuyDangerous/Syncy/issues/110) |
+| Compression, several files at once, speed limits | Planned | [#111](https://github.com/TheGuyDangerous/Syncy/issues/111) |
 
-Legend: ✅ implemented & tested · 🚧 in progress · ⬜ planned
-
-### Core synchronization
-- ⬜ Folder synchronization (one‑way & two‑way)
-- ⬜ Automatic device discovery (LAN‑first, mDNS)
-- ⬜ Device pairing & secure authentication
-- ⬜ Native filesystem watchers (no polling)
-- ⬜ Real‑time and manual synchronization
-- ⬜ Offline operation queue with automatic replay
-- ⬜ Resumable, integrity‑verified transfers
-- ⬜ Block‑level / chunk‑level delta sync
-- ⬜ Conflict detection & resolution
-- ⬜ Delete, rename and move detection
-- ⬜ Multi‑device synchronization
-
-### Advanced
-- ⬜ Version history with rollback
-- ⬜ Visual live sync graph (devices, speeds, latency, queue)
-- ⬜ Adaptive chunk sizing & bandwidth optimization
-- ⬜ Smart compression (skip already‑compressed formats)
-- ⬜ Optional AI assistance (BYOK) — conflict explanations, log analysis, troubleshooting
+Changes made while a device is away are not kept in a queue. The devices compare their folders when they meet again.
 
 ### Apps
-- ⬜ Desktop app (Windows / macOS / Linux) with system‑tray background service
-- ⬜ Mobile app (Android) — see the [`flutter`](https://github.com/TheGuyDangerous/Syncy/tree/flutter) branch
 
-## Architecture
+| Feature | Status | Issue |
+| --- | --- | --- |
+| Desktop app with tray, light and dark themes | Works, but Quit leaves the engine running | [#90](https://github.com/TheGuyDangerous/Syncy/issues/90) |
+| AI assistant with your own key: explain a conflict | Works, off by default | [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
+| AI assistant: look through the logs | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
+| Earlier versions of a file | In progress: kept and listed, not yet restored from the app | [#98](https://github.com/TheGuyDangerous/Syncy/issues/98) |
+| Sync state, progress and errors | Planned | [#87](https://github.com/TheGuyDangerous/Syncy/issues/87), [#94](https://github.com/TheGuyDangerous/Syncy/issues/94) |
+| History and Logs screens | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
+| Live picture of devices and transfers | Planned | [#109](https://github.com/TheGuyDangerous/Syncy/issues/109) |
+| Engine without a window (`syncyd`) | Works | |
+| Command line, service files, Docker image | Planned | [#104](https://github.com/TheGuyDangerous/Syncy/issues/104) |
+| Android app | In progress: screens exist, it does not sync yet | [#89](https://github.com/TheGuyDangerous/Syncy/issues/89), [#100](https://github.com/TheGuyDangerous/Syncy/issues/100), [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) |
 
-Syncy is a **synchronization engine with multiple clients**. The engine is a self‑contained Go core with clearly separated responsibilities; the apps are thin clients that embed or talk to it.
+### Platforms
 
-```
-                         ┌───────────────────────────────────────────┐
-                         │              Syncy Engine (Go)            │
-                         │                                           │
-   Filesystem  ─────────▶│  Filesystem Watcher                       │
-                         │        │                                  │
-                         │        ▼                                  │
-                         │   Sync Engine ──▶ Conflict Resolver       │
-                         │        │      └──▶ Version Manager         │
-                         │        ▼                                  │
-                         │  DeltaSync Protocol (DSP)  ──▶ Encryption │
-                         │        │                                  │
-                         │        ▼                                  │
-                         │  Transfer Engine ──▶ Device Discovery     │
-                         │        │                                  │
-                         │        ▼                                  │
-                         │   Metadata DB (SQLite)                    │
-                         └───────────────────────────────────────────┘
-                                    ▲                    ▲
-                                    │  local control API │
-                        ┌───────────┴──────┐   ┌─────────┴──────────┐
-                        │  Desktop (Tauri) │   │  Mobile (Flutter)  │
-                        └──────────────────┘   └────────────────────┘
+| System | Engine | App | Installer |
+| --- | --- | --- | --- |
+| Windows, 64-bit | Works | Works | `.exe` and `.msi`, not signed |
+| macOS, Apple silicon and Intel | Works | Works | `.dmg`, not signed |
+| Linux, x86-64 | Works | Works | `.AppImage`, `.deb`, `.rpm` |
+| Android | Planned ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | In progress ([#89](https://github.com/TheGuyDangerous/Syncy/issues/89)) | `.apk`, not usable yet |
 
-                        Future clients: CLI · Headless server · NAS · Docker · Web dashboard
-```
+The engine and the desktop app are built and tested on Windows, macOS and Linux for every change. There are no installers for ARM on Windows and Linux.
 
-Each box is a package with a single responsibility. See [ARCHITECTURE.md](./ARCHITECTURE.md) for the full design and the [DeltaSync Protocol](./docs/protocol/dsp.md) specification.
+## Install
 
-## Tech stack
+Download the file for your system from the [Releases](https://github.com/TheGuyDangerous/Syncy/releases) page. All releases are test versions. The newest one, v0.0.12-alpha, is older than the design in the picture above. To get that, [build it yourself](#build-it-yourself).
 
-| Layer            | Technology                                             |
-| ---------------- | ------------------------------------------------------ |
-| Sync engine      | **Go**                                                 |
-| Transport        | **QUIC** (primary), gRPC for local control where useful |
-| Database         | **SQLite**                                             |
-| Hashing          | **SHA‑256** + content‑defined chunking                 |
-| Compression      | **zstd / gzip** (only when it helps)                   |
-| Security         | **TLS 1.3**, per‑device Ed25519 identities, E2E encryption |
-| Desktop UI       | **Tauri** (Rust + web front‑end)                       |
-| Mobile UI        | **Flutter** (Android first)                            |
+The installers are not signed yet ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)), so Windows and macOS warn you. Only go on when the file comes from the Releases page of this repository.
 
-## Repository layout
+**Windows**
 
-```
-Syncy/
-├── engine/            # Go synchronization engine (the core)
-├── desktop/           # Tauri desktop application (planned)
-├── docs/              # Architecture & protocol documentation
-├── .github/           # CI/CD workflows, issue & PR templates
-└── ...                # Project docs (README, LICENSE, ROADMAP, …)
-```
+1. Run `Syncy_0.1.0_x64-setup.exe`.
+2. When Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**.
 
-The Android app is maintained on the [`flutter`](https://github.com/TheGuyDangerous/Syncy/tree/flutter) branch of this repository.
+**macOS**
 
-## Platform support
+1. Open the `.dmg` and drag Syncy to Applications.
+2. macOS refuses the first start and may call the app damaged, because it is not signed. Remove the download mark in Terminal and open it again:
 
-| Platform | Engine | Desktop app | Mobile app |
-| -------- | :----: | :---------: | :--------: |
-| Windows  |   ⬜   |     ⬜      |     —      |
-| macOS    |   ⬜   |     ⬜      |     —      |
-| Linux    |   ⬜   |     ⬜      |     —      |
-| Android  |   ⬜   |      —      |     ⬜     |
+   ```bash
+   xattr -dr com.apple.quarantine /Applications/Syncy.app
+   ```
 
-Windows↔Windows, Windows↔macOS, Windows↔Linux, macOS↔Linux and Android↔desktop are all target combinations.
-
-## Getting started
-
-> Build instructions will expand as the engine and apps come online. For now:
+**Linux**
 
 ```bash
-# Clone
-git clone https://github.com/TheGuyDangerous/Syncy.git
-cd Syncy
+chmod +x Syncy_0.1.0_amd64.AppImage && ./Syncy_0.1.0_amd64.AppImage
+sudo apt install ./Syncy_0.1.0_amd64.deb
+sudo dnf install ./Syncy-0.1.0-1.x86_64.rpm
 ```
 
-Early pre‑release builds of the engine daemon (`syncyd`) for Windows, macOS and Linux are published on the [Releases](https://github.com/TheGuyDangerous/Syncy/releases) page. Developer setup, prerequisites and per‑component build steps live in [CONTRIBUTING.md](./CONTRIBUTING.md); how releases are cut is documented in [docs/RELEASING.md](./docs/RELEASING.md).
+One of the three is enough: the AppImage runs anywhere, the others are for Debian or Ubuntu and for Fedora.
 
-## Roadmap
+**Android**
 
-Syncy is built in vertical milestones — each one is implemented, tested, documented and merged before the next begins. See [ROADMAP.md](./ROADMAP.md) for the full plan and current progress.
+Do not install the `.apk` yet. It cannot connect to anything. See [#100](https://github.com/TheGuyDangerous/Syncy/issues/100).
+
+### First sync
+
+1. On the first device open **Devices** and copy the invite code.
+2. On the second device choose **Add a friend** and paste the code. Accept the request on the first one.
+3. On the first device add a folder under **Folders**. On the second one it shows up under **Sharing** (**Transfers** in v0.0.12), where you choose a place for it.
+4. For now, turn on **Settings, Network, Internet** on both devices. They then compare their folders every 30 seconds, also at home. This asks your router to open a port. Without it, devices only sync once after the start ([#92](https://github.com/TheGuyDangerous/Syncy/issues/92)).
+
+How this works over the internet and where it does not: [docs/remote-sync.md](./docs/remote-sync.md).
+
+## Build it yourself
+
+You need Go, Rust and Node, see [CONTRIBUTING.md](./CONTRIBUTING.md) for the versions.
+
+```bash
+git clone https://github.com/TheGuyDangerous/Syncy.git
+cd Syncy/desktop
+npm ci
+npm run tauri build
+```
+
+The installers are then in `desktop/src-tauri/target/release/bundle/`.
+
+The engine alone:
+
+```bash
+cd Syncy/engine
+go build -o syncyd ./cmd/syncyd
+./syncyd -data-dir ./data
+```
+
+It is controlled over HTTP on `127.0.0.1:22068` with the token from `data/api-token`. Other devices reach it on UDP port 22067.
+
+## How it is built
+
+```
+Desktop app (Tauri, React)          Android app (Flutter, in progress)
+            |
+            |  HTTP with a token, on this computer only
+            v
+Engine (Go)
+  folders -> index of file parts -> compare with the other device -> fetch parts -> check -> replace
+  SQLite for folders, devices and what was synced
+            |
+            |  QUIC with TLS 1.3, straight to the other device
+            v
+Engine on the other device
+```
+
+| Part | Technology |
+| --- | --- |
+| Engine | Go |
+| Connection | QUIC, TLS 1.3, an Ed25519 key per device |
+| Finding devices | mDNS on the local network, invite code with addresses elsewhere |
+| Data | SQLite, SHA-256, parts cut by content |
+| Desktop app | Tauri 2 (Rust) with React |
+| Android app | Flutter |
+
+```
+engine/     the sync engine
+desktop/    the desktop app
+docs/       protocol and internet sync
+.github/    builds, tests, releases
+```
+
+The Android app is on the branch [`flutter`](https://github.com/TheGuyDangerous/Syncy/tree/flutter) until it moves to `mobile/` ([#89](https://github.com/TheGuyDangerous/Syncy/issues/89)).
+
+More: [ARCHITECTURE.md](./ARCHITECTURE.md) and the [DeltaSync Protocol](./docs/protocol/dsp.md).
 
 ## Contributing
 
-Contributions are very welcome. Please read [CONTRIBUTING.md](./CONTRIBUTING.md) and our [Code of Conduct](./CODE_OF_CONDUCT.md) before opening a pull request. Found a security issue? See [SECURITY.md](./SECURITY.md).
+The [roadmap board](https://github.com/users/TheGuyDangerous/projects/4) shows what is open. Issues of one wave can be built side by side, and [good first issues](https://github.com/TheGuyDangerous/Syncy/labels/good%20first%20issue) need no knowledge of the rest. Start with [CONTRIBUTING.md](./CONTRIBUTING.md) and the [Code of Conduct](./CODE_OF_CONDUCT.md).
+
+Found a security problem? Please report it in private, see [SECURITY.md](./SECURITY.md).
 
 ## License
 
-Syncy is licensed under the [Mozilla Public License 2.0](./LICENSE).
+[Mozilla Public License 2.0](./LICENSE).

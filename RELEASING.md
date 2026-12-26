@@ -1,52 +1,26 @@
 # Releasing Syncy
 
-Syncy ships as a single stream of GitHub pre-releases. Every release carries the
-**full set** of artifacts — desktop installers for Windows, macOS and Linux, and
-the Android APKs — so a user finds everything in one place.
+A release is made by pushing a tag. All releases are pre-releases for now. This page describes how it works today. [#95](https://github.com/TheGuyDangerous/Syncy/issues/95) replaces it with one workflow that builds everything from one tag.
 
-## How versioning works
+## Cut a release
 
-Three numbers move independently:
+1. CI on `main` is green, and no open issue of wave 1 or 2 is left out of the release notes.
+2. Push the next tag:
 
-- **Desktop version** — `desktop/src-tauri/tauri.conf.json` (`version`). Baked
-  into the installer filenames (e.g. `Syncy_0.1.0_x64-setup.exe`).
-- **Mobile version** — `pubspec.yaml` (`version`) on the `flutter` branch. Baked
-  into the APK filenames (e.g. `syncy-mobile-1.0.0-arm64-v8a.apk`).
-- **Release tag** — the number you push (e.g. `v0.3`). It increments every
-  release and is what the release is titled by.
+   ```bash
+   git checkout main && git pull
+   git tag v0.0.13-alpha
+   git push origin v0.0.13-alpha
+   ```
 
-When only the mobile app changes, its version bumps, the desktop version stays
-the same, and the release tag moves forward. The generated release notes say
-which side changed and which was carried over unchanged.
+3. [`release-desktop.yml`](./.github/workflows/release-desktop.yml) builds the installers for Windows, macOS (universal) and Linux, publishes them and writes the notes.
+4. Download one installer and try it before telling anyone.
 
-## Cutting a release
+## What to know
 
-The branch you tag decides which side is built. `main` and `flutter` are
-independent histories, so a tag points at one of them and only that side runs.
+- **Android.** The workflow does not build the app. It copies the APKs of an earlier release, chosen by the date of the commit and not of the release, so v0.0.11 and v0.0.12 carry an older APK than v0.0.10. A tag on the branch `flutter` builds the APKs with `release-mobile.yml` and copies the installers instead.
+- **Versions.** The tag names the release. The installers have their own number in `desktop/src-tauri/tauri.conf.json`, `desktop/src-tauri/Cargo.toml` and `desktop/package.json`. Raise all three together, otherwise an installer may not replace the old version.
+- **Engine.** It ships inside the desktop app. There is no separate download.
+- **Not there yet.** Checksums ([#95](https://github.com/TheGuyDangerous/Syncy/issues/95)), a permanent key for the APK ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)), signed installers ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)).
 
-**Desktop release** (a desktop or engine change shipped):
-
-```bash
-git checkout main && git pull
-git tag v0.3 && git push origin v0.3
-```
-
-Runs `release-desktop.yml`: builds the installers, then carries the latest APKs
-from the previous release into the new one.
-
-**Mobile release** (a mobile change shipped):
-
-```bash
-git checkout flutter && git pull
-git tag v0.4 && git push origin v0.4
-```
-
-Runs `release-mobile.yml`: builds the APKs, then carries the latest desktop
-installers from the previous release into the new one.
-
-## Why it stays fast
-
-Each release rebuilds only the side that changed. The other side's binaries are
-downloaded from the most recent release that has them — that release is the
-cache — and re-attached. A mobile-only release never spins up the three desktop
-runners; a desktop-only release never builds the APKs.
+Until 1.0 anything can change between two versions. From then on Syncy follows [Semantic Versioning](https://semver.org).

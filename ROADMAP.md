@@ -1,38 +1,88 @@
 # Roadmap
 
-Syncy is built in vertical milestones. Each milestone is implemented, tested, documented and merged before the next one begins — no half‑finished systems left lying around.
+The board with the state of every issue: [Syncy Roadmap](https://github.com/users/TheGuyDangerous/projects/4). This page explains the order. The [README](./README.md#what-works) lists what works today.
 
-Legend: ✅ done · 🚧 in progress · ⬜ planned
+Work goes in waves. Issues of one wave touch different files and can be built side by side. A wave starts when the issues it needs are merged. Every issue names what it depends on.
 
-## M0 — Repository foundation ✅
-Project scaffolding: README, architecture, license, contribution & security docs, CI skeleton, issue/PR templates. Cross‑OS CI is green.
+## Already there
 
-## M1 — Engine core ✅
-Go module and `syncyd` skeleton; SHA‑256 content identifiers (`hashing`); deterministic content‑defined chunking for block‑level delta sync (`chunker`); shared domain types (`core`); SQLite metadata store with migrations and device/folder persistence (`metadata`, pure‑Go, no cgo). All unit‑tested and green on Windows, macOS and Linux.
+- Engine: pairing by invite code, encrypted direct connection, sending only changed parts, checked files, kept old versions, conflict copies, local control API, background service.
+- Desktop app for Windows, macOS and Linux with a tray and light and dark themes.
+- AI assistant with your own key that explains conflicts.
+- Builds and tests on three systems, installers built from a tag.
 
-## M2 — Filesystem watcher & scanner ✅
-Native recursive watcher (fsnotify, no polling); folder scanner producing a content‑addressed index; deterministic index diffing with rename/move/delete detection; a folder monitor that streams live change sets. All tested and green on Windows, macOS and Linux.
+## Wave 1: make sync safe
 
-## M3 — DeltaSync Protocol & transport ✅
-Ed25519 device identity with mutual TLS; authenticated QUIC transport; the DeltaSync Protocol framing and messages; and a reconciliation session that syncs real files between two peers — pulling missing files, reusing local blocks by hash (delta + dedup), verifying block and whole‑file integrity, and atomically replacing files. Tested with two‑node loopback sync and malformed‑frame handling.
+| Issue | Size |
+| --- | --- |
+| [#84](https://github.com/TheGuyDangerous/Syncy/issues/84) Test real sync between two and three devices | M |
+| [#85](https://github.com/TheGuyDangerous/Syncy/issues/85) Sync stops after 99 files and one bad file blocks a folder | M |
+| [#86](https://github.com/TheGuyDangerous/Syncy/issues/86) Send only, Receive only and Paused must do what they say | S |
+| [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) Engine reports what it is doing: sync state and live events | M |
+| [#88](https://github.com/TheGuyDangerous/Syncy/issues/88) Changing one file can delete the saved versions of another | S |
+| [#89](https://github.com/TheGuyDangerous/Syncy/issues/89) Move the Android app into main as mobile/ | M |
+| [#90](https://github.com/TheGuyDangerous/Syncy/issues/90) Quit must also stop the sync engine | S |
 
-## M4 — Sync engine, conflicts & versioning ✅
-Bidirectional convergence over a connection; version history with rollback; version‑vector and last‑synced‑baseline conflict detection that writes conflict copies instead of clobbering; a durable offline queue; and an `Engine` facade with `Sync` that ties it together. Persisted baselines make conflict detection real across sync rounds.
+## Wave 2: make sync steady and visible
 
-## M5 — Discovery & daemon ✅
-mDNS LAN‑first discovery; a token‑authenticated local HTTP control API; and the `syncyd` daemon that ties it together — identity, metadata, QUIC listener (trusted peers only), discovery‑driven sync, and the control API, with graceful shutdown.
+| Issue | Size | Needs |
+| --- | --- | --- |
+| [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) An old version must not overwrite a newer edit | M | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85), [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) |
+| [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) Keep syncing with devices on the local network | M | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86) |
+| [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) Pause, resume and edit a folder | M | [#86](https://github.com/TheGuyDangerous/Syncy/issues/86), [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) |
+| [#94](https://github.com/TheGuyDangerous/Syncy/issues/94) Show sync state and progress in the desktop app | M | [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) |
+| [#95](https://github.com/TheGuyDangerous/Syncy/issues/95) One release from one tag, with version numbers and checksums | M | [#89](https://github.com/TheGuyDangerous/Syncy/issues/89) |
 
-## M6 — Desktop app (Tauri) ✅
-Native‑feeling UI with full light and dark themes, wired to the daemon: the engine ships as a bundled sidecar; a system‑tray background service with close‑to‑tray; the system's own window frame on macOS; a sidebar app shell; Dashboard, Folders (add/remove), Devices, Sharing, Conflicts, Versions and Settings (theme, AI‑provider BYOK, launch‑at‑startup) screens; History and Logs as placeholders pending live feeds.
+## Wave 3: real time, versions, history, phone
 
-## M7 — Mobile app (Flutter, Android) 🚧 (next)
-Companion app on the `flutter` branch: pairing, folder selection (media/downloads/documents/custom), manual + automatic + background sync, progress, history, notifications.
+| Issue | Size | Needs |
+| --- | --- | --- |
+| [#96](https://github.com/TheGuyDangerous/Syncy/issues/96) Only read files that changed | M | [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
+| [#97](https://github.com/TheGuyDangerous/Syncy/issues/97) Sync as soon as a file changes, and a Sync now button | L | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92), [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) |
+| [#98](https://github.com/TheGuyDangerous/Syncy/issues/98) Browse and restore earlier versions | M | [#88](https://github.com/TheGuyDangerous/Syncy/issues/88) |
+| [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) Fill the History and Logs screens | L | [#87](https://github.com/TheGuyDangerous/Syncy/issues/87), [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
+| [#100](https://github.com/TheGuyDangerous/Syncy/issues/100) Run the sync engine inside the Android app | L | [#89](https://github.com/TheGuyDangerous/Syncy/issues/89) |
 
-## M8 — CI/CD & packaging ⬜
-Cross‑OS build & test matrix; installers for Windows/macOS/Linux; Flutter APK/AAB; release automation on tags.
+## Wave 4: several devices, conflicts, servers
 
-## M9 — Optional AI plugin (BYOK) ⬜
-Pluggable, disabled‑by‑default AI layer: conflict explanations, log analysis, troubleshooting. Providers include OpenAI, Anthropic, Gemini, OpenRouter, Ollama, LM Studio and custom OpenAI‑compatible endpoints. The core never depends on it.
+| Issue | Size | Needs |
+| --- | --- | --- |
+| [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) Versions per file, so that an old device cannot roll back the others | L | [#84](https://github.com/TheGuyDangerous/Syncy/issues/84), [#96](https://github.com/TheGuyDangerous/Syncy/issues/96) |
+| [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) Resolve a conflict in the app | M | [#87](https://github.com/TheGuyDangerous/Syncy/issues/87) |
+| [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) Sync on the phone in the background | L | [#87](https://github.com/TheGuyDangerous/Syncy/issues/87), [#100](https://github.com/TheGuyDangerous/Syncy/issues/100) |
+| [#104](https://github.com/TheGuyDangerous/Syncy/issues/104) Command line, services, Docker | L | [#93](https://github.com/TheGuyDangerous/Syncy/issues/93), [#95](https://github.com/TheGuyDangerous/Syncy/issues/95) |
 
-## Beyond
-CLI client · headless server mode · NAS & Docker images · web dashboard · iOS · selective sync · plugin architecture.
+## Wave 5: deletes and sharing
+
+| Issue | Size | Needs |
+| --- | --- | --- |
+| [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) Deleted and renamed files must follow on the other devices | L | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
+| [#106](https://github.com/TheGuyDangerous/Syncy/issues/106) Choose which friend gets which folder | M | [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) |
+
+## Wave 6: large files, rules, live picture
+
+| Issue | Size | Needs |
+| --- | --- | --- |
+| [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) Continue broken transfers and handle very large files | L | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |
+| [#108](https://github.com/TheGuyDangerous/Syncy/issues/108) Leave out files and folders | M | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |
+| [#109](https://github.com/TheGuyDangerous/Syncy/issues/109) Live picture of devices and transfers | M | [#94](https://github.com/TheGuyDangerous/Syncy/issues/94), [#97](https://github.com/TheGuyDangerous/Syncy/issues/97) |
+
+## Wave 7: details and speed
+
+| Issue | Size | Needs |
+| --- | --- | --- |
+| [#110](https://github.com/TheGuyDangerous/Syncy/issues/110) Keep dates, permissions and empty folders | L | [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) |
+| [#111](https://github.com/TheGuyDangerous/Syncy/issues/111) Several files at once, compression, speed limits | L | [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) |
+
+## Wave 8 and 9: signing
+
+| Issue | Size | Needs |
+| --- | --- | --- |
+| [#112](https://github.com/TheGuyDangerous/Syncy/issues/112) Sign the Android app with one permanent key | S | [#95](https://github.com/TheGuyDangerous/Syncy/issues/95) |
+| [#113](https://github.com/TheGuyDangerous/Syncy/issues/113) Signed installers, then updates in the app | M | [#112](https://github.com/TheGuyDangerous/Syncy/issues/112), paid certificates |
+
+## Not planned for now
+
+- A queue for changes made while a device is away. Devices compare their folders when they meet, which has the same result.
+- A relay server for two devices that both sit behind closed routers. Someone would have to run and pay for it.
+- Choosing subfolders per device, a web dashboard, iOS, plugins and translations. They can follow when sync itself is solid.
