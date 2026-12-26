@@ -139,6 +139,16 @@ it("copies the invite code, also without access to the clipboard", async () => {
   expect(screen.queryByRole("alert")).toBeNull();
 });
 
+it("keeps the notice about something else when a copy works", async () => {
+  vi.spyOn(api, "rejectFriendRequest").mockRejectedValue(new Error("disk full"));
+  await show();
+  await user.click(screen.getAllByRole("button", { name: /^Ignore/ })[0]);
+  expect((await screen.findByRole("alert")).textContent).toContain("disk full");
+  await user.click(button("Copy"));
+  expect(button("Copied")).toBeTruthy();
+  expect(screen.getByRole("alert").textContent).toContain("disk full");
+});
+
 async function send(code = " SYNCY1-theirs ") {
   await user.type(screen.getByLabelText("Their invite code"), code + "{Enter}");
 }
