@@ -48,7 +48,6 @@ var (
 )
 
 func TestSendOnlyFolderIsNeverChangedByOthersIssue86(t *testing.T) {
-	waitsFor(t, 86)
 	devices := startDevices(t, 2)
 	a, b := devices[0], devices[1]
 	a.write(t, "shared.txt", "original")
@@ -61,7 +60,6 @@ func TestSendOnlyFolderIsNeverChangedByOthersIssue86(t *testing.T) {
 }
 
 func TestReceiveOnlyFolderKeepsItsChangesIssue86(t *testing.T) {
-	waitsFor(t, 86)
 	devices := startDevices(t, 2)
 	a, b := devices[0], devices[1]
 	a.write(t, "shared.txt", "original")
@@ -74,7 +72,6 @@ func TestReceiveOnlyFolderKeepsItsChangesIssue86(t *testing.T) {
 }
 
 func TestPausedFolderStandsStillUntilResumedIssue86(t *testing.T) {
-	waitsFor(t, 86)
 	devices := startDevices(t, 2)
 	a, b := devices[0], devices[1]
 	a.write(t, "shared.txt", "original")
