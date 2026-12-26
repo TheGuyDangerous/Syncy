@@ -1,5 +1,5 @@
 import { Badge } from "../../components/Badge";
-import { DeviceId, isInvited, Presence } from "../../components/Device";
+import { DeviceFacts, isInvited, Presence } from "../../components/Device";
 import { Icon } from "../../components/Icon";
 import { Row, RowConfirm } from "../../components/List";
 import type { Device } from "../../lib/api";
@@ -26,7 +26,7 @@ export function FriendRow({
       icon="devices"
       title={name}
       badges={badge ? <Badge>{badge}</Badge> : null}
-      detail={<DeviceId id={device.id} name={device.name} />}
+      detail={<DeviceFacts device={device} />}
       meta={<Presence device={device} />}
       actions={
         <button

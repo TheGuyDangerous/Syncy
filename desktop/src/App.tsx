@@ -2,6 +2,7 @@ import { useEffect, useLayoutEffect, useRef, type UIEvent } from "react";
 import { Sidebar } from "./components/Sidebar";
 import { TitleBar } from "./components/TitleBar";
 import { ToastProvider } from "./components/Toast";
+import { followEngine } from "./lib/events";
 import { dropPageHabits } from "./lib/pageHabits";
 import { initTheme, syncAppearance } from "./lib/theme";
 import { useWindow } from "./lib/useWindow";
@@ -19,6 +20,7 @@ export default function App() {
   const panel = useRef<HTMLElement>(null);
 
   useEffect(() => void syncAppearance(), []);
+  useEffect(followEngine, []);
   useEffect(() => dropPageHabits(platform, import.meta.env.PROD), [platform]);
   useAppKeys(platform, navigate, panel);
 
