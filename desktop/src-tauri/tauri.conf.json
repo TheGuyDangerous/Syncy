@@ -21,7 +21,8 @@
         "center": true,
         "visible": false,
         "decorations": false,
-        "shadow": true
+        "shadow": true,
+        "scrollBarStyle": "fluentOverlay"
       }
     ],
     "security": {
@@ -43,6 +44,13 @@
       "icons/128x128@2x.png",
       "icons/icon.icns",
       "icons/icon.ico"
-    ]
+    ],
+    "windows": {
+      "nsis": {
+        "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer/hooks.nsh",
+        "sidebarImage": "installer/sidebar.bmp"
+      }
+    }
   }
 }

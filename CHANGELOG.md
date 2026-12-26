@@ -156,8 +156,15 @@ reaches its first release.
   them, and every empty page has the same centred picture, title and hint. With no
   conflicts, two copies of a file slide together into one.
 - Icons are from **Iconsax** (MIT, see `desktop/public/licenses/iconsax.txt`).
+- **Windows 11 manners.** Resting on Maximize opens Snap Layouts, a right click on
+  the title strip opens the window menu, the strip and its buttons have the
+  system's height, scroll bars show up only while you scroll, and high contrast
+  covers the window buttons, links and pictures. The installer has the Syncy
+  icon and picture.
 
 ### Fixed
+- The Windows installer stops a running sync engine first. Before, an update kept
+  the old engine and an uninstall left it behind, still running.
 - The window no longer behaves like a web page: Select All and a drag across empty
   space no longer mark the whole window, the browser's menu and its keys for
   reload, print and find are off, and the scroll keys work from the sidebar.

@@ -217,6 +217,7 @@
   --r-control: 4px;
   --r-group: 8px;
   --r-panel: 8px;
+  --strip: 32px;
 }
 
 @media (max-width: 879px) {

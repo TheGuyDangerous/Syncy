@@ -27,4 +27,13 @@
   .profile-row:focus-visible {
     outline-width: 3px;
   }
+
+  .caption-btn:hover,
+  .caption-btn--close:hover,
+  [data-maximize-button="hover"] .caption-btn--maximize,
+  [data-maximize-button="pressed"] .caption-btn--maximize {
+    forced-color-adjust: none;
+    background: Highlight;
+    color: HighlightText;
+  }
 }

@@ -1,3 +1,8 @@
+#[cfg(windows)]
+mod maximize_button;
+#[cfg(windows)]
+mod window_menu;
+
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
@@ -268,6 +273,10 @@ pub fn run() {
             .menu(app_menu)
             .on_menu_event(|app, event| on_app_menu(app, event.id.as_ref()));
     }
+    #[cfg(windows)]
+    {
+        builder = builder.manage(maximize_button::state());
+    }
     let app = builder
         .manage(WindowState::default())
         .plugin(tauri_plugin_http::init())
@@ -298,6 +307,11 @@ pub fn run() {
                 hide_window(window);
                 api.prevent_close();
             }
+            #[cfg(windows)]
+            WindowEvent::Resized(_) => {
+                maximize_button::follow(window);
+                window_menu::refresh(window);
+            }
             WindowEvent::ThemeChanged(theme) => {
                 let _ = window.set_background_color(Some(chrome_color(*theme)));
             }
@@ -306,7 +320,9 @@ pub fn run() {
         .invoke_handler(tauri::generate_handler![
             app_version,
             daemon_info,
-            set_appearance
+            set_appearance,
+            #[cfg(windows)]
+            maximize_button::place_maximize_button
         ])
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
