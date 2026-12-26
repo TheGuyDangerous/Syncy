@@ -48,6 +48,7 @@
     "windows": {
       "nsis": {
         "installerIcon": "icons/icon.ico",
+        "installerHooks": "installer/hooks.nsh",
         "sidebarImage": "installer/sidebar.bmp"
       }
     }

@@ -163,6 +163,8 @@ reaches its first release.
   icon and picture.
 
 ### Fixed
+- The Windows installer stops a running sync engine first. Before, an update kept
+  the old engine and an uninstall left it behind, still running.
 - The window no longer behaves like a web page: Select All and a drag across empty
   space no longer mark the whole window, the browser's menu and its keys for
   reload, print and find are off, and the scroll keys work from the sidebar.
