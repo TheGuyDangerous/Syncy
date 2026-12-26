@@ -65,6 +65,7 @@ func (t MessageType) String() string {
 const (
 	headerSize   = 6
 	MaxFrameSize = 16 << 20
+	firstRead    = 64 << 10
 )
 
 var (
@@ -100,11 +101,28 @@ func ReadFrame(r io.Reader) (Frame, error) {
 	if length > MaxFrameSize {
 		return Frame{}, ErrFrameTooLarge
 	}
-	payload := make([]byte, length)
-	if _, err := io.ReadFull(r, payload); err != nil {
+	payload, err := readPayload(r, int(length))
+	if err != nil {
 		return Frame{}, err
 	}
 	return Frame{Type: MessageType(hdr[0]), Payload: payload}, nil
+}
+
+func readPayload(r io.Reader, length int) ([]byte, error) {
+	payload := make([]byte, 0, min(length, firstRead))
+	for {
+		n, err := io.ReadFull(r, payload[len(payload):cap(payload)])
+		payload = payload[:len(payload)+n]
+		if err == io.EOF && length > 0 {
+			err = io.ErrUnexpectedEOF
+		}
+		if err != nil || len(payload) == length {
+			return payload, err
+		}
+		grown := make([]byte, len(payload), min(length, 2*len(payload)))
+		copy(grown, payload)
+		payload = grown
+	}
 }
 
 func WriteMessage(w io.Writer, typ MessageType, msg any) error {
@@ -145,6 +163,7 @@ type FileMeta struct {
 type IndexUpdate struct {
 	FolderID string     `json:"folder_id"`
 	Files    []FileMeta `json:"files"`
+	Unsent   []string   `json:"unsent,omitempty"`
 	Final    bool       `json:"final"`
 }
 
