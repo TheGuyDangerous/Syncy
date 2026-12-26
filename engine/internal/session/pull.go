@@ -7,6 +7,7 @@ import (
 	"net"
 	"os"
 
+	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
@@ -37,7 +38,7 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		local:    local,
 		blocks:   buildBlockIndex(local),
 		swept:    map[string]bool{},
-		stats:    Stats{Same: map[string]hashing.Hash{}, Seen: map[string]hashing.Hash{}, Failed: map[string]string{}, Skipped: local.Skipped},
+		stats:    Stats{Same: map[string]hashing.Hash{}, Agreed: map[string]core.Agreed{}, Failed: map[string]string{}, Skipped: local.Skipped},
 	}
 	for _, opt := range opts {
 		opt(&p.config)
@@ -73,9 +74,9 @@ func (p *puller) pullAll(files []protocol.FileMeta) error {
 		if !p.usable(rf) {
 			continue
 		}
-		err := p.pull(rf)
+		agreed, err := p.pull(rf)
 		if err == nil {
-			p.stats.Seen[rf.Path] = rf.Hash
+			p.stats.Agreed[rf.Path] = agreed
 			timeouts = 0
 			continue
 		}

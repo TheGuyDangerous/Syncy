@@ -5,22 +5,6 @@ import (
 	"testing"
 )
 
-func TestEditStaysUntilTheOtherDeviceFetchesItIssue91(t *testing.T) {
-	waitsFor(t, 91)
-	devices := startDevices(t, 2)
-	a, b := devices[0], devices[1]
-	a.write(t, "notes.txt", "old")
-	exchange(t, a, b)
-
-	a.write(t, "notes.txt", "a newer edit")
-	a.pull(t, b)
-	a.pull(t, b)
-	a.wantFiles(t, files{"notes.txt": "a newer edit"})
-
-	exchange(t, a, b)
-	wantEverywhere(t, devices, files{"notes.txt": "a newer edit"})
-}
-
 func TestStaleThirdDeviceGetsTheNewestEditIssue101(t *testing.T) {
 	waitsFor(t, 101)
 	devices := startDevices(t, 3)

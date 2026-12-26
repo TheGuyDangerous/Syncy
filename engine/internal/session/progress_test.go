@@ -4,7 +4,7 @@ import (
 	"slices"
 	"testing"
 
-	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 )
 
 type recorder struct {
@@ -29,7 +29,7 @@ func TestProgressMatchesWhatArrives(t *testing.T) {
 	writeFile(t, dst, "both.txt", []byte("ours"))
 
 	rec := &recorder{}
-	syncDirs(t, src, dst, WithBaseline(map[string]hashing.Hash{}), WithProgress(rec))
+	syncDirs(t, src, dst, WithAgreed(map[string]core.Agreed{}), WithProgress(rec))
 
 	want := int64(200_000 + len("theirs"))
 	if rec.files != 2 || rec.bytes != want || rec.received != want {
