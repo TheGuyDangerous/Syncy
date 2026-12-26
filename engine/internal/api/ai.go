@@ -48,6 +48,13 @@ func (s *Server) aiConfig() ai.Config {
 	return s.aiCfg
 }
 
+func (s *Server) withSavedKey(cfg ai.Config) ai.Config {
+	if saved := s.aiConfig(); cfg.APIKey == "" && cfg.SameProvider(saved) {
+		cfg.APIKey = saved.APIKey
+	}
+	return cfg
+}
+
 func viewOf(cfg ai.Config) aiConfigView {
 	return aiConfigView{
 		Enabled: cfg.Enabled,
@@ -68,11 +75,7 @@ func (s *Server) handleSaveAI(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	s.aiMu.Lock()
-	if incoming.APIKey == "" {
-		incoming.APIKey = s.aiCfg.APIKey
-	}
-	s.aiMu.Unlock()
+	incoming = s.withSavedKey(incoming)
 
 	if incoming.Enabled {
 		if err := incoming.Validate(); err != nil {
@@ -96,11 +99,7 @@ func (s *Server) handleTestAI(w http.ResponseWriter, r *http.Request) {
 		writeError(w, http.StatusBadRequest, "invalid JSON body")
 		return
 	}
-	s.aiMu.Lock()
-	if cfg.APIKey == "" {
-		cfg.APIKey = s.aiCfg.APIKey
-	}
-	s.aiMu.Unlock()
+	cfg = s.withSavedKey(cfg)
 	cfg.Enabled = true
 	if err := cfg.Validate(); err != nil {
 		writeError(w, http.StatusBadRequest, err.Error())
