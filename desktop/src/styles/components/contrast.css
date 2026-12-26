@@ -18,6 +18,15 @@
     border: 1px solid ButtonText;
   }
 
+  .btn--link {
+    border: 0;
+    text-decoration: underline;
+  }
+
+  svg {
+    forced-color-adjust: auto;
+  }
+
   .segmented button[aria-pressed="true"],
   .select-opt--active {
     outline: 2px solid Highlight;

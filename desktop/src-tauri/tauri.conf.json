@@ -21,7 +21,8 @@
         "center": true,
         "visible": false,
         "decorations": false,
-        "shadow": true
+        "shadow": true,
+        "scrollBarStyle": "fluentOverlay"
       }
     ],
     "security": {

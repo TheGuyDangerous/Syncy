@@ -1,5 +1,7 @@
 #[cfg(windows)]
 mod maximize_button;
+#[cfg(windows)]
+mod window_menu;
 
 use std::path::PathBuf;
 use std::sync::atomic::{AtomicBool, Ordering};
@@ -306,7 +308,10 @@ pub fn run() {
                 api.prevent_close();
             }
             #[cfg(windows)]
-            WindowEvent::Resized(_) => maximize_button::follow(window),
+            WindowEvent::Resized(_) => {
+                maximize_button::follow(window);
+                window_menu::refresh(window);
+            }
             WindowEvent::ThemeChanged(theme) => {
                 let _ = window.set_background_color(Some(chrome_color(*theme)));
             }

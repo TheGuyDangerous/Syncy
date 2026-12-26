@@ -76,13 +76,13 @@ html[data-platform="windows"] .dialog-box {
 
 .caption-btn:hover,
 [data-maximize-button="hover"] .caption-btn--maximize {
-  background: var(--fill);
+  background: var(--nav-hover);
   color: var(--text);
 }
 
 .caption-btn:active,
 [data-maximize-button="pressed"] .caption-btn--maximize {
-  background: var(--fill-hover);
+  background: var(--nav-active);
 }
 
 .caption-btn:focus-visible {
