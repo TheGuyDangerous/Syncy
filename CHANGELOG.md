@@ -181,6 +181,11 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- **An old version no longer replaces a newer edit.** Syncy now remembers for each
+  device and file what both had last. An edit, a new file or an undone change
+  stays until the other device has fetched it, also when that device is paused,
+  full or gone. When it is not clear which side is newer, both are kept. After
+  the update, files that differ between devices are kept in both versions once.
 - **Folders of any size sync to the end.** A round stopped after 99 files and
   went on only after a restart, and a folder with tens of thousands of files
   sent nothing while it counted as synced. The file list now goes out in parts.

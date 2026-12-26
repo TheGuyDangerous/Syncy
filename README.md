@@ -42,7 +42,7 @@ No cloud, no account, no subscription. Open source.
 | Pair devices with an invite code | Works | |
 | Encrypted connection, fixed identity per device | Works | |
 | Send only the changed parts of a file | Works | |
-| Two-way sync | In progress: new files and edits arrive, but an old version can replace a newer edit | [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
+| Two-way sync | Works for new and edited files | |
 | Check every file after the transfer | Works | |
 | Find devices on the local network | In progress: a device is contacted once, not again | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
 | Sync over the internet | In progress: needs an open port or a router that opens one, off by default | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |

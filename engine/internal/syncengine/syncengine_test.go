@@ -210,9 +210,9 @@ func TestEngineSyncBaselineAndConflict(t *testing.T) {
 	runSync(t, ctx, idA, idB, engA, engB, "f")
 
 	assertFile(t, dirB, "file.txt", []byte("v1"))
-	base, _ := storeB.GetSyncedBaseline("f")
-	if _, ok := base["file.txt"]; !ok {
-		t.Fatal("baseline should record file.txt after the first sync")
+	agreed, _ := storeB.Agreed("f", idA.ID())
+	if _, ok := agreed["file.txt"]; !ok {
+		t.Fatal("file.txt should be agreed after the first sync")
 	}
 
 	writeFile(t, dirA, "file.txt", []byte("edit-from-A"))

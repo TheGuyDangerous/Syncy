@@ -5,6 +5,7 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -12,7 +13,6 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/activity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
@@ -119,13 +119,13 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil {
 		return session.Stats{}, err
 	}
-	baseline, err := e.store.GetSyncedBaseline(folder.ID)
+	agreed, err := e.store.Agreed(folder.ID, conn.Peer())
 	if err != nil {
 		return session.Stats{}, err
 	}
 	versions := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
 	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index,
-		session.WithBaseline(baseline),
+		session.WithAgreed(agreed),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
 		session.WithPermission(func() bool { return e.receives(folder.ID) }),
@@ -134,19 +134,8 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil && conn.Lost() {
 		err = fmt.Errorf("lost the connection to the device: %w", err)
 	}
-	if err != nil {
-		return stats, err
-	}
-
-	merged, err := e.ScanFolder(folder)
-	if err != nil {
-		return stats, err
-	}
-	agreed := agreedHashes(folder, merged.Index, baseline, stats)
-	if err := e.store.SetSyncedBaseline(folder.ID, agreed); err != nil {
-		return stats, err
-	}
-	return stats, nil
+	maps.DeleteFunc(stats.Agreed, func(path string, now core.Agreed) bool { return agreed[path] == now })
+	return stats, errors.Join(err, e.store.SaveAgreed(folder, conn.Peer(), stats.Agreed))
 }
 
 func (e *Engine) scan(dir string) (*scanner.Index, error) {
@@ -157,14 +146,6 @@ func (e *Engine) scan(dir string) (*scanner.Index, error) {
 		return nil, err
 	}
 	return sc.Scan(dir)
-}
-
-func indexHashes(idx *scanner.Index) map[string]hashing.Hash {
-	out := make(map[string]hashing.Hash, len(idx.Files))
-	for path, fi := range idx.Files {
-		out[path] = fi.Hash
-	}
-	return out
 }
 
 type Conflict struct {

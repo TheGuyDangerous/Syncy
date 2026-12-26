@@ -3,6 +3,7 @@ package session
 import (
 	"errors"
 
+	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
@@ -15,19 +16,20 @@ func (p *puller) decide(rf protocol.FileMeta) resolution {
 	if hasLocal && lf.Hash == rf.Hash {
 		return keepLocal
 	}
-	if !hasLocal || p.baseline == nil {
+	if !hasLocal || p.agreed == nil {
 		return takeRemote
 	}
-	action := classify(lf.Hash, rf.Hash, p.baseline[rf.Path])
+	action := classify(lf, rf, p.agreed[rf.Path])
 	if action == conflictCopy && hasConflictCopy(p.local, rf) {
 		return keepLocal
 	}
 	return action
 }
 
-func (p *puller) pull(rf protocol.FileMeta) error {
+func (p *puller) pull(rf protocol.FileMeta) (core.Agreed, error) {
+	agreed := core.Agreed{Hash: rf.Hash, TimeThere: rf.ModUnix}
 	if !fsafe.Syncable(rf.Path) {
-		return errName
+		return agreed, errName
 	}
 	lf, hasLocal := p.local.Files[rf.Path]
 	target := rf.Path
@@ -36,8 +38,9 @@ func (p *puller) pull(rf protocol.FileMeta) error {
 	case keepLocal:
 		if lf.Hash == rf.Hash {
 			p.stats.Same[rf.Path] = rf.Hash
+			agreed.TimeHere = lf.ModTime.UnixNano()
 		}
-		return nil
+		return agreed, nil
 	case conflictCopy:
 		target = freeConflictName(p.root, rf.Path, p.localID)
 	case takeRemote:
@@ -45,9 +48,9 @@ func (p *puller) pull(rf protocol.FileMeta) error {
 			known = &lf
 		}
 	}
-	err := p.transfer(rf, target, known)
+	modified, err := p.transfer(rf, target, known)
 	if err != nil && !errors.Is(err, errSame) {
-		return err
+		return agreed, err
 	}
 	if err == nil {
 		p.stats.FilesUpdated++
@@ -56,8 +59,9 @@ func (p *puller) pull(rf protocol.FileMeta) error {
 	if target != rf.Path {
 		p.stats.Conflicts++
 		p.progress.Conflict(target)
-		return nil
+		return agreed, nil
 	}
 	p.stats.Same[rf.Path] = rf.Hash
-	return nil
+	agreed.TimeHere = modified
+	return agreed, nil
 }
