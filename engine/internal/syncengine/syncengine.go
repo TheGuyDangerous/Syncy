@@ -2,11 +2,14 @@ package syncengine
 
 import (
 	"context"
+	"errors"
+	"fmt"
 	"io/fs"
 	"path/filepath"
 	"strings"
 	"sync"
 
+	"github.com/TheGuyDangerous/Syncy/engine/internal/activity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
@@ -21,22 +24,29 @@ import (
 const maxVersions = 10
 
 type Engine struct {
-	id    *identity.Identity
-	store *metadata.Store
+	id       *identity.Identity
+	store    *metadata.Store
+	activity *activity.Tracker
 
 	epMu sync.RWMutex
 	eps  func() []string
 }
 
 func New(id *identity.Identity, store *metadata.Store) *Engine {
-	return &Engine{id: id, store: store}
+	return &Engine{id: id, store: store, activity: activity.New()}
 }
 
 func (e *Engine) ID() core.DeviceID { return e.id.ID() }
 
-func (e *Engine) AddFolder(f core.Folder) error { return e.store.PutFolder(f) }
+func (e *Engine) AddFolder(f core.Folder) error {
+	defer e.activity.ForgetFolder(f.ID)
+	return e.store.PutFolder(f)
+}
 
-func (e *Engine) RemoveFolder(id string) error { return e.store.RemoveFolder(id) }
+func (e *Engine) RemoveFolder(id string) error {
+	defer e.activity.ForgetFolder(id)
+	return e.store.RemoveFolder(id)
+}
 
 func (e *Engine) Folders() ([]core.Folder, error) { return e.store.ListFolders() }
 
@@ -79,39 +89,61 @@ func (e *Engine) FolderSnapshot() (map[string]session.Folder, error) {
 	return out, nil
 }
 
+func (e *Engine) Activity() *activity.Tracker { return e.activity }
+
 func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID string) (session.Stats, error) {
 	folder, err := e.store.GetFolder(folderID)
 	if err != nil {
+		if !errors.Is(err, metadata.ErrNotFound) {
+			e.activity.FolderRead(folderID, err)
+		}
 		return session.Stats{}, err
 	}
 	if !folder.Receives() {
 		return session.Stats{}, ErrNotReceiving
 	}
-	idx, err := e.scan(folder.Path)
+	run := e.activity.Start(folderID, conn.Peer())
+	stats, err := e.pull(ctx, conn, folder, run)
+	if errors.Is(err, session.ErrNotOffered) || errors.Is(err, session.ErrNotPermitted) {
+		run.Skip(err)
+	} else if err != nil {
+		run.Finish(err)
+	} else {
+		run.Finish(stats.LeftOut())
+	}
+	return stats, err
+}
+
+func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Folder, run *activity.Run) (session.Stats, error) {
+	local, err := e.ScanFolder(folder)
 	if err != nil {
 		return session.Stats{}, err
 	}
-	baseline, err := e.store.GetSyncedBaseline(folderID)
+	baseline, err := e.store.GetSyncedBaseline(folder.ID)
 	if err != nil {
 		return session.Stats{}, err
 	}
 	versions := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
-	stats, err := session.Pull(ctx, conn, folderID, folder.Path, idx,
+	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index,
 		session.WithBaseline(baseline),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
-		session.WithPermission(func() bool { return e.receives(folderID) }),
+		session.WithPermission(func() bool { return e.receives(folder.ID) }),
+		session.WithProgress(run),
 	)
+	if err != nil && conn.Lost() {
+		err = fmt.Errorf("lost the connection to the device: %w", err)
+	}
 	if err != nil {
 		return stats, err
 	}
 
-	newIdx, err := e.scan(folder.Path)
+	merged, err := e.ScanFolder(folder)
 	if err != nil {
 		return stats, err
 	}
-	agreed := agreedHashes(folder, newIdx, baseline, stats)
-	if err := e.store.SetSyncedBaseline(folderID, agreed); err != nil {
+	agreed := agreedHashes(folder, merged.Index, baseline, stats)
+	if err := e.store.SetSyncedBaseline(folder.ID, agreed); err != nil {
 		return stats, err
 	}
 	return stats, nil

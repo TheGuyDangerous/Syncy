@@ -19,9 +19,8 @@ The [roadmap board](https://github.com/users/TheGuyDangerous/projects/4) shows e
 | Branch | Purpose |
 | --- | --- |
 | `main` | Always builds. Releases are tagged here. |
-| `flutter` | The Android app, until it moves to `mobile/` in `main` ([#89](https://github.com/TheGuyDangerous/Syncy/issues/89)). |
 
-Branch from `main`, open a pull request into `main`. Changes to the Android app go into `flutter` until the move.
+Branch from `main`, open a pull request into `main`.
 
 ## What you need
 
@@ -29,7 +28,7 @@ Branch from `main`, open a pull request into `main`. Changes to the Android app 
 | --- | --- |
 | `engine/` | Go 1.26.2 or newer |
 | `desktop/` | Go as above, Rust (stable), Node 22.22.2+, 24.15+ or 26+, and the [Tauri packages for your system](https://tauri.app/start/prerequisites/) |
-| Android app | Flutter 3.24.3 and Java 17. It does not build with newer versions yet ([#89](https://github.com/TheGuyDangerous/Syncy/issues/89)). |
+| `mobile/` | Flutter 3.50.4, Java 17 and the Android SDK |
 
 ## Engine
 
@@ -60,6 +59,19 @@ npm run tauri dev
 ```
 
 `npm run tauri dev` builds the engine first and starts the app with it.
+
+## Android app
+
+```bash
+cd mobile
+flutter pub get
+dart format .
+flutter analyze
+flutter test
+flutter build apk --release --split-per-abi
+```
+
+CI runs the same steps when something in `mobile/` changes.
 
 ## Commits
 

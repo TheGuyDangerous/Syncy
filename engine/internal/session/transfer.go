@@ -78,6 +78,7 @@ func (p *puller) fill(tmp *os.File, rf protocol.FileMeta) error {
 	}
 	return requestBlocks(p.ctx, p.conn, p.timeout, req, func(ref protocol.BlockRef, data []byte) error {
 		p.stats.BlocksFetched++
+		p.progress.Received(len(data))
 		_, err := tmp.WriteAt(data, ref.Offset)
 		return err
 	})

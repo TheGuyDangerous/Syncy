@@ -44,6 +44,7 @@ func GenerateToken() (string, error) {
 
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /status", s.handleStatus)
+	s.mux.HandleFunc("GET /events", s.handleEvents)
 	s.mux.HandleFunc("GET /folders", s.handleListFolders)
 	s.mux.HandleFunc("POST /folders", s.handleAddFolder)
 	s.mux.HandleFunc("DELETE /folders/{id}", s.handleRemoveFolder)
@@ -91,30 +92,6 @@ func (s *Server) authorized(r *http.Request) bool {
 		return false
 	}
 	return subtle.ConstantTimeCompare([]byte(h[len(prefix):]), []byte(s.token)) == 1
-}
-
-type statusResponse struct {
-	DeviceID string `json:"device_id"`
-	Folders  int    `json:"folders"`
-	Devices  int    `json:"devices"`
-}
-
-func (s *Server) handleStatus(w http.ResponseWriter, _ *http.Request) {
-	folders, err := s.engine.Folders()
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	devices, err := s.engine.Devices()
-	if err != nil {
-		writeError(w, http.StatusInternalServerError, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, statusResponse{
-		DeviceID: string(s.engine.ID()),
-		Folders:  len(folders),
-		Devices:  len(devices),
-	})
 }
 
 func (s *Server) handleListFolders(w http.ResponseWriter, _ *http.Request) {

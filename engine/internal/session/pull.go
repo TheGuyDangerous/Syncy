@@ -30,7 +30,7 @@ type puller struct {
 
 func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, local *scanner.Index, opts ...Option) (Stats, error) {
 	p := &puller{
-		config:   config{timeout: requestTimeout},
+		config:   config{timeout: requestTimeout, progress: silent{}},
 		ctx:      ctx,
 		conn:     conn,
 		folderID: folderID,
@@ -58,32 +58,37 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 	for _, path := range remote.Unsent {
 		p.stats.Failed[path] = "the other device could not read it"
 	}
+	p.progress.Planned(p.outstanding(remote.Files))
 	err = p.pullAll(remote.Files)
 	return p.stats, err
 }
 
+func (p *puller) usable(rf protocol.FileMeta) bool {
+	return !rf.Deleted && !p.local.Unknown(rf.Path)
+}
+
 func (p *puller) pullAll(files []protocol.FileMeta) error {
-	silent := 0
+	timeouts := 0
 	for _, rf := range files {
-		if rf.Deleted || p.local.Unknown(rf.Path) {
+		if !p.usable(rf) {
 			continue
 		}
 		err := p.pull(rf)
 		if err == nil {
 			p.stats.Seen[rf.Path] = rf.Hash
-			silent = 0
+			timeouts = 0
 			continue
 		}
-		if errors.Is(err, ErrNotPermitted) {
+		if errors.Is(err, ErrNotPermitted) || errors.Is(err, ErrNotOffered) {
 			return err
 		}
 		p.stats.Failed[rf.Path] = fsafe.Reason(err)
 		if timeout, ok := errors.AsType[net.Error](err); ok && timeout.Timeout() {
-			silent++
+			timeouts++
 		} else {
-			silent = 0
+			timeouts = 0
 		}
-		if p.ctx.Err() != nil || p.conn.Closed() || silent == maxSilentRequests {
+		if p.ctx.Err() != nil || p.conn.Lost() || timeouts == maxSilentRequests {
 			return err
 		}
 	}

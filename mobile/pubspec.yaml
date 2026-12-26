@@ -1,0 +1,32 @@
+name: syncy
+description: "Syncy for Android"
+publish_to: 'none'
+version: 1.0.0+1
+
+environment:
+  sdk: ^3.14.0
+
+dependencies:
+  flutter:
+    sdk: flutter
+  cupertino_icons: ^1.0.8
+  http: ^1.2.2
+  shared_preferences: ^2.3.3
+  material_ui: ^1.14.0
+
+dev_dependencies:
+  flutter_test:
+    sdk: flutter
+  flutter_lints: ^6.0.0
+  flutter_launcher_icons: ^0.14.1
+
+flutter_launcher_icons:
+  android: true
+  ios: false
+  image_path: "assets/icon/syncy-icon.png"
+  min_sdk_android: 24
+  adaptive_icon_background: "#0c0f16"
+  adaptive_icon_foreground: "assets/icon/syncy-icon-fg.png"
+
+flutter:
+  uses-material-design: true

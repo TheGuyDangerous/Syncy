@@ -25,6 +25,7 @@ type config struct {
 	baseline map[string]hashing.Hash
 	localID  core.DeviceID
 	timeout  time.Duration
+	progress Progress
 	allowed  func() bool
 }
 

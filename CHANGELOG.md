@@ -8,6 +8,11 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- The engine reports what it is doing. `GET /status` now has the state of each
+  folder and device (idle, syncing, up to date or failed) with the last success,
+  files and bytes left, speed and last error, and says whether the sync port is
+  open. `GET /events` sends the same as live events. Sync errors are no longer
+  dropped. See `docs/control-api.md`.
 - Initial project foundation: README, architecture overview, roadmap, license
   (MPL‑2.0), contribution guide, security policy and code of conduct.
 - Continuous integration skeleton and issue / pull‑request templates.
@@ -168,14 +173,15 @@ reaches its first release.
   system's height, scroll bars show up only while you scroll, and high contrast
   covers the window buttons, links and pictures. The installer has the Syncy
   icon and picture.
+- The Android app moved from its own branch into `mobile/` and builds with the
+  current Flutter.
 
 ### Fixed
 - **Folders of any size sync to the end.** A round stopped after 99 files and
   went on only after a restart, and a folder with tens of thousands of files
   sent nothing while it counted as synced. The file list now goes out in parts.
 - One file that cannot be read, stored or sent no longer stops its folder. The
-  others arrive, and the engine keeps the name and the reason of each file that
-  failed.
+  others arrive, and the sync state says how many files were left out and why.
 - A device that stops answering ends a request after a minute instead of
   blocking the sync for good. A long scan on the other side does not count.
 - Two transfers of the same file at once no longer share an unfinished file. Each
@@ -184,6 +190,9 @@ reaches its first release.
 - A file that you change or add while a sync is running is kept.
 - Links inside a shared folder are left alone and listed as skipped. A shared
   folder that is itself reached through a link is no longer seen as empty.
+- Changing a file no longer deletes the kept copies of a file with a similar name,
+  such as `notes` and `notes.txt`, and the list of versions shows only copies of
+  the chosen file. Copies that already exist can still be read.
 - Send only, Receive only and Paused do what they say. A send only folder never
   takes changes from other devices, a receive only folder keeps its own changes
   on the device, and a paused folder does neither. A change of the setting counts
