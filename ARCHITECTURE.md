@@ -42,7 +42,8 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | Package | Job |
 | --- | --- |
 | `daemon` | Starts the parts, accepts and opens connections, checks who may ask for what. |
-| `api` | The control API for the apps. |
+| `api` | The [control API](./docs/control-api.md) for the apps. |
+| `activity` | What the engine is doing right now: sync state, progress and live events. |
 | `syncengine` | Folders, devices, friends, and one sync round for a folder. |
 | `session` | The two sides of a round: file list, file parts, checking and replacing. |
 | `scanner` | Reads a folder into an index. Can also compare two indexes. |
