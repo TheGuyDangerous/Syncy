@@ -84,4 +84,7 @@ func TestEditStaysAfterTheOtherSideCouldNotReadItsFolder(t *testing.T) {
 	}
 	pull()
 	assertFile(t, dirB, "sub/doc.txt", []byte("edit"))
+	if entries, _ := os.ReadDir(filepath.Join(dirB, "sub")); len(entries) != 1 {
+		t.Errorf("sub holds %v, want only doc.txt", entries)
+	}
 }

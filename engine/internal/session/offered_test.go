@@ -33,7 +33,7 @@ func TestOnlyOfferedBlocksAreSent(t *testing.T) {
 
 	for _, ref := range []protocol.BlockRef{
 		{Length: -1, Hash: hash}, {Length: math.MaxInt, Hash: hash}, {Length: 6, Hash: hash},
-		{Offset: -1, Length: 5, Hash: hash}, {Offset: math.MaxInt64, Length: 5, Hash: hash}, {Offset: 1, Length: 4},
+		{Offset: -1, Length: 5, Hash: hash}, {Offset: math.MaxInt64, Length: 5, Hash: hash}, {Offset: 1, Length: 4, Hash: hashing.OfString("ello")},
 	} {
 		if data, err := askBlock(ctx, conn, "a.txt", ref); err == nil {
 			t.Errorf("%+v was answered with %q", ref, data)
@@ -62,5 +62,24 @@ func TestFilesBehindLinksAreNotSent(t *testing.T) {
 	ref := protocol.BlockRef{Length: 5, Hash: hashing.OfString("hello")}
 	if data, err := askBlock(testContext(t), connectTo(t, source), "sub/a.txt", ref); err == nil {
 		t.Errorf("answered with %q", data)
+	}
+}
+
+func TestAFaultStaysInsideItsRequest(t *testing.T) {
+	src := t.TempDir()
+	writeFile(t, src, "a.txt", []byte("hello"))
+	good := share(t, src)
+	conn := connectTo(t, func(id string) (Folder, bool) {
+		if id == "broken" {
+			return Folder{ID: id, Dir: src}, true
+		}
+		return good(id)
+	})
+	ctx := testContext(t)
+	if _, err := requestIndex(ctx, conn, requestTimeout, "broken"); err == nil {
+		t.Error("the broken folder was answered")
+	}
+	if index, err := requestIndex(ctx, conn, requestTimeout, "f"); err != nil || len(index.Files) != 1 {
+		t.Errorf("the next request gave %+v, err %v", index, err)
 	}
 }
