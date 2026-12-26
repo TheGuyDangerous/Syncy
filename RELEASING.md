@@ -5,7 +5,7 @@ A release is made by pushing a tag. [`release.yml`](./.github/workflows/release.
 ## Cut a release
 
 1. CI on `main` is green.
-2. In [CHANGELOG.md](./CHANGELOG.md) put a line such as `## [0.2.0-alpha] - 2027-01-15` below `## [Unreleased]` and merge it. The text under it becomes the release notes.
+2. In [CHANGELOG.md](./CHANGELOG.md) put a line such as `## [0.2.0-alpha] - 2027-01-15` below `## [Unreleased]` and merge it, without `[skip ci]` in the merge message. The text under it becomes the release notes.
 3. Do a trial run. It builds and checks everything and publishes nothing. The files are at the bottom of the run, under `release`.
 
    ```bash
@@ -13,10 +13,11 @@ A release is made by pushing a tag. [`release.yml`](./.github/workflows/release.
    ```
 
 4. Install one of these files and try it.
-5. Push the tag:
+5. Push the tag. The newest commit of `main` must not say `[skip ci]`: GitHub ignores a tag on such a commit, and no release is built.
 
    ```bash
    git checkout main && git pull
+   git log -1
    git tag v0.2.0-alpha
    git push origin v0.2.0-alpha
    ```
