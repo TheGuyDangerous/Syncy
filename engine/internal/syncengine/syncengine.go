@@ -3,6 +3,7 @@ package syncengine
 import (
 	"context"
 	"errors"
+	"fmt"
 	"io/fs"
 	"maps"
 	"path/filepath"
@@ -131,6 +132,9 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 		session.WithPermission(func() bool { return e.receives(folder.ID) }),
 		session.WithProgress(run),
 	)
+	if err != nil && conn.Lost() {
+		err = fmt.Errorf("lost the connection to the device: %w", err)
+	}
 	if err != nil {
 		return stats, err
 	}

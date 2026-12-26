@@ -8,6 +8,8 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/activity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
 
 func statusOf(t *testing.T, d *Daemon) activity.Status {
@@ -67,5 +69,19 @@ func TestUnreachableDeviceKeepsTheReason(t *testing.T) {
 	}
 	if peer := statusOf(t, a.Daemon).Peers[0]; !strings.Contains(peer.LastError, "cannot reach the device") {
 		t.Errorf("peer = %+v, want the reason", peer)
+	}
+}
+
+func TestLostConnectionIsNamedInPlainWords(t *testing.T) {
+	devices := startDevices(t, 2)
+	a, b := devices[0], devices[1]
+	conn, err := transport.Dial(t.Context(), a.id, b.addr, identity.ExpectPeer(b.DeviceID()))
+	if err != nil {
+		t.Fatalf("Dial: %v", err)
+	}
+	conn.Close()
+	_, _ = a.engine.PullFolder(t.Context(), conn, sharedFolder)
+	if s := statusOf(t, a.Daemon).Syncs[0]; s.State != activity.Failed || !strings.Contains(s.LastError, "lost the connection to the device") {
+		t.Errorf("status = %+v, want failed with the lost connection", s)
 	}
 }
