@@ -11,6 +11,8 @@ reaches its first release.
 - Each folder in the desktop app has buttons to pause and resume it, to edit its
   name and direction, and to show it in Finder, File Explorer or the file manager.
   The engine has `PATCH /folders/{id}` for the same changes.
+  After a change of the direction, a file that differs on both sides is kept
+  twice when it is not certain which one is newer.
 - The engine reports what it is doing. `GET /status` now has the state of each
   folder and device (idle, syncing, up to date or failed) with the last success,
   files and bytes left, speed and last error, and says whether the sync port is

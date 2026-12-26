@@ -18,6 +18,16 @@ func (e *Engine) AddFolder(f core.Folder) error {
 	if err := checkFolderPath(f, folders); err != nil {
 		return err
 	}
+	if f.Direction == "" {
+		f.Direction = core.SendReceive
+	}
+	for _, before := range folders {
+		if before.ID == f.ID {
+			if err := e.keepBothAfterSwitch(before, f); err != nil {
+				return err
+			}
+		}
+	}
 	defer e.activity.ForgetFolder(f.ID)
 	return e.store.PutFolder(f)
 }
@@ -39,6 +49,9 @@ func (e *Engine) EditFolder(id string, edit FolderEdit) (core.Folder, error) {
 	if edit.Paused != nil {
 		after.Paused = *edit.Paused
 	}
+	if err := e.keepBothAfterSwitch(before, after); err != nil {
+		return core.Folder{}, err
+	}
 	if err := e.store.PutFolder(after); err != nil {
 		return core.Folder{}, err
 	}
@@ -53,4 +66,11 @@ func (e *Engine) RemoveFolder(id string) error {
 	defer e.folderMu.Unlock()
 	defer e.activity.ForgetFolder(id)
 	return e.store.RemoveFolder(id)
+}
+
+func (e *Engine) keepBothAfterSwitch(before, after core.Folder) error {
+	if before.Direction == after.Direction || before.Direction == core.ReceiveOnly {
+		return nil
+	}
+	return e.store.SetSyncedBaseline(before.ID, nil)
 }
