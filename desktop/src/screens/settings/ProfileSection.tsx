@@ -32,8 +32,7 @@ export function ProfileSection() {
               autoComplete="off"
             />
             <p className="field-help" id={helpId}>
-              Shown in the sidebar. Your name and avatar stay on this device and are not sent to
-              friends.
+              Your name and avatar stay on this device. Friends don't see them.
             </p>
           </div>
         </div>

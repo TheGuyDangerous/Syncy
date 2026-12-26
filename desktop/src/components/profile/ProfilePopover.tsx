@@ -2,6 +2,7 @@ import { useRef, useState } from "react";
 import { shortId } from "../../lib/format";
 import { getPlatform } from "../../lib/useWindow";
 import { CopyButton } from "../CopyButton";
+import { Icon } from "../Icon";
 import type { EngineSummary } from "./engineSummary";
 
 function DeviceIdLine({ id }: { id: string }) {
@@ -33,9 +34,11 @@ function DeviceIdLine({ id }: { id: string }) {
 export function ProfilePopover({
   summary,
   deviceId,
+  onSettings,
 }: {
   summary: EngineSummary;
   deviceId?: string;
+  onSettings: () => void;
 }) {
   return (
     <div className="popover" role="group" aria-label="This device">
@@ -44,10 +47,13 @@ export function ProfilePopover({
         <p className="popover-detail">{summary.detail}</p>
       </div>
       {deviceId ? <DeviceIdLine id={deviceId} /> : null}
-      <p className="popover-row popover-hint">
-        <span>Settings</span>
-        <kbd>{getPlatform() === "macos" ? "⌘," : "Ctrl+,"}</kbd>
-      </p>
+      <div className="popover-row">
+        <button type="button" className="popover-link" onClick={onSettings}>
+          <Icon name="settings" />
+          <span>Settings</span>
+          <kbd>{getPlatform() === "macos" ? "⌘," : "Ctrl+,"}</kbd>
+        </button>
+      </div>
     </div>
   );
 }

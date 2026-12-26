@@ -37,7 +37,7 @@ html[data-platform="windows"] .empty-tile {
 }
 
 .empty-hint {
-  max-width: 44ch;
+  max-width: 36ch;
   color: var(--text-2);
   text-wrap: balance;
   padding-bottom: 20px;

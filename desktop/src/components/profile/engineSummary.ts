@@ -39,8 +39,6 @@ export function engineSummary(
   return {
     mark: "ok",
     line: "Running",
-    detail: known
-      ? "No conflicts, and no one is waiting for an answer."
-      : "The sync engine answers.",
+    detail: known ? "No conflicts and no open requests." : "The sync engine answers.",
   };
 }

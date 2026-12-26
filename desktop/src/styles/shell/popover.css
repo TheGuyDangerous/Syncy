@@ -26,6 +26,18 @@
   height: 8px;
 }
 
+@media (max-height: 639px) {
+  .popover {
+    left: calc(100% + 6px);
+    bottom: 0;
+  }
+
+  .popover::after {
+    inset: 0 100% 0 -8px;
+    height: auto;
+  }
+}
+
 .popover-title {
   font-size: 14px;
   line-height: 20px;
@@ -49,13 +61,31 @@
   color: var(--text-2);
 }
 
-.popover-hint {
-  justify-content: space-between;
-  color: var(--text-3);
+.popover-link {
+  flex: 1;
+  height: 28px;
+  margin: -4px -8px -8px;
+  padding: 0 8px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  border-radius: var(--r-row);
+  color: var(--text-2);
+}
+
+.popover-link:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.popover-link:active {
+  background: var(--fill-hover);
 }
 
 .popover kbd {
+  margin-left: auto;
   font: inherit;
+  color: var(--text-3);
 }
 
 @keyframes popover-in {
