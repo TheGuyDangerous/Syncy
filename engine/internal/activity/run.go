@@ -43,9 +43,8 @@ func (r *Run) Received(bytes int) {
 	defer r.t.mu.Unlock()
 	r.received += int64(bytes)
 	r.sync.BytesLeft = max(0, r.sync.BytesLeft-int64(bytes))
-	if elapsed := time.Since(r.planned); elapsed > 0 {
-		r.sync.BytesPerSecond = int64(float64(r.received) / elapsed.Seconds())
-	}
+	elapsed := max(time.Since(r.planned), time.Millisecond)
+	r.sync.BytesPerSecond = int64(float64(r.received) / elapsed.Seconds())
 	if time.Since(r.reported) >= progressInterval {
 		r.reported = time.Now()
 		r.emit(Event{Type: Progress})
