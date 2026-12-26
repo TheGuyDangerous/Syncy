@@ -3,22 +3,30 @@
   animation-duration: 400ms;
 }
 
+.logs-first {
+  animation-delay: 200ms;
+}
+
+.logs-second {
+  animation-delay: 320ms;
+}
+
 .logs-prompt {
   --from: translateX(-6px);
   animation-duration: 300ms;
-  animation-delay: 240ms;
+  animation-delay: 440ms;
 }
 
 .logs-line {
-  animation-delay: 560ms;
+  animation-delay: 640ms;
   animation-duration: 440ms;
   animation-timing-function: steps(5);
 }
 
 .logs-cursor {
   animation:
-    art-show 240ms var(--ease) 240ms backwards,
-    logs-type 440ms steps(5) 560ms backwards;
+    art-show 240ms var(--ease) 440ms backwards,
+    logs-type 440ms steps(5) 640ms backwards;
 }
 
 .logs-blink {
@@ -27,7 +35,7 @@
 
 @keyframes logs-type {
   from {
-    transform: translateX(-14px);
+    transform: translateX(-12.25px);
   }
 }
 

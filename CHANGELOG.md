@@ -157,6 +157,11 @@ reaches its first release.
 - Page titles are level with the first entry of the sidebar, with more room above
   them, and every empty page has the same centred picture, title and hint. With no
   conflicts, two copies of a file slide together into one.
+- **Every empty page tells its own small story** the way "No conflicts" does, once
+  per visit and then still: a sheet slips into a folder, two devices find each
+  other, one circle shares with two, versions settle into a stack, a clock turns
+  back, a log line is typed. With reduced motion the finished picture is there at
+  once.
 - Icons are from **Iconsax** (MIT, see `desktop/public/licenses/iconsax.txt`).
 - **Windows 11 manners.** Resting on Maximize opens Snap Layouts, a right click on
   the title strip opens the window menu, the strip and its buttons have the

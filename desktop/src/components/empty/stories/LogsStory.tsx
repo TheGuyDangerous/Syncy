@@ -1,17 +1,18 @@
 export function LogsStory() {
   return (
     <g transform="translate(52 50)">
-      <path
-        className="art-body art-in logs-window"
-        d="M-8.7 29H8.7C23.2 29 29 23.2 29 8.7V-8.7C29-23.2 23.2-29 8.7-29H-8.7C-23.2-29-29-23.2-29-8.7V8.7C-29 23.2-23.2 29-8.7 29Z"
-      />
-      <path
-        className="art-in logs-prompt"
-        d="M-17-7.5l5.7 5.4c1.2 1.15 1.2 3.05 0 4.2l-5.7 5.4"
-      />
-      <path className="art-faint art-draw logs-line" pathLength="100" d="M-4.5 0H9.5" />
+      <g className="art-in logs-window">
+        <path
+          className="art-body"
+          d="M-8.8 29.25H8.8C23.3 29.25 29.25 23.3 29.25 8.8V-8.8C29.25-23.3 23.3-29.25 8.8-29.25H-8.8C-23.3-29.25-29.25-23.3-29.25-8.8V8.8C-29.25 23.3-23.3 29.25-8.8 29.25Z"
+        />
+        <path className="art-faint art-draw logs-first" pathLength="100" d="M-15.25-14.75h30.5" />
+        <path className="art-faint art-draw logs-second" pathLength="100" d="M-15.25-2.25h20" />
+      </g>
+      <path className="art-in logs-prompt" d="M-15.25 5.25l5 5-5 5" />
+      <path className="art-faint art-draw logs-line" pathLength="100" d="M-3.75 10.25H8.5" />
       <g className="logs-cursor">
-        <path className="art-note logs-blink" d="M16.5-7.5v15" />
+        <path className="art-note logs-blink" d="M15 4.5V16" />
       </g>
     </g>
   );

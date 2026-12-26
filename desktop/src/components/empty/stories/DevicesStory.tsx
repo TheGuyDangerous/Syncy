@@ -2,17 +2,17 @@ export function DevicesStory() {
   return (
     <g transform="translate(52 50)">
       <g className="art-body art-in devices-monitor">
-        <path d="M-28.68-14h23.33C2.13-14 4-12.13 4-4.68v13.29c0 7.48-1.87 9.32-9.32 9.32h-23.36C-36.13 17.96-38 16.09-38 8.64V-4.68C-38-12.13-36.13-14-28.68-14Z" />
-        <path className="art-open" d="M-17 17.96V28M-26.45 28h18.9" />
-        <path className="art-faint" d="M-37.25 9.1h40.5" />
+        <path d="M-28.9-14.25H-5.6C1.85-14.25 3.75-12.35 3.75-4.9V8.9C3.75 16.35 1.85 18.25-5.6 18.25H-28.9C-36.35 18.25-38.25 16.35-38.25 8.9V-4.9C-38.25-12.35-36.35-14.25-28.9-14.25Z" />
+        <path className="art-open" d="M-17.25 18.25v10M-26.75 28.25h19" />
+        <path className="art-faint" d="M-36.75 9.25h39" />
       </g>
       <g className="art-body art-in devices-phone">
-        <path d="M24-10h6c6 0 8 2 8 8v22c0 6-2 8-8 8h-6c-6 0-8-2-8-8V-2c0-6 2-8 8-8Z" />
-        <path className="art-faint" d="M24.5 21.5h5" />
+        <path d="M23.75-14.25h6.5c6 0 8 2 8 8v26.5c0 6-2 8-8 8h-6.5c-6 0-8-2-8-8V-6.25c0-6 2-8 8-8Z" />
+        <path className="art-faint" d="M24.25 22.25h5.5" />
       </g>
-      <path className="art-note art-draw devices-link" pathLength="100" d="M-17-20c3-8 11-11.5 22-11.5" />
-      <path className="art-note art-draw devices-link" pathLength="100" d="M27-16c-3-10-11-15.5-22-15.5" />
-      <circle className="art-dot art-pop" cx="5" cy="-31.5" r="3.5" />
+      <path className="art-note art-draw devices-link" pathLength="100" d="M-17.25-20.25A27.4 27.4 0 0 1 4.88-31.5" />
+      <path className="art-note art-draw devices-link" pathLength="100" d="M27-20.25A27.4 27.4 0 0 0 4.88-31.5" />
+      <circle className="art-dot art-pop" cx="4.88" cy="-31.5" r="3.5" />
     </g>
   );
 }
