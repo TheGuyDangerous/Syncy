@@ -17,12 +17,20 @@ it.each([
   ["lost the connection to the device: timeout: no recent network activity", "The connection was lost."],
   ["write /a/.part: no space left on device", "The disk is full."],
   [
-    "files left out: 1, such as a/b.txt: open /x/a/b.txt: permission denied",
-    "a/b.txt was left out. Syncy isn't allowed to change it.",
+    "files left out: 1, such as a/b.txt: permission denied",
+    "a/b.txt was left out. Syncy isn't allowed to open or change it.",
   ],
   [
     "files left out: 12, such as b.txt: the content that arrived does not match the file list",
     "12 files were left out, such as b.txt. The content that arrived does not match the file list.",
+  ],
+  [
+    "files left out: 1, such as a/note: one.txt: permission denied",
+    "a/note: one.txt was left out. Syncy isn't allowed to open or change it.",
+  ],
+  [
+    "files left out: 1, such as ../b.txt: fsafe: path escapes its root",
+    "../b.txt was left out. Path escapes its root.",
   ],
   ["the other device did not send it", "The other device did not send it."],
   ["session: got ack instead of index", "Got ack instead of index."],

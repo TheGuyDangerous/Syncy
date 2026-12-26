@@ -43,6 +43,14 @@ it("marks every device of a folder that cannot be read", () => {
   expect(entry?.last_error).toBe("cannot read the folder: gone");
 });
 
+it("keeps the order of the devices, so that a fault is not read out again", () => {
+  const feed = takeStatus(null, status([sync(), sync({ device_id: "PC" })]));
+  const next = step(feed, sync({ state: "syncing" }));
+  expect(next?.syncs.map((s) => s.device_id)).toEqual(["NAS", "PC"]);
+  const more = step(next, sync({ device_id: "TV" }));
+  expect(more?.syncs.map((s) => s.device_id)).toEqual(["NAS", "PC", "TV"]);
+});
+
 it("closes the port on an error that names no folder", () => {
   expect(event(start(sync()), "error", { error: "bind: busy" })?.port).toEqual({
     open: false,

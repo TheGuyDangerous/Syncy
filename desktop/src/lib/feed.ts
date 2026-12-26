@@ -72,8 +72,8 @@ export function takeStatus(feed: Feed | null, status: Status): Feed | null {
 
 function takeSync(feed: Feed, sync: Sync): Feed {
   const old = feed.syncs.find((s) => samePair(s, sync));
-  const others = feed.syncs.filter((s) => s !== old);
-  return { ...feed, syncs: [...others, follow(old, sync)] };
+  const next = follow(old, sync);
+  return { ...feed, syncs: old ? feed.syncs.map((s) => (s === old ? next : s)) : [...feed.syncs, next] };
 }
 
 function takeError(feed: Feed, { folder_id, error }: EventBody): Feed {

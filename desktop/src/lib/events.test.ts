@@ -73,6 +73,18 @@ it("leaves a stream that has gone silent", async () => {
   expect(fetch).toHaveBeenCalledTimes(2);
 });
 
+it("stays with a stream that shows life, and leaves it when that ends", async () => {
+  const [stream] = connect(2);
+  await show();
+  for (let i = 0; i < 4; i++) {
+    stream.text(": keep-alive\n\n");
+    await wait(15_000);
+  }
+  expect(fetch).toHaveBeenCalledTimes(1);
+  await wait(32_000);
+  expect(fetch).toHaveBeenCalledTimes(2);
+});
+
 it("asks an engine without events only now and then", async () => {
   vi.mocked(fetch).mockImplementation(async () => new Response("404", { status: 404 }));
   const states = await show();

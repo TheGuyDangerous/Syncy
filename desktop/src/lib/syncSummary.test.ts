@@ -29,6 +29,7 @@ it("leaves out paused and removed folders, and does not wait for a folder that o
   const failed = sync({ state: "failed", last_error: "x" });
   expect(sum([failed], [folder("Photos", { paused: true })]).kind).toBe("quiet");
   expect(sum([failed], [MUSIC]).failures).toEqual([]);
+  expect(sum([sync({ state: "syncing", files_left: 1 })], [MUSIC]).kind).toBe("quiet");
   expect(sum([sync()], [folder("Photos", { direction: "sendonly" })]).kind).toBe("quiet");
   expect(sum([failed], [folder("Photos", { direction: "sendonly" })]).kind).toBe("failed");
 });

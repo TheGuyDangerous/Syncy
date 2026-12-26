@@ -38,6 +38,8 @@ describe("timeAgo", () => {
   const HOUR = 3_600_000;
   it.each([
     [0, "just now"],
+    [50_000, "just now"],
+    [61_000, "1m ago"],
     [3 * HOUR, "3h ago"],
     [29 * 24 * HOUR, "29d ago"],
     [61 * 24 * HOUR, "2mo ago"],
