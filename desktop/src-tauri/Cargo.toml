@@ -28,7 +28,7 @@ sysinfo = { version = "0.40", default-features = false, features = ["system"] }
 tauri = { version = "2", features = ["test"] }
 
 [target.'cfg(windows)'.dependencies]
-windows = { version = "0.101", features = [
+windows = { version = "0.62", features = [
     "Win32_Foundation",
     "Win32_Graphics_Gdi",
     "Win32_System_LibraryLoader",
