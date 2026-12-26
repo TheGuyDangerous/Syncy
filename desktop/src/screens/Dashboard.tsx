@@ -44,7 +44,6 @@ async function loadSnapshot(): Promise<Snapshot> {
 interface Headline {
   title: string;
   lead: string;
-  /** Someone waits for the user. That stays true when a refresh fails. */
   urgent?: boolean;
   action?: { label: string; go: Parameters<Navigate> };
 }
@@ -52,7 +51,6 @@ interface Headline {
 const wantToConnect = (n: number) =>
   n === 1 ? "1 device wants to connect" : `${n} devices want to connect`;
 
-/** The title answers "does anything need me?". The first thing that does wins. */
 function headline({ conflicts, requests, folders, devices }: Snapshot): Headline {
   if (conflicts.length > 0) {
     const one = conflicts.length === 1;
@@ -91,7 +89,6 @@ function headline({ conflicts, requests, folders, devices }: Snapshot): Headline
   };
 }
 
-/** "3, all active", "10, 2 paused". One folder is never "all" of them. */
 function folderSummary(folders: Folder[]): string {
   const total = folders.length;
   const paused = folders.filter((f) => f.paused).length;
@@ -101,7 +98,6 @@ function folderSummary(folders: Folder[]): string {
   return paused === total ? `${total}, all paused` : `${total}, ${paused} paused`;
 }
 
-/** The engine notes who was there only now and then, so nobody is called offline. */
 function deviceSummary(devices: Device[], engine: EngineState): string {
   const total = devices.length;
   const online = devices.filter((d) => isOnline(d, engine)).length;
@@ -115,7 +111,6 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
 
   useRefresh(dashboard, REFRESH_MS);
 
-  // Old data is no reason to say that all is well.
   const current = !error && engine !== "offline";
   const all = data && headline(data);
   const now = current || all?.urgent ? all : null;

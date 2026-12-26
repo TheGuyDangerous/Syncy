@@ -118,7 +118,6 @@ export interface ConflictDetails {
 
 export class ApiError extends Error {
   status?: number;
-  /** The engine could not be reached, so there is no answer at all. */
   unreachable: boolean;
   constructor(message: string, status?: number, unreachable = false) {
     super(message);
@@ -189,7 +188,6 @@ async function requestList<T>(path: string): Promise<T[]> {
   return (await request<T[] | null>(path)) ?? [];
 }
 
-/** The engine sends these four fields with a capital letter today. Take both. */
 interface RawVersion extends Partial<FileVersion> {
   Stamp?: string;
   Path?: string;
@@ -206,8 +204,6 @@ function toVersion(v: RawVersion): FileVersion {
   };
 }
 
-// The engine walks through every synced folder for this. The sidebar and the open
-// screen both ask, each on its own timer, so one answer has to do for both.
 const conflicts = shareAnswer(() => requestList<Conflict>("/conflicts"), 10_000);
 
 export const api = {

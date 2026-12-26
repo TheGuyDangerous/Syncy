@@ -33,9 +33,7 @@ it.each([
   ["r", {}],
   ["Enter", {}],
   ["F6", {}],
-  // Dvorak: this key types "o" and has nothing to do with Save.
   ["o", { ...ctrl, code: "KeyS" }],
-  // AltGr on a Polish keyboard.
   ["ś", { ...ctrl, altKey: true, code: "KeyS" }],
 ])("leaves %s %o alone", (name, more) => {
   expect(isBrowserShortcut(key(name, more))).toBe(false);
@@ -44,7 +42,6 @@ it.each([
 let restore = () => {};
 beforeEach(() => {
   document.body.innerHTML = `<input value="typed" /><button>Label</button><p>A path</p>`;
-  // jsdom neither lays out text nor knows user-select.
   Range.prototype.getClientRects = () =>
     [new DOMRect(10, 10, 100, 20)] as unknown as DOMRectList;
   vi.spyOn(window, "getComputedStyle").mockImplementation(
@@ -57,7 +54,6 @@ afterEach(() => {
 });
 
 const at = (selector: string) => document.querySelector<HTMLElement>(selector)!;
-/** True when the webview goes on with it. */
 const passes = (selector: string, event: Event) => at(selector).dispatchEvent(event);
 const rightClick = (x = 0, y = 0) =>
   new MouseEvent("contextmenu", { bubbles: true, cancelable: true, clientX: x, clientY: y });
@@ -90,7 +86,7 @@ it("selects only what can be copied, and lets go of it with a click elsewhere", 
   restore = dropPageHabits("windows", true);
   const start = () => new Event("selectstart", { bubbles: true, cancelable: true });
   expect(passes("button", start())).toBe(false);
-  expect(document.body.dispatchEvent(start())).toBe(false); // Select All
+  expect(document.body.dispatchEvent(start())).toBe(false);
   expect(passes("p", start())).toBe(true);
   expect(passes("input", start())).toBe(true);
 

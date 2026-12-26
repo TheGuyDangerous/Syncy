@@ -14,7 +14,6 @@ const LEAVE_MS = 160;
 
 const ToastContext = createContext<(message: string) => void>(() => {});
 
-/** Tells the user that something they did is finished. Never for errors. */
 export function useToast(): (message: string) => void {
   return useContext(ToastContext);
 }
@@ -31,7 +30,6 @@ export function ToastProvider({ children }: { children: ReactNode }) {
     setHeld(false);
   }, []);
 
-  // One at a time, the newest wins. While the pointer is on it, it stays.
   useEffect(() => {
     if (!toast || held) return;
     const t = leaving

@@ -21,7 +21,6 @@ const friend = (id: string, last_seen = LONG_AGO): Device => ({
 
 let mine: Folder[];
 let devices: Device[];
-/** What each friend answers. A friend without an entry never does. */
 let shared: Record<string, () => Promise<SharedFolder[]>>;
 const away = () => Promise.reject(new ApiError("friend is offline", 502));
 

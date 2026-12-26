@@ -1,13 +1,9 @@
-/* Rules for the Sharing screen (screens/Transfers.tsx). */
-
-/* One block per friend, as far apart as the other blocks of a page. */
 .sharing-friends {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
   gap: var(--s-8);
 }
 
-/* The word meets the edge of the list below, not the invisible box around it. */
 .sharing-refresh {
   margin-right: -10px;
 }

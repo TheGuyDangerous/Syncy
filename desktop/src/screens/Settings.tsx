@@ -55,10 +55,6 @@ const AI_PROVIDERS: { value: AiKind; label: string; defaultUrl: string; needsKey
   { value: "custom", label: "Custom (OpenAI-compatible)", defaultUrl: "", needsKey: false },
 ];
 
-/**
- * A setting that is saved as soon as it changes. The new value shows at once and
- * goes back when saving fails. `value` is null until it is known.
- */
 function useSetting<T>(load: () => Promise<T>, save: (value: T) => Promise<T>, cacheKey: string) {
   const loaded = useApi(load, cacheKey);
   const [chosen, setChosen] = useState<{ value: T } | null>(null);
@@ -73,7 +69,7 @@ function useSetting<T>(load: () => Promise<T>, save: (value: T) => Promise<T>, c
       const saved = await save(value);
       if (id !== latest.current) return;
       setChosen({ value: saved });
-      loaded.reload(); // so that the screen opens with the new value next time
+      loaded.reload();
     } catch (e) {
       if (id !== latest.current) return;
       setChosen(null);
@@ -110,10 +106,6 @@ function formOf(view: AiConfigView | null): AiForm {
   };
 }
 
-/**
- * The assistant is a form with a Save button. Only what differs from the saved
- * settings is kept here, so the edits survive a look at another section.
- */
 function useAssistant() {
   const loaded = useApi(api.aiConfig, "ai");
   const [saved, setSaved] = useState<AiConfigView | null>(null);
@@ -132,7 +124,6 @@ function useAssistant() {
 
   function edit(change: AiEdits) {
     setEdits((all) => ({ ...all, ...change }));
-    // "Saved." is no longer true. An error stays until run() starts again.
     setResult((r) => (r?.ok ? null : r));
   }
 
@@ -152,7 +143,6 @@ function useAssistant() {
   const save = () =>
     run("save", async () => {
       setSaved(await api.saveAiConfig(input));
-      // Keep what was typed while it was saving.
       setEdits((now) => (now === edits ? {} : now));
       loaded.reload();
       return "Saved.";
@@ -250,7 +240,6 @@ function AssistantSettings({ assistant }: { assistant: ReturnType<typeof useAssi
           }
         />
         <form onSubmit={submit}>
-          {/* Off until the saved settings are known, so that Save cannot replace them with blanks. */}
           <fieldset className="settings-form" disabled={!assistant.ready}>
             <div className="settings-fields">
               <div className="field">
@@ -309,7 +298,6 @@ function AssistantSettings({ assistant }: { assistant: ReturnType<typeof useAssi
                 {result?.ok ? <p className="form-ok">{result.text}</p> : null}
                 {assistant.unsaved ? <p>Not saved yet</p> : null}
               </div>
-              {/* Not `disabled` while busy: that would drop the focus. */}
               <button
                 type="button"
                 className="btn"
@@ -326,7 +314,6 @@ function AssistantSettings({ assistant }: { assistant: ReturnType<typeof useAssi
                 <BusyLabel busy={busy === "save"} idle="Save" working="Saving…" />
               </button>
             </div>
-            {/* Below the buttons, so that these stay under the pointer. */}
             {result && !result.ok ? (
               <p className="form-error" role="alert">
                 {result.text}

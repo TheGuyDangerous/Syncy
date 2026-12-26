@@ -57,7 +57,6 @@ function contrast(a: string, b: string): number {
 const RESTING = ["--chrome", "--panel", "--group", "--float"];
 const CONTROLS = ["--fill", "--fill-hover", "--up", "--up-hover"];
 
-// [text, the surfaces it is used on]
 const TEXT: [string, string[]][] = [
   ["--text", [...RESTING, ...CONTROLS, "--raised", "--nav-active", "--danger-tint"]],
   ["--text-2", [...RESTING, ...CONTROLS, "--nav-hover", "--nav-active", "--danger-tint"]],
@@ -70,7 +69,6 @@ const TEXT: [string, string[]][] = [
   ["--on-fill", ["--danger-fill", "--danger-fill-hover"]],
 ];
 
-// Dots, switches and focus rings: [mark, the surfaces it is seen on]
 const MARKS: [string, string[]][] = [
   ["--ok-dot", RESTING],
   ["--idle", RESTING],

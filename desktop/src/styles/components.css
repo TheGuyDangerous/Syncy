@@ -1,4 +1,3 @@
-/* Controls on a filled block, or on something that floats, are one step stronger. */
 .group,
 .dialog-box,
 .toast,
@@ -10,8 +9,6 @@
 .group {
   --line: var(--line-group);
 }
-
-/* --- Buttons --- */
 
 .btn {
   flex: none;
@@ -101,7 +98,6 @@
   pointer-events: none;
 }
 
-/* Both words are always there and one is hidden, so the width never changes. */
 .busy-label {
   display: inline-grid;
   justify-items: center;
@@ -141,8 +137,6 @@
 .icon-btn:active {
   background: var(--fill-hover);
 }
-
-/* --- Fields --- */
 
 .field {
   min-width: 0;
@@ -240,7 +234,6 @@
   margin-right: auto;
 }
 
-/* The words line up with the fields, not the invisible box around them. */
 .form-actions-start.btn--ghost {
   margin-left: -14px;
 }
@@ -250,8 +243,6 @@
   line-height: 16px;
   color: var(--text-2);
 }
-
-/* --- Select --- */
 
 .select-wrap {
   position: relative;
@@ -296,7 +287,6 @@
   animation: fade-in var(--t-fast) var(--ease);
 }
 
-/* The same surface as the dialog under it, so its edge has to show by itself. */
 .dialog-box .select-list {
   border-color: var(--line-strong);
 }
@@ -324,8 +314,6 @@
 .select-opt--active {
   background: var(--fill);
 }
-
-/* --- Switch --- */
 
 .switch {
   position: relative;
@@ -381,8 +369,6 @@
   opacity: 0.5;
 }
 
-/* --- Segmented control --- */
-
 .segmented {
   flex: none;
   display: inline-flex;
@@ -409,8 +395,6 @@
   color: var(--text);
   box-shadow: var(--shadow-raised);
 }
-
-/* --- Sections, lists and rows --- */
 
 .section {
   min-width: 0;
@@ -519,7 +503,6 @@
   margin-left: calc(var(--s-1) - var(--s-3));
 }
 
-/* The glyph meets the padding of the row, not the box around it. */
 .row-end .icon-btn:last-child {
   margin-right: -6px;
 }
@@ -538,7 +521,6 @@
   margin-top: 10px;
 }
 
-/* Only an empty status element that waits for its text. */
 .row-below:has(> :empty:only-child) {
   margin-top: 0;
 }
@@ -628,8 +610,6 @@
   font-weight: 400;
   white-space: nowrap;
 }
-
-/* --- Groups of settings and facts --- */
 
 .group {
   min-width: 0;
@@ -721,8 +701,6 @@
   font-variant-numeric: tabular-nums;
 }
 
-/* --- Notice, loading, empty --- */
-
 .notices {
   display: grid;
   grid-template-columns: minmax(0, 1fr);
@@ -756,12 +734,10 @@
   --fill-hover: var(--up-hover);
 }
 
-/* On a dialog the usual fill can hardly be seen. */
 .dialog-box .notice--info {
   background: var(--fill);
 }
 
-/* "Retry" stays at the edge, where the longer "Retrying…" starts to its left. */
 .notice .busy-label {
   justify-items: end;
 }
@@ -845,7 +821,7 @@
 .empty-hint {
   max-width: 44ch;
   color: var(--text-2);
-  text-wrap: balance; /* no single word on the last line */
+  text-wrap: balance;
 }
 
 .empty--small {
@@ -877,12 +853,6 @@
   color: var(--text-3);
 }
 
-/* --- Dialog --- */
-
-/*
- * The dialog itself fills the window and carries the scrim, so that it can hold
- * a title bar as well. See Dialog.tsx.
- */
 .dialog {
   position: fixed;
   inset: 0;
@@ -899,7 +869,6 @@
 .dialog[open] {
   display: grid;
   place-items: center;
-  /* In a low window the top of a tall box must stay in reach. */
   place-items: safe center;
 }
 
@@ -942,7 +911,6 @@
   font-weight: 600;
 }
 
-/* Long words from the engine: three lines, the rest is in the tooltip. */
 .dialog-box .form-error {
   display: -webkit-box;
   -webkit-box-orient: vertical;
@@ -961,8 +929,6 @@
 .dialog-drag {
   height: 60px;
 }
-
-/* --- Toast --- */
 
 .toast-area {
   position: fixed;
@@ -1006,8 +972,6 @@
     transform: translateY(8px);
   }
 }
-
-/* --- More contrast --- */
 
 @media (prefers-contrast: more) {
   .segmented button[aria-pressed="true"] {

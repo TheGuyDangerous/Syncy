@@ -7,7 +7,6 @@ export function Segmented<T extends string>({
   value: T;
   options: readonly { value: T; label: string }[];
   onChange: (value: T) => void;
-  /** The accessible name of the group. */
   label: string;
 }) {
   return (

@@ -1,6 +1,5 @@
 import { useId, type ReactNode } from "react";
 
-/** A titled block of a page. `note` is a count, `action` a link button on the right. */
 export function Section({
   title,
   note,

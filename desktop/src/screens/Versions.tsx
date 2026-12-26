@@ -78,14 +78,13 @@ export default function Versions({ onNavigate }: NavigateProps) {
   function chooseFolder(id: string) {
     if (id === folderId) return;
     setFolderId(id);
-    setResult(null); // It was about a file in the other folder.
+    setResult(null);
   }
 
   async function submit(e: FormEvent) {
     e.preventDefault();
     if (!folderId || !relPath || busy) return;
     setBusy(true);
-    // An error goes now, so that the same one again is announced again.
     setResult((r) => (r && "error" in r ? null : r));
     try {
       const list = await api.versions(folderId, relPath);
@@ -156,7 +155,6 @@ export default function Versions({ onNavigate }: NavigateProps) {
             Inside the folder, like <span className="mono">docs/report.txt</span>.
           </p>
         </div>
-        {/* Not `disabled` while busy: that would drop the focus. */}
         <button
           type="submit"
           className="btn btn--primary"
@@ -168,7 +166,6 @@ export default function Versions({ onNavigate }: NavigateProps) {
       </form>
 
       {result && "list" in result ? <Found {...result} /> : null}
-      {/* With the engine gone, the notice at the top says it already. */}
       {result && "error" in result && result.error !== folders.error ? (
         <Notice title="Couldn't look up versions" message={result.error} />
       ) : null}

@@ -7,48 +7,32 @@ export interface ApiResult<T> {
   data: T | null;
   error: string | null;
   loading: boolean;
-  /** How many requests have ended, well or badly. It changes with every one. */
   answers: number;
-  /** A request is on its way, also while old data is on screen. */
   busy: boolean;
-  /** Asks again now. It takes the place of a request that is still running. */
   reload: () => void;
-  /** Asks again, but waits for a request that is still running. For timers. */
   refresh: () => void;
 }
 
 interface ApiState<T> {
   data: T | null;
   error: string | null;
-  /** The last request failed because the engine could not be reached. */
   unreachable: boolean;
   busy: boolean;
   answers: number;
 }
 
-// The last good answer per key, so that a screen opens with content.
 const cache = new Map<string, unknown>();
 
-// The `reload` of everything on screen, per key.
 const mounted = new Map<string, Set<() => void>>();
 
-/** For tests. */
 export function clearApiCache(): void {
   cache.clear();
 }
 
-/**
- * Asks again for data that another part of the window shows. For example, the
- * count in the sidebar after a request was answered on the Devices screen.
- */
 export function refreshApi(cacheKey: string): void {
   mounted.get(cacheKey)?.forEach((reload) => reload());
 }
 
-/**
- * Asks again `ms` after every answer, as long as `on` is true. Nothing is asked
- * while the window is hidden, but at once when it comes back.
- */
 export function useRefresh(
   { refresh, answers }: Pick<ApiResult<unknown>, "refresh" | "answers">,
   ms: number,
@@ -68,10 +52,6 @@ export function useRefresh(
   }, [refresh, answers, ms, on]);
 }
 
-/**
- * Loads once on mount and again on `reload`. Old data stays when a refresh fails.
- * With `cacheKey` the last good answer is there in the first frame.
- */
 export function useApi<T>(fetcher: () => Promise<T>, cacheKey?: string): ApiResult<T> {
   const engine = useEngine();
   const [state, setState] = useState<ApiState<T>>(() => ({
@@ -83,7 +63,6 @@ export function useApi<T>(fetcher: () => Promise<T>, cacheKey?: string): ApiResu
   }));
   const [tick, setTick] = useState(0);
   const failed = useRef(false);
-  /** When the running request was sent. */
   const runningSince = useRef<number | null>(null);
 
   useEffect(() => {
@@ -123,8 +102,6 @@ export function useApi<T>(fetcher: () => Promise<T>, cacheKey?: string): ApiResu
 
   const reload = useCallback(() => setTick((t) => t + 1), []);
 
-  // A slow answer must arrive some time, so it is not dropped for a new request.
-  // One that never comes must not stop the refresh for good either.
   const refresh = useCallback(() => {
     const since = runningSince.current;
     if (since === null || Date.now() - since > GIVE_UP_MS) reload();
@@ -137,7 +114,6 @@ export function useApi<T>(fetcher: () => Promise<T>, cacheKey?: string): ApiResu
     return () => void all.delete(reload);
   }, [cacheKey, reload]);
 
-  // The engine is back: whatever failed asks again by itself.
   useEffect(() => {
     if (engine === "online" && failed.current) {
       failed.current = false;
@@ -145,7 +121,6 @@ export function useApi<T>(fetcher: () => Promise<T>, cacheKey?: string): ApiResu
     }
   }, [engine, reload]);
 
-  // Right after the start the engine is not up yet. That is still loading.
   const waiting = engine === "connecting" && state.unreachable;
   return {
     data: state.data,

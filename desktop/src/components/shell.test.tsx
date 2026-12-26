@@ -4,7 +4,6 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 
 const DEVICE = "2G7BC27KQ4WXVNMHJPL2S6ETY3RD8FAC";
 
-// The platform is read once at the start, so every test loads the parts again.
 async function load(platform: string) {
   document.documentElement.dataset.platform = platform;
   vi.resetModules();

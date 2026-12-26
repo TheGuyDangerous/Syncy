@@ -1,8 +1,3 @@
-/*
- * Two planes: the chrome (window and sidebar) and one panel on top of it.
- * The system draws the frame, the corners and the shadow of the window.
- */
-
 .app {
   height: 100%;
   display: grid;
@@ -14,7 +9,6 @@ html:not([data-platform="macos"]) .app {
   grid-template-rows: var(--strip) minmax(0, 1fr);
 }
 
-/* An undecorated window has no edge of its own on Linux. */
 html[data-platform="linux"]:not([data-maximized]) .app::after {
   content: "";
   position: fixed;
@@ -24,9 +18,6 @@ html[data-platform="linux"]:not([data-maximized]) .app::after {
   pointer-events: none;
 }
 
-/* --- Title strip and window buttons, Windows and Linux --- */
-
-/* On top, but last in the page, so that Tab does not start with the window buttons. */
 .strip {
   order: -1;
   grid-column: 1 / -1;
@@ -87,7 +78,6 @@ html[data-platform="linux"]:not([data-maximized]) .app::after {
   outline-offset: -2px;
 }
 
-/* The red of the Windows close button, the same in both themes. */
 .caption-btn--close:hover {
   background: #c42b1c;
   color: var(--on-fill);
@@ -117,8 +107,6 @@ html[data-platform="linux"] .caption-btn--close:active {
   background: var(--danger-fill-hover);
 }
 
-/* --- Sidebar --- */
-
 .sidebar {
   min-height: 0;
   display: flex;
@@ -126,7 +114,6 @@ html[data-platform="linux"] .caption-btn--close:active {
   padding: 0 var(--s-2) var(--s-2);
 }
 
-/* Room for the window buttons that macOS draws. */
 .sidebar-top {
   flex: none;
   height: 60px;
@@ -239,8 +226,6 @@ html[data-fullscreen] .sidebar-top {
   color: var(--text-3);
 }
 
-/* --- Panel --- */
-
 .panel {
   position: relative;
   margin: var(--s-2) var(--s-2) var(--s-2) 0;
@@ -252,7 +237,6 @@ html[data-fullscreen] .sidebar-top {
   box-shadow: 0 0 0 1px var(--line);
 }
 
-/* macOS gets no scrollbar rules at all: one would replace the system's own. */
 html:not([data-platform="macos"]) .panel {
   margin-top: 0;
   scrollbar-width: thin;
@@ -335,7 +319,6 @@ html:not([data-platform="macos"]) .panel {
   color: var(--text-2);
 }
 
-/* A notice belongs to what is above it: closer than the next block. */
 .lead + .notice {
   margin-top: -12px;
 }

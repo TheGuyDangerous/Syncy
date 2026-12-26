@@ -50,9 +50,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
   const [adding, setAdding] = useState(autoOpen);
   const [confirmId, setConfirmId] = useState<string | null>(null);
   const [removing, setRemoving] = useState(false);
-  /** Requests that are being answered, by device id. */
   const [answering, setAnswering] = useState<Record<string, "accept" | "ignore">>({});
-  /** Done, but still in the data until the engine answers again. */
   const [gone, setGone] = useState<{ requests: string[]; friends: string[] }>(NOTHING);
   const [problem, setProblem] = useState<Problem | null>(null);
 
@@ -64,12 +62,10 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
 
   useEffect(() => setGone(NOTHING), [data]);
 
-  // The row that caused it can be far down the list.
   useEffect(() => {
     if (problem) notices.current?.scrollIntoView({ block: "nearest" });
   }, [problem]);
 
-  // Opened with "Add a friend" on another screen: the header button stands for it.
   useEffect(() => {
     opener.current ??= addButton.current;
   }, []);
@@ -80,7 +76,6 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
   }
 
   function friendAdded() {
-    // The button of the empty state is about to go away.
     opener.current = addButton.current;
     reload();
   }
@@ -95,7 +90,7 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
         setGone((g) => ({ ...g, requests: [...g.requests, id] }));
         if (how === "accept") toast(`You're now friends with ${deviceName({ id, name: request.name })}`);
         reload();
-        refreshApi("shell"); // the number in the sidebar
+        refreshApi("shell");
       })
       .catch((e: unknown) => {
         setProblem({ title: `Couldn't ${how} the request`, message: errorMessage(e) });
@@ -213,7 +208,6 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
 
   const requests = data?.requests.filter((r) => !gone.requests.includes(r.from_id)) ?? [];
   const friends = data?.devices.filter((d) => !gone.friends.includes(d.id)) ?? [];
-  // When the engine is gone both say the same. The one with Retry stays.
   const shownProblem = problem && problem.message !== error ? problem : null;
 
   return (
@@ -303,7 +297,6 @@ function InviteCode({ code, onFailed }: { code: string; onFailed: () => void }) 
     try {
       await navigator.clipboard.writeText(code);
     } catch {
-      // Without access to the clipboard: select the code and copy the selection.
       if (text.current) window.getSelection()?.selectAllChildren(text.current);
       if (!document.execCommand("copy")) return onFailed();
       window.getSelection()?.removeAllRanges();

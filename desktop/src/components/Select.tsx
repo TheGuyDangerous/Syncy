@@ -3,9 +3,9 @@ import { Icon } from "./Icon";
 
 const LIST_MAX = 280;
 const OPTION_HEIGHT = 32;
-const LIST_FRAME = 10; // padding and border
+const LIST_FRAME = 10;
 const LIST_GAP = 4;
-const LIST_ROOM = 12; // between the list and the edge of the panel, for its shadow
+const LIST_ROOM = 12;
 
 export interface SelectOption {
   value: string;
@@ -24,7 +24,6 @@ export function Select({
   onChange: (value: string) => void;
   options: SelectOption[];
   ariaLabel?: string;
-  /** Id of a text that explains the choice. */
   describedBy?: string;
   placeholder?: string;
 }) {
@@ -47,7 +46,6 @@ export function Select({
     setOpen(true);
   }
 
-  // Opens downwards, unless there is no room for the list and more of it above.
   function findPlace() {
     const button = buttonRef.current;
     const area = button?.closest(".dialog, .panel")?.getBoundingClientRect();
@@ -145,7 +143,6 @@ export function Select({
         </span>
         <Icon name="chevron" size={14} />
       </button>
-      {/* Read together with the value, so both the name and the choice are heard. */}
       <span id={`${id}label`} hidden>
         {ariaLabel}
       </span>

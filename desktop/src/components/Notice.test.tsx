@@ -39,12 +39,11 @@ it("shows that a retry runs, and says so when it fails again", async () => {
   expect(screen.getByText("Couldn't load things")).toBe(text);
   const running = end;
   await user.click(retry);
-  expect(end).toBe(running); // It does not start again.
+  expect(end).toBe(running);
 
   await act(async () => end.badly());
   expect(screen.getByRole("button", { name: "Retry" })).toBe(retry);
   expect(document.activeElement).toBe(retry);
-  // New elements in the alert, so it is announced once more.
   expect(screen.getByText("Couldn't load things")).not.toBe(text);
 });
 

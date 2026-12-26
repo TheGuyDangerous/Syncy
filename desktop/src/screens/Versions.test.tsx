@@ -56,7 +56,6 @@ it("asks for a folder and a file, then lists the newest version first", async ()
   expect(second.textContent).toContain("512 B");
   expect(screen.getByRole("status").textContent).toBe("2 earlier versions of plan.md");
 
-  // The list is about a file in Documents.
   await choose(user, "music");
   expect(screen.queryByRole("listitem")).toBeNull();
 });
@@ -78,7 +77,6 @@ it("says when nothing is kept, and when looking fails", async () => {
   expect(alert.textContent).toContain("fsafe: unsafe path");
   expect(screen.queryByText("report.txt")).toBeNull();
 
-  // The same error again is a new element, or a screen reader says nothing.
   await user.click(show());
   expect(await screen.findByRole("alert")).not.toBe(alert);
 });

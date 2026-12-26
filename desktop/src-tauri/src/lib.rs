@@ -21,19 +21,14 @@ const WEBSITE: &str = "https://github.com/TheGuyDangerous/Syncy";
 
 const API_ADDR: &str = "127.0.0.1:22062";
 
-// The window's own background, seen for a moment while it resizes or before the
-// page has drawn. The same values as --chrome in src/styles/tokens.css.
 const CHROME_LIGHT: Color = Color(237, 238, 241, 255);
 const CHROME_DARK: Color = Color(20, 21, 23, 255);
 
-// If the page never reports that it is ready, show the window anyway.
 const SHOW_FALLBACK: Duration = Duration::from_secs(3);
 
 #[derive(Default)]
 struct WindowState {
-    /// The window has been shown at least once.
     shown: AtomicBool,
-    /// Closed in full screen: it hides when the system has left full screen.
     #[cfg(target_os = "macos")]
     hide_pending: AtomicBool,
 }
@@ -65,8 +60,6 @@ fn engine_dir(app: &tauri::AppHandle) -> Result<PathBuf, Box<dyn std::error::Err
     Ok(dir)
 }
 
-/// Follows the theme picked in the app: "light", "dark", or none for the system's.
-/// The first call shows the window, which starts hidden so that nothing flashes.
 #[tauri::command]
 fn set_appearance(window: tauri::WebviewWindow, theme: Option<String>) {
     let forced = match theme.as_deref() {
@@ -106,7 +99,6 @@ fn show_main(app: &tauri::AppHandle) {
     }
 }
 
-/// Closing only hides the window; Syncy goes on in the tray.
 fn hide_window(window: &tauri::Window) {
     #[cfg(target_os = "macos")]
     if leave_full_screen_then_hide(window) {
@@ -115,9 +107,6 @@ fn hide_window(window: &tauri::Window) {
     let _ = window.hide();
 }
 
-/// Hiding a full screen window leaves an empty space behind, so it has to leave
-/// full screen first. The system animates that and reports the new state at the
-/// start, not at the end, so this waits until the animation is over.
 #[cfg(target_os = "macos")]
 fn leave_full_screen_then_hide(window: &tauri::Window) -> bool {
     const LEAVE_FULL_SCREEN: Duration = Duration::from_secs(1);
@@ -133,7 +122,6 @@ fn leave_full_screen_then_hide(window: &tauri::Window) -> bool {
     let window = window.clone();
     std::thread::spawn(move || {
         std::thread::sleep(LEAVE_FULL_SCREEN);
-        // Opening the window again in the meantime cancels this.
         if window
             .state::<WindowState>()
             .hide_pending
@@ -188,12 +176,10 @@ fn kill_stale_engine(dir: &std::path::Path) {
     }
 }
 
-/// The default menu has no Settings, and its Help menu is empty on macOS.
 #[cfg(target_os = "macos")]
 fn app_menu(app: &tauri::AppHandle) -> tauri::Result<Menu<tauri::Wry>> {
     let menu = Menu::default(app)?;
     if let Some(app_items) = menu.items()?.first().and_then(|item| item.as_submenu()) {
-        // The first entry is About.
         app_items.insert_items(
             &[
                 &PredefinedMenuItem::separator(app)?,
@@ -221,7 +207,6 @@ fn on_app_menu(app: &tauri::AppHandle, id: &str) {
     match id {
         "settings" => {
             show_main(app);
-            // App.tsx opens the screen.
             let _ = app.emit("open-settings", ());
         }
         "website" => {
@@ -237,7 +222,6 @@ fn build_tray(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> 
     let quit = MenuItem::with_id(app, "quit", "Quit Syncy", true, None::<&str>)?;
     let menu = Menu::with_items(app, &[&open, &sep, &quit])?;
 
-    // The macOS menu bar wants a one-colour picture that it can tint itself.
     #[cfg(target_os = "macos")]
     let tray = TrayIconBuilder::with_id("main")
         .icon(tauri::image::Image::from_bytes(include_bytes!(
@@ -328,7 +312,6 @@ pub fn run() {
         .expect("error while building tauri application");
 
     app.run(|_app, _event| {
-        // A click on the Dock icon brings a closed window back.
         #[cfg(target_os = "macos")]
         if let tauri::RunEvent::Reopen { .. } = _event {
             show_main(_app);

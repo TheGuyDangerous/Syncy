@@ -6,7 +6,6 @@
   padding: 0;
 }
 
-/* The window never scrolls or bounces, only the panel does. */
 html,
 body,
 #root {
@@ -51,7 +50,6 @@ svg {
   flex: none;
 }
 
-/* Paths, ids, codes and messages can be selected and copied. See lib/pageHabits.ts. */
 input,
 textarea,
 .mono,
@@ -94,7 +92,6 @@ textarea,
   outline-offset: 2px;
 }
 
-/* Moved to by the app, not by the user. It needs no ring. */
 h1:focus-visible {
   outline: none;
 }
@@ -105,7 +102,6 @@ h1:focus-visible {
   }
 }
 
-/* The frame in which the theme changes: nothing fades on its own. */
 [data-switching] *,
 [data-switching] *::before,
 [data-switching] *::after {
@@ -133,7 +129,6 @@ h1:focus-visible {
   }
 }
 
-/* The page that shows when the window itself fails */
 .crash {
   height: 100%;
   display: flex;

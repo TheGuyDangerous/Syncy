@@ -26,7 +26,6 @@ import { StatusDot, StatusText } from "../components/StatusDot";
 import { useToast } from "../components/Toast";
 
 const REFRESH_MS = 10_000;
-/** How often a friend who could not be reached is asked again. */
 const ASK_AGAIN_MS = 60_000;
 
 interface Snapshot {
@@ -48,23 +47,17 @@ async function askFriend(id: string): Promise<Answer> {
   try {
     return { reachable: true, folders: await api.friendFolders(id) };
   } catch (e) {
-    // The engine's word for a friend who is offline. That is not a failure.
     if (e instanceof ApiError && e.status === 502) return { reachable: false, folders: [] };
     throw e;
   }
 }
 
-/** Where a friend goes in the list. Those who have something to offer come first. */
 type Rank = 0 | 1 | 2 | 3;
 const HAS_FOLDERS = 0;
 const ASKING = 1;
 const NOTHING_SHARED = 2;
 const NO_ANSWER = 3;
 
-/**
- * Sorts the friends by their first answer. A later answer moves nothing, and
- * neither does the first one while the pointer or the focus is in the list.
- */
 function useFriendOrder(friends: Device[], held: boolean) {
   const [ranks, setRanks] = useState<Record<string, Rank>>({});
   const onFirstAnswer = useCallback(
@@ -136,7 +129,6 @@ export default function Transfers({ onNavigate }: NavigateProps) {
           onPointerLeave={() => setPointerInside(false)}
           onFocus={() => setFocusInside(true)}
           onBlur={(e) => {
-            // When the window itself loses the focus, the button here still has it.
             if (e.target !== document.activeElement && !e.currentTarget.contains(e.relatedTarget)) {
               setFocusInside(false);
             }
@@ -214,7 +206,6 @@ function FriendSection({
   const [problem, setProblem] = useState<Problem | null>(null);
   const seenWhenAsked = useRef(last_seen);
 
-  // The page says it once when the engine is gone. It is not every friend's fault.
   const failure = engine === "online" ? error : null;
   const rank = data
     ? !data.reachable
@@ -226,12 +217,10 @@ function FriendSection({
       ? NO_ANSWER
       : null;
 
-  // Before the paint, so that remembered answers are in order in the first frame.
   useLayoutEffect(() => {
     if (rank !== null) onFirstAnswer(id, rank);
   }, [id, rank, onFirstAnswer]);
 
-  // Only a refresh that the user asked for shows on the button.
   useEffect(() => {
     if (!busy) setPressed(false);
   }, [busy]);
@@ -268,7 +257,6 @@ function FriendSection({
       action={
         <>
           {online ? <StatusText tone="ok" label="Online" /> : null}
-          {/* Not `disabled` while busy: that would drop the focus. */}
           <button
             type="button"
             className="btn btn--ghost btn--sm sharing-refresh"
@@ -346,7 +334,6 @@ function FriendSection({
   );
 }
 
-/** Asks where to keep a friend's folder, then starts to sync it there. */
 function AddButton({
   folder,
   onProblem,
@@ -362,8 +349,6 @@ function AddButton({
   const choosing = useRef(false);
   const button = useRef<HTMLButtonElement>(null);
 
-  // Once the folder is here this button goes away. Its focus goes to the next one
-  // for this friend, or back to Refresh.
   useLayoutEffect(() => {
     const el = button.current;
     return () => {
@@ -399,7 +384,6 @@ function AddButton({
       onProblem({ title: `Couldn't add ${label}`, message: errorMessage(e) });
       return;
     }
-    // It stays "Adding…" until the refreshed list replaces this button.
     toast(`Added ${label}`);
     onAdded();
   }

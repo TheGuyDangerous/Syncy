@@ -8,7 +8,6 @@ export interface WindowInfo {
   maximized: boolean;
 }
 
-/** Set by the script in index.html, from the user agent. */
 export function getPlatform(): Platform {
   const p = document.documentElement.dataset.platform;
   return p === "macos" || p === "windows" ? p : "linux";
@@ -29,7 +28,6 @@ function setMaximized(maximized: boolean) {
   for (const listener of listeners) listener();
 }
 
-// One set of window listeners for the whole app. They live as long as the page.
 function track() {
   if (tracking) return;
   tracking = true;
@@ -46,9 +44,7 @@ function track() {
     };
     read();
     appWindow.onResized(read).catch(() => {});
-  } catch {
-    // Not inside the app, for example in a browser during development.
-  }
+  } catch {}
 }
 
 function subscribe(listener: () => void) {

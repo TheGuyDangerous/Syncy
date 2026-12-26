@@ -2,7 +2,6 @@ import { Screen } from "../components/Screen";
 import { EmptyState } from "../components/EmptyState";
 import type { IconName } from "../components/Icon";
 
-/** A page without data yet. It says so, and promises nothing. */
 export default function Placeholder({
   title,
   icon,

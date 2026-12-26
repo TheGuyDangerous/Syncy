@@ -1,9 +1,5 @@
 import { useId } from "react";
 
-/**
- * The two linked devices on their dark tile. Below 24px there is no tile: it would
- * leave the marks too small, and on a dark window it could not be seen.
- */
 export function BrandMark({ size = 26, className }: { size?: number; className?: string }) {
   const gradient = `${useId()}g`;
   const small = size < 24;

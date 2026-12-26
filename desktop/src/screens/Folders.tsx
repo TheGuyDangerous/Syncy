@@ -59,7 +59,6 @@ function slugId(name: string, folders: Folder[]) {
   return `${base}-${n}`;
 }
 
-/** The system's folder picker. Null when the user cancels it. */
 async function pickFolder(): Promise<string | null> {
   const dir = await open({ directory: true, multiple: false, title: "Choose a folder to sync" });
   return typeof dir === "string" ? dir : null;
@@ -83,14 +82,11 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
   const opener = useRef<HTMLButtonElement>(null);
   const notices = useRef<HTMLDivElement>(null);
 
-  // The list must not move while the user answers a question about it.
   const asking = picked !== null || byPath || confirmId !== null;
   useRefresh(loaded, REFRESH_MS, !asking);
 
-  // A new answer from the engine no longer has the removed folder.
   useEffect(() => setRemovedId(null), [data]);
 
-  // The row that caused it can be far down the list.
   useEffect(() => {
     if (problem) notices.current?.scrollIntoView({ block: "nearest" });
   }, [problem]);
@@ -110,7 +106,6 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
     }
   }
 
-  // Opened with "Add folder" on another screen: go straight to the picker, once.
   const opened = useRef(false);
   useEffect(() => {
     if (!autoOpen || opened.current) return;
@@ -124,7 +119,6 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
   }
 
   function added(name: string) {
-    // The button of the empty state is about to go away.
     opener.current = addButton.current;
     closeDialog();
     toast(`Added ${name}`);
@@ -194,7 +188,6 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
 
   const folders = data?.filter((f) => f.id !== removedId);
   const empty = folders?.length === 0;
-  // When the engine is gone both say the same. The one with Retry stays.
   const shownProblem = problem && problem.message !== error ? problem : null;
 
   return (
@@ -274,7 +267,6 @@ export default function Folders({ autoOpen = false }: NavigateProps & { autoOpen
 }
 
 interface AddDialogProps {
-  /** Null until the engine has answered once. */
   folders: Folder[] | null;
   onClose: () => void;
   onAdded: (name: string) => void;
@@ -302,7 +294,6 @@ function useAddFolder(onAdded: (name: string) => void) {
   return { busy, error, setError, add };
 }
 
-/** The folder is already chosen, only its name and direction are open. */
 function AddFolderDialog({
   firstPath,
   folders,
@@ -322,7 +313,6 @@ function AddFolderDialog({
       const dir = await pickFolder();
       if (!dir) return;
       setPath(dir);
-      // A name that was typed stays.
       setName((n) => (n === baseName(path) ? baseName(dir) : n));
     } catch (e) {
       setError(`Couldn't open the folder picker: ${errorMessage(e)}`);
@@ -332,8 +322,6 @@ function AddFolderDialog({
   function submit(e: FormEvent) {
     e.preventDefault();
     void add(async () => ({
-      // The engine replaces a folder that has the same id, so without a list to
-      // compare with, ask for it first.
       id: folders ? id : slugId(baseName(path), await api.folders()),
       path,
       label: name.trim() || undefined,
@@ -530,7 +518,6 @@ function FormError({ id, message }: { id?: string; message: string | null }) {
   ) : null;
 }
 
-/** Not `disabled` while busy: that would drop the focus, and an error can still come. */
 function AddButtons({
   busy,
   replaces = false,

@@ -25,7 +25,6 @@ initTheme();
 interface Place {
   view: View;
   section?: string;
-  /** Counts every move, so that opening another section starts the screen again. */
   visit: number;
 }
 
@@ -33,7 +32,6 @@ async function loadShell() {
   const [status, conflicts, requests] = await Promise.all([
     api.status(),
     api.conflicts(),
-    // Only a number in the sidebar, so the rest does not depend on it.
     api.friendRequests().then((list) => list.length, () => 0),
   ]);
   return { deviceId: status.device_id, conflicts: conflicts.length, requests };
@@ -76,7 +74,6 @@ function screenFor({ view, section }: Place, onNavigate: Navigate) {
   }
 }
 
-/** Keeps the counts and the engine state in the sidebar fresh. */
 function useShell() {
   const engine = useEngine();
   const shell = useApi(loadShell, "shell");
@@ -101,12 +98,10 @@ export default function App() {
     );
   }, []);
 
-  // The window starts hidden. This shows it, now that there is something to see.
   useEffect(() => void syncAppearance(), []);
 
   useEffect(() => dropPageHabits(platform, import.meta.env.PROD), [platform]);
 
-  // On macOS this is in the app menu, with its key; see lib.rs.
   useEffect(() => {
     const stop = listen("open-settings", () => {
       if (!dialogOpen()) navigate("settings");
@@ -122,8 +117,6 @@ export default function App() {
         navigate("settings");
         return;
       }
-      // The panel scrolls and not the page, so without this the keys do nothing
-      // until something inside the panel has the focus.
       const top = panel.current && scrollKeyTarget(e, panel.current);
       if (top == null) return;
       e.preventDefault();
@@ -142,7 +135,6 @@ export default function App() {
     if (place.visit === lastVisit.current) return;
     lastVisit.current = place.visit;
     if (panel.current) panel.current.scrollTop = 0;
-    // The button that led here is gone with the old screen, and the focus with it.
     const focused = document.activeElement;
     if (!focused || focused === document.body) {
       panel.current?.querySelector<HTMLElement>("h1")?.focus();
@@ -170,7 +162,6 @@ export default function App() {
             {screenFor(place, navigate)}
           </div>
         </main>
-        {/* Shown on top, but last for the Tab key: see .strip. */}
         <TitleBar />
       </div>
     </ToastProvider>

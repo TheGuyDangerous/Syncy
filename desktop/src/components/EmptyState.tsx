@@ -1,7 +1,6 @@
 import type { ReactNode } from "react";
 import { Icon, type IconName } from "./Icon";
 
-/** Nothing here yet. "small" is for when that is fine and nothing has to be done. */
 export function EmptyState({
   icon,
   title,

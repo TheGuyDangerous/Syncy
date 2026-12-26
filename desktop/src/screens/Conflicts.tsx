@@ -16,12 +16,10 @@ const REFRESH_MS = 15_000;
 
 type Answer = { kind: "text" | "error"; text: string } | { kind: "off" };
 
-/** `id` is new for every answer, so that the same words twice are heard twice. */
 type NumberedAnswer = Answer & { id: number };
 
 const keyOf = (c: Conflict) => `${c.folder_id}:${c.path}`;
 
-/** What a row says about a conflict. The engine only sends the path of the copy. */
 function describe({ folder_id, path }: Conflict, folder?: Folder) {
   const copy = parseConflict(path);
   const { head, tail } = splitPath(copy?.file ?? path);
@@ -38,10 +36,6 @@ function describe({ folder_id, path }: Conflict, folder?: Folder) {
   };
 }
 
-/**
- * The status element is there before the answer is: a screen reader may say
- * nothing when both arrive together.
- */
 function Explanation({
   answer,
   onOpenSettings,
@@ -132,7 +126,6 @@ function ConflictRow({
         ) : null,
       ]}
       actions={
-        // Not `disabled` while busy: that would drop the focus.
         <button
           type="button"
           className="btn btn--sm conflicts-explain"
@@ -152,7 +145,6 @@ function ConflictRow({
 export default function Conflicts({ onNavigate }: NavigateProps) {
   const conflicts = useApi(api.conflicts, "conflicts");
   const { data, error, loading } = conflicts;
-  // Only for the names. Without them the rows show the folder's id.
   const folders = useApi(api.folders, "folders").data;
 
   useRefresh(conflicts, REFRESH_MS);

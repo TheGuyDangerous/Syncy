@@ -19,10 +19,6 @@ export function applyTheme(pref: ThemePref): void {
   else root.setAttribute("data-theme", pref);
 }
 
-/**
- * Tells the window which theme the app uses, so that its frame, menus and
- * dialogs match. The first call also shows the window.
- */
 export function syncAppearance(pref: ThemePref = getThemePref()): Promise<void> {
   return invoke<void>("set_appearance", { theme: pref === "system" ? null : pref }).catch(() => {});
 }
@@ -31,7 +27,6 @@ function motionAllowed(): boolean {
   return !window.matchMedia?.("(prefers-reduced-motion: reduce)").matches;
 }
 
-/** Swaps the theme in one step: no control fades on its own. */
 function switchTheme(pref: ThemePref): void {
   const root = document.documentElement;
   const swap = () => {
@@ -61,8 +56,6 @@ export function setThemePref(pref: ThemePref): void {
     switchTheme(pref);
     return;
   }
-  // While the window is forced to one theme, the page sees that one as the
-  // system's. Release the window first, or the old theme would stay for a moment.
   void native.then(() => {
     if (change === latest) switchTheme(pref);
   });

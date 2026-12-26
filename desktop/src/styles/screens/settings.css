@@ -5,7 +5,6 @@
   align-items: start;
 }
 
-/* The words line up with the page title, not the box around them. */
 .settings-nav {
   display: grid;
   gap: 2px;
@@ -41,7 +40,6 @@
   min-width: 0;
 }
 
-/* Level with the first entry of the list on the left. */
 .settings-title {
   margin-bottom: var(--s-2);
   font-size: 14px;
@@ -62,8 +60,6 @@
   color: var(--text-2);
 }
 
-/* --- Integrations --- */
-
 .settings-form {
   min-width: 0;
   display: grid;
@@ -77,7 +73,6 @@
   pointer-events: none;
 }
 
-/* Each control fades by itself elsewhere. Here the whole form does it once. */
 .settings-form:disabled .input,
 .settings-form:disabled .btn {
   opacity: 1;
@@ -103,8 +98,6 @@
   line-height: 16px;
   color: var(--text-2);
 }
-
-/* --- About --- */
 
 .settings-about {
   display: flex;
@@ -133,7 +126,6 @@
     gap: 20px;
   }
 
-  /* One row on top. It wraps when the font is wide, and never scrolls sideways. */
   .settings-nav {
     display: flex;
     flex-wrap: wrap;
@@ -144,7 +136,6 @@
     padding: 0 8px;
   }
 
-  /* The open entry right above says it already. Screen readers still get it. */
   .settings-title {
     position: absolute;
     width: 1px;

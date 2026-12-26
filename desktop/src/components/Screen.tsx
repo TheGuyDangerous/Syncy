@@ -1,6 +1,5 @@
 import type { ReactNode } from "react";
 
-/** A page in the panel: a header that stays on top, and one column of content. */
 export function Screen({
   title,
   lead,
@@ -9,9 +8,7 @@ export function Screen({
   children,
 }: {
   title: string;
-  /** One or two sentences right under the title. */
   lead?: ReactNode;
-  /** "large" when the title itself is the message, as on the Dashboard. */
   size?: "large";
   actions?: ReactNode;
   children?: ReactNode;

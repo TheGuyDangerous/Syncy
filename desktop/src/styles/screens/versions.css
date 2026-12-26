@@ -6,7 +6,6 @@
   align-items: start;
 }
 
-/* Centred on the fields, below their labels. */
 .versions-form > .btn {
   margin-top: 24px;
 }
@@ -17,7 +16,6 @@
   gap: var(--s-3);
 }
 
-/* Next to the title, so it must leave room for it. */
 .versions-file {
   max-width: min(45vw, 560px);
   font-size: 12px;
@@ -35,7 +33,6 @@
   overflow-wrap: anywhere;
 }
 
-/* The column is narrower than 560px: the button gets a row of its own. */
 @media (max-width: 819px) {
   .versions-form {
     grid-template-columns: minmax(0, 1fr) minmax(0, 1fr);

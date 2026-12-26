@@ -2,10 +2,6 @@ import { getCurrentWindow } from "@tauri-apps/api/window";
 import { useWindow } from "../lib/useWindow";
 import { BrandMark } from "./BrandMark";
 
-/**
- * Minimize, maximize or restore, and close. Windows and Linux only: macOS keeps
- * its own buttons. `inDialog` leaves them out of the tab order of the dialog.
- */
 export function CaptionButtons({ inDialog = false }: { inDialog?: boolean }) {
   const { platform, maximized } = useWindow();
   if (platform === "macos") return null;
@@ -60,10 +56,6 @@ export function CaptionButtons({ inDialog = false }: { inDialog?: boolean }) {
   );
 }
 
-/**
- * The strip at the top of the window on Windows and Linux, where the app draws
- * its own title bar. On macOS the system draws it and this renders nothing.
- */
 export function TitleBar() {
   const { platform } = useWindow();
   if (platform === "macos") return null;
@@ -76,10 +68,6 @@ export function TitleBar() {
   );
 }
 
-/**
- * Everything outside an open dialog is inert, the title bar too. A dialog puts
- * this on top of it, so that the window can still be moved, minimized and closed.
- */
 export function DialogTitleBar() {
   const { platform } = useWindow();
   if (platform === "macos") {

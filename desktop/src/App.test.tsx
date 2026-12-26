@@ -86,7 +86,6 @@ it("scrolls the panel with the keys, also from the sidebar", async () => {
   vi.spyOn(panel, "clientHeight", "get").mockReturnValue(500);
   vi.spyOn(panel, "scrollHeight", "get").mockReturnValue(900);
   panel.scrollTop = 100;
-  /** Where the panel goes to, if this key is for it. */
   const top = (from: Element, key: string, more = {}) => {
     to.mockClear();
     const handled = !fireEvent.keyDown(from, { key, ...more });
@@ -102,6 +101,5 @@ it("scrolls the panel with the keys, also from the sidebar", async () => {
   expect(top(document.body, "ArrowUp")).toBe(60);
   expect(top(document.body, "End", { shiftKey: true })).toBeUndefined();
   expect(top(inSidebar, "Enter")).toBeUndefined();
-  // Inside the panel the browser does it.
   expect(top(await screen.findByRole("button", { name: "Review conflicts" }), "End")).toBeUndefined();
 });

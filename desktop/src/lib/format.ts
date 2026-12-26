@@ -2,7 +2,6 @@ export function shortId(id: string): string {
   return id.length > 7 ? id.slice(0, 7) : id;
 }
 
-/** What to call a device. Not every device has a name. */
 export function deviceName({ id, name }: { id: string; name?: string }): string {
   return name || shortId(id);
 }
@@ -45,17 +44,12 @@ export function formatBytes(n: number): string {
   return `${v >= 100 ? Math.round(v) : v.toFixed(1)} ${units[i]}`;
 }
 
-/** "18 Mar 2026, 08:12", in the order and clock of the user's language. */
 export function formatDateTime(iso: string): string {
   const t = Date.parse(iso);
   if (Number.isNaN(t)) return "Unknown time";
   return new Intl.DateTimeFormat(undefined, { dateStyle: "medium", timeStyle: "short" }).format(t);
 }
 
-/**
- * Cuts a path before its last name, so that the name can stay visible when the
- * start is shortened. `tail` keeps its separator: "/Users/mira" and "/Documents".
- */
 export function splitPath(path: string): { head: string; tail: string } {
   const end = path.replace(/[\\/]+$/, "").length;
   const at = Math.max(path.lastIndexOf("/", end - 1), path.lastIndexOf("\\", end - 1));
@@ -63,17 +57,13 @@ export function splitPath(path: string): { head: string; tail: string } {
 }
 
 export interface ConflictName {
-  /** The path of the file both copies come from. */
   file: string;
-  /** When the copy was made, as an ISO time. */
   when: string;
-  /** Short id of the device the copy came from. */
   device: string;
 }
 
 const CONFLICT = /^(.*)\.sync-conflict-(\d{8})-(\d{6})-([A-Z0-9]+)(\.[^.\/\\]+)?$/;
 
-/** Reads the name the engine gives to a conflict copy. The time in it is UTC. */
 export function parseConflict(path: string): ConflictName | null {
   const m = CONFLICT.exec(path);
   if (!m) return null;

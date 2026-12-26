@@ -55,7 +55,6 @@ it("walks through the folders for conflicts once for everyone who asks", async (
   expect(await api.conflicts()).toEqual([]);
   expect(calls()).toBe(3);
 
-  // Without a folder its conflicts are gone too.
   reply(undefined);
   await api.removeFolder("docs");
   reply(found);

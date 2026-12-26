@@ -8,7 +8,6 @@ export function Switch({
   checked: boolean;
   onChange: (checked: boolean) => void;
   disabled?: boolean;
-  /** The accessible name. */
   label: string;
   describedBy?: string;
 }) {

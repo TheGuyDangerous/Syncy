@@ -169,7 +169,6 @@ it("removes a folder only after the question, and keeps the focus in the list", 
   expect(api.removeFolder).not.toHaveBeenCalled();
   expect(document.activeElement).toBe(button("Remove Camera roll"));
 
-  // The engine is slow to give the new list. The row goes at once.
   vi.mocked(api.folders).mockReturnValue(new Promise(() => {}));
   await user.click(button("Remove Camera roll"));
   await user.click(button("Remove"));

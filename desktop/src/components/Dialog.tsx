@@ -12,21 +12,11 @@ import { DialogTitleBar } from "./TitleBar";
 interface DialogProps {
   title: string;
   onClose: () => void;
-  /** While something runs, Escape does nothing. */
   busy?: boolean;
-  /** The button that opened it. It gets the focus back. */
   returnFocusRef: RefObject<HTMLElement | null>;
   children: ReactNode;
 }
 
-/**
- * A modal dialog. The system's own <dialog> keeps the focus inside and the page
- * behind it out of reach. A click beside the box does not close it, because that
- * would throw away what was typed.
- *
- * Put the buttons in `<div className="form-actions">`; an element with
- * `form-actions-start` goes to the left edge.
- */
 export function Dialog({ open, ...props }: DialogProps & { open: boolean }) {
   return open ? <OpenDialog {...props} /> : null;
 }
@@ -55,8 +45,6 @@ function OpenDialog({ title, onClose, busy = false, returnFocusRef, children }: 
     if (!busy) onClose();
   }
 
-  // Both are needed: the browser lets a second Escape through even when `cancel`
-  // was prevented, but not when the key itself was.
   function onKeyDown(e: KeyboardEvent) {
     if (e.key !== "Escape" || e.defaultPrevented) return;
     e.preventDefault();
@@ -77,7 +65,6 @@ function OpenDialog({ title, onClose, busy = false, returnFocusRef, children }: 
       onKeyDown={onKeyDown}
       onCancel={onCancel}
       onClose={() => {
-        // Closed by the browser and not by us: keep our own state right.
         if (ref.current && !ref.current.open) onClose();
       }}
     >

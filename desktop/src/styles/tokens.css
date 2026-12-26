@@ -1,21 +1,12 @@
-/*
- * Every colour, size and duration of the app. The contrast of the pairs that are
- * used is checked by tokens.test.ts.
- *
- * --chrome is also written in src-tauri/src/lib.rs as the window background.
- */
-
 :root {
   color-scheme: light;
 
-  /* Surfaces, from the back to the front */
   --chrome: #edeef1;
   --panel: #ffffff;
   --group: #f5f6f8;
   --float: #ffffff;
   --scrim: rgb(25 26 29 / 0.32);
 
-  /* Controls. --up is one step stronger, for controls on a group or a dialog */
   --fill: #e8e9ed;
   --fill-hover: #dedfe4;
   --up: #e2e3e8;
@@ -55,10 +46,6 @@
   --shadow-dialog: 0 2px 6px rgb(25 26 29 / 0.08), 0 24px 64px rgb(25 26 29 / 0.2);
 }
 
-/*
- * Dark is written twice: chosen in the app, and following the system.
- * Keep both the same.
- */
 :root[data-theme="dark"] {
   color-scheme: dark;
 
@@ -179,11 +166,6 @@
   --head: 52px;
 }
 
-/*
- * Windows 11 uses smaller corners: 4 for controls, 8 for surfaces. Its own font
- * comes first, because system-ui is still the older Segoe UI there, which has no
- * weight between normal and semibold.
- */
 :root[data-platform="windows"] {
   --font: "Segoe UI Variable Text", "Segoe UI Variable", "Segoe UI", system-ui, sans-serif;
   --r-row: 4px;

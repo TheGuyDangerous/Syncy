@@ -17,7 +17,6 @@ class ErrorBoundary extends React.Component<React.PropsWithChildren, BoundarySta
   }
 
   componentDidCatch() {
-    // The app itself may not have come far enough to show the window.
     void syncAppearance();
   }
 

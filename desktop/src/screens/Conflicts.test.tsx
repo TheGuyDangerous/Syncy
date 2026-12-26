@@ -50,7 +50,6 @@ it("names the file, where it is and where the other copy is from", async () => {
   expect(budget.querySelector(".conflicts-where")?.getAttribute("title")).toBe(
     "/Users/mira/Documents/2026/Q3/budget.sync-conflict-20260318-081204-QF7K2MN.xlsx",
   );
-  // At the top level of a folder there is no path to show.
   expect(logo.textContent).toContain("In Team assetsOther copy");
   expect(logo.querySelector(".conflicts-where")?.getAttribute("title")).toBe(
     "D:\\Team\\logo.sync-conflict-20260315-200101-ABX2PLK.svg",
@@ -84,7 +83,6 @@ it("explains two conflicts at the same time, each in its own row", async () => {
 
   await act(async () => answers[1]({ text: "Two logos." }));
   expect(within(rows()[1]).getByRole("status").textContent).toBe("Two logos.");
-  // Already there, so that a screen reader hears what comes into it.
   expect(within(rows()[0]).getByRole("status").textContent).toBe("");
   expect(screen.getByRole("button", { name: "Explaining… budget.xlsx" })).toBeTruthy();
 });
