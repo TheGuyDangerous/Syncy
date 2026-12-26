@@ -1,4 +1,3 @@
-// Package core defines the shared domain types used across the engine.
 package core
 
 import "time"

@@ -1,4 +1,3 @@
-// Package hashing provides SHA-256 content identifiers used across the engine.
 package hashing
 
 import (
@@ -79,7 +78,6 @@ func (h *Hash) UnmarshalText(text []byte) error {
 	return nil
 }
 
-// Hasher computes a Hash incrementally and satisfies io.Writer.
 type Hasher struct {
 	h hash.Hash
 }

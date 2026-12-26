@@ -1,5 +1,3 @@
-// Package identity manages a device's long-lived Ed25519 identity, from which
-// its device ID and TLS certificate are derived.
 package identity
 
 import (

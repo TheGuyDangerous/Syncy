@@ -1,6 +1,3 @@
-// Package daemon runs the Syncy engine as a background service, wiring together
-// the device identity, metadata store, sync engine, QUIC listener, LAN
-// discovery and the local control API.
 package daemon
 
 import (
@@ -157,9 +154,6 @@ func (d *Daemon) Run(ctx context.Context) error {
 	return nil
 }
 
-// authorize admits any peer that proved a device identity during the TLS
-// handshake. Trust is enforced per-connection in serveConn: untrusted peers
-// may only exchange friend requests and never reach the sync path.
 func (d *Daemon) authorize(peerID core.DeviceID, _ *x509.Certificate) error {
 	if peerID == "" {
 		return errors.New("daemon: peer has no device identity")
@@ -240,9 +234,6 @@ func (d *Daemon) serveTrustedStream(s transport.Stream, peer core.DeviceID, sour
 	}
 }
 
-// serveUntrusted lets an identity-verified but untrusted peer open exactly one
-// stream, which must carry a friend request or a friend response to an ask we
-// made. Folder data is never served here.
 func (d *Daemon) serveUntrusted(ctx context.Context, conn *transport.Conn) {
 	s, err := conn.AcceptStream(ctx)
 	if err != nil {

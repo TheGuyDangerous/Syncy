@@ -1,5 +1,3 @@
-// Package syncengine orchestrates folder synchronization: it manages folders and
-// devices and drives convergence with peers over connections.
 package syncengine
 
 import (
@@ -52,17 +50,11 @@ func (e *Engine) RemoveDevice(id core.DeviceID) error { return e.store.RemoveDev
 
 func (e *Engine) Devices() ([]core.Device, error) { return e.store.ListDevices() }
 
-// Converge serves the local folder to the peer and pulls the peer's folder into
-// it, so both sides move toward the union of their newest files. The caller must
-// keep ctx (and the connection) alive until convergence with the peer completes.
 func Converge(ctx context.Context, conn *transport.Conn, folder session.Folder, opts ...session.Option) (session.Stats, error) {
 	go func() { _ = session.Serve(ctx, conn, session.SingleFolder(folder)) }()
 	return session.Pull(ctx, conn, folder.ID, folder.Dir, folder.Index, opts...)
 }
 
-// Sync converges a stored folder with a peer using the persisted last-synced
-// baseline for conflict detection and version history, then records the new
-// baseline for the next round.
 func (e *Engine) Sync(ctx context.Context, conn *transport.Conn, folderID string) (session.Stats, error) {
 	snapshot, err := e.FolderSnapshot()
 	if err != nil {
@@ -72,7 +64,6 @@ func (e *Engine) Sync(ctx context.Context, conn *transport.Conn, folderID string
 	return e.PullFolder(ctx, conn, folderID)
 }
 
-// FolderSnapshot scans every shared folder once, for serving to a peer.
 func (e *Engine) FolderSnapshot() (map[string]session.Folder, error) {
 	folders, err := e.store.ListFolders()
 	if err != nil {
@@ -89,9 +80,6 @@ func (e *Engine) FolderSnapshot() (map[string]session.Folder, error) {
 	return out, nil
 }
 
-// PullFolder pulls one folder from the peer (using the persisted baseline for
-// conflict detection and versioning) and records the new baseline. It does not
-// serve; the caller manages serving on the connection.
 func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID string) (session.Stats, error) {
 	folder, err := e.store.GetFolder(folderID)
 	if err != nil {

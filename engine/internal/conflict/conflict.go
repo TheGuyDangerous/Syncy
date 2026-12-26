@@ -1,5 +1,3 @@
-// Package conflict provides version vectors for detecting concurrent edits and
-// naming conflict copies.
 package conflict
 
 import (
