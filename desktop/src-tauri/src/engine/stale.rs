@@ -9,7 +9,9 @@ pub fn stop(dir: &Path) {
     let Some(pid) = saved_pid(dir) else {
         return;
     };
-    let mut system = System::new();
+    let Ok(mut system) = System::new() else {
+        return;
+    };
     system.refresh_processes_specifics(
         ProcessesToUpdate::Some(&[pid]),
         true,
