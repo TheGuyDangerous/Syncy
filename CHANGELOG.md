@@ -147,6 +147,15 @@ reaches its first release.
   requests, and opens Settings with Cmd/Ctrl+comma. On macOS this is also in the
   app menu, and the Help menu leads to the project page. The desktop front-end has
   component tests and a contrast check for every theme, both run in CI.
+- **Your name and an avatar** are at the bottom of the sidebar and open Settings,
+  where a new first section, Profile, edits both. They stay on this device. One
+  line below the name says what matters now: conflicts, requests, or that the
+  sync engine is running, connecting or not running, with a button to try again.
+  The device ID moved from the sidebar to Settings → Profile, with a copy button.
+- Page titles are level with the first entry of the sidebar, with more room above
+  them, and every empty page has the same centred picture, title and hint. With no
+  conflicts, two copies of a file slide together into one.
+- Icons are from **Iconsax** (MIT, see `desktop/public/licenses/iconsax.txt`).
 
 ### Fixed
 - The window no longer behaves like a web page: Select All and a drag across empty
@@ -156,9 +165,11 @@ reaches its first release.
   called offline only because it was not seen for a few minutes.
 - The Versions screen works with the real engine. It expected other field names
   than the engine sends and failed as soon as a file had two versions.
-- The sidebar says "Engine offline" when the engine stops, also after it had
+- The sidebar says "Not running" when the engine stops, also after it had
   answered before, and starting the app no longer opens with an error while the
   engine is still coming up.
+- `npm run tauri build` no longer stops at two different versions of the HTTP
+  plugin: the npm package is back at 2.5.9, like the Rust crate.
 - On macOS a click on the Dock icon brings a closed window back.
 - Navigation in small windows, menus and row actions have names for screen
   readers, and keyboard focus no longer gets lost after a removal or a dialog.
