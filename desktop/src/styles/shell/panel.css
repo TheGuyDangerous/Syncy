@@ -1,0 +1,112 @@
+.panel {
+  position: relative;
+  display: flex;
+  flex-direction: column;
+  margin: var(--s-2) var(--s-2) var(--s-2) 0;
+  overflow: auto;
+  overscroll-behavior: contain;
+  scroll-padding-top: 64px;
+  border-radius: var(--r-panel);
+  background: var(--panel);
+  box-shadow: 0 0 0 1px var(--line);
+}
+
+html:not([data-platform="macos"]) .panel {
+  margin-top: 0;
+  scrollbar-width: thin;
+  scrollbar-color: var(--line-strong) transparent;
+  scrollbar-gutter: stable;
+}
+
+.page {
+  flex: 1 0 auto;
+  display: flex;
+  flex-direction: column;
+}
+
+.head {
+  position: sticky;
+  top: calc(var(--s-3) - var(--head-top));
+  z-index: 2;
+  padding: var(--head-top) var(--gutter) var(--s-3);
+  background: var(--panel);
+}
+
+.head::after {
+  content: "";
+  position: absolute;
+  left: 0;
+  right: 0;
+  bottom: -1px;
+  height: 1px;
+  background: var(--line);
+  opacity: 0;
+  transition: opacity var(--t-base) var(--ease);
+}
+
+.panel[data-scrolled] .head::after {
+  opacity: 1;
+}
+
+.head-inner {
+  max-width: var(--column);
+  height: var(--row);
+  margin: 0 auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+}
+
+.head-title {
+  min-width: 0;
+  margin-right: auto;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 20px;
+  line-height: 28px;
+  font-weight: 600;
+  letter-spacing: -0.01em;
+}
+
+.head-title--large {
+  font-size: 26px;
+  line-height: 32px;
+  letter-spacing: -0.018em;
+}
+
+.head-actions {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.body {
+  flex: 1;
+  width: 100%;
+  max-width: calc(var(--column) + 2 * var(--gutter));
+  margin: 0 auto;
+  padding: var(--s-3) var(--gutter) var(--s-10);
+  display: flex;
+  flex-direction: column;
+  gap: var(--s-8);
+  animation: fade-in var(--t-base) var(--ease);
+}
+
+.lead {
+  text-wrap: pretty;
+  max-width: 68ch;
+  margin: calc(-1 * var(--s-4)) 0 calc(-1 * var(--s-2));
+  color: var(--text-2);
+}
+
+.notice + .notice {
+  margin-top: -20px;
+}
+
+@media (max-height: 639px) {
+  .body {
+    padding-bottom: var(--s-4);
+  }
+}

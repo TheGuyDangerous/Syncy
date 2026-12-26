@@ -1,0 +1,24 @@
+.path {
+  direction: ltr;
+  display: flex;
+  min-width: 0;
+  white-space: pre;
+}
+
+.path-head {
+  flex: 0 1 auto;
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.path-tail {
+  flex: none;
+  max-width: 75%;
+  overflow: hidden;
+  text-overflow: ellipsis;
+}
+
+.path-tail:only-child {
+  max-width: 100%;
+}

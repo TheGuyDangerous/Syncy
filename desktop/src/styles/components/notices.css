@@ -1,0 +1,92 @@
+.notices {
+  display: grid;
+  grid-template-columns: minmax(0, 1fr);
+  gap: var(--s-3);
+}
+
+.notice {
+  min-height: 44px;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+  padding: var(--s-2) var(--s-2) var(--s-2) var(--s-4);
+  border-radius: var(--r-group);
+  background: var(--group);
+}
+
+.notice > svg {
+  color: var(--text-2);
+}
+
+.notice--danger {
+  background: var(--danger-tint);
+}
+
+.notice--danger > svg {
+  color: var(--danger);
+}
+
+.notice--info {
+  --fill: var(--up);
+  --fill-hover: var(--up-hover);
+}
+
+.dialog-box .notice--info {
+  background: var(--fill);
+}
+
+.notice .busy-label {
+  justify-items: end;
+}
+
+.notice-text {
+  flex: 1;
+  min-width: 0;
+  overflow-wrap: anywhere;
+}
+
+.notice-title {
+  font-weight: 500;
+}
+
+.notice-message {
+  text-wrap: balance;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+.notice--danger .btn,
+.notice--danger .btn:hover {
+  background: transparent;
+  color: var(--text);
+}
+
+.notice--danger .btn:hover {
+  text-decoration: underline;
+  text-underline-offset: 2px;
+}
+
+.loading {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  color: var(--text-2);
+  animation: fade-in var(--t-base) var(--ease) 200ms backwards;
+}
+
+.loading-ring {
+  flex: none;
+  width: 16px;
+  height: 16px;
+  border: 2px solid var(--text-3);
+  border-right-color: transparent;
+  border-radius: 50%;
+  animation: spin 900ms linear infinite;
+}
+
+@keyframes spin {
+  to {
+    transform: rotate(1turn);
+  }
+}

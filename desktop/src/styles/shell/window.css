@@ -1,0 +1,108 @@
+.app {
+  height: 100%;
+  display: grid;
+  grid-template-columns: var(--sidebar) minmax(0, 1fr);
+  grid-template-rows: minmax(0, 1fr);
+}
+
+html:not([data-platform="macos"]) .app {
+  grid-template-rows: var(--strip) minmax(0, 1fr);
+}
+
+html[data-platform="linux"]:not([data-maximized]) .app::after {
+  content: "";
+  position: fixed;
+  inset: 0;
+  z-index: 10;
+  border: 1px solid var(--line-strong);
+  pointer-events: none;
+}
+
+.strip {
+  order: -1;
+  grid-column: 1 / -1;
+  height: var(--strip);
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding-left: 14px;
+}
+
+.strip-name {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+[data-inactive] .strip-name {
+  color: var(--text-3);
+}
+
+.caption {
+  margin-left: auto;
+  align-self: stretch;
+  display: flex;
+}
+
+.caption-btn {
+  width: 46px;
+  display: grid;
+  place-items: center;
+  color: var(--text);
+  transition:
+    background-color var(--t-fast) var(--ease),
+    color var(--t-fast) var(--ease);
+}
+
+.caption-btn svg {
+  fill: none;
+  stroke: currentColor;
+  stroke-width: 1;
+}
+
+[data-inactive] .caption-btn {
+  color: var(--text-3);
+}
+
+.caption-btn:hover {
+  background: var(--fill);
+  color: var(--text);
+}
+
+.caption-btn:active {
+  background: var(--fill-hover);
+}
+
+.caption-btn:focus-visible {
+  outline-offset: -2px;
+}
+
+.caption-btn--close:hover {
+  background: #c42b1c;
+  color: var(--on-fill);
+}
+
+.caption-btn--close:active {
+  background: #b3271a;
+}
+
+html[data-platform="linux"] .caption {
+  align-items: center;
+  gap: 4px;
+  padding-right: 6px;
+}
+
+html[data-platform="linux"] .caption-btn {
+  width: 28px;
+  height: 28px;
+  border-radius: 6px;
+}
+
+html[data-platform="linux"] .caption-btn--close:hover {
+  background: var(--danger-fill);
+}
+
+html[data-platform="linux"] .caption-btn--close:active {
+  background: var(--danger-fill-hover);
+}

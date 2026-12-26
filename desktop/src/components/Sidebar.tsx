@@ -1,16 +1,9 @@
-import type { EngineState } from "../lib/engine";
-import { shortId } from "../lib/format";
-import type { View } from "../lib/navigation";
-import { Icon, type IconName } from "./Icon";
-import { StatusDot } from "./StatusDot";
+import type { Navigate, View } from "../lib/navigation";
+import type { Shell } from "../shell/useShell";
+import { NavItem, type NavEntry } from "./NavItem";
+import { ProfileRow } from "./profile/ProfileRow";
 
-interface Item {
-  view: View;
-  label: string;
-  icon: IconName;
-}
-
-const GROUPS: Item[][] = [
+const GROUPS: NavEntry[][] = [
   [
     { view: "dashboard", label: "Dashboard", icon: "dashboard" },
     { view: "folders", label: "Folders", icon: "folder" },
@@ -23,87 +16,41 @@ const GROUPS: Item[][] = [
     { view: "history", label: "History", icon: "history" },
     { view: "logs", label: "Logs", icon: "logs" },
   ],
-  [{ view: "settings", label: "Settings", icon: "settings" }],
 ];
-
-const ENGINE_TEXT: Record<EngineState, string> = {
-  online: "Syncy is running",
-  connecting: "Connecting…",
-  offline: "Engine offline",
-};
-
-const capped = (n: number) => (n > 99 ? "99+" : String(n));
 
 export function Sidebar({
   view,
   onNavigate,
-  engine,
-  deviceId,
-  conflicts,
-  requests,
+  shell,
 }: {
   view: View;
-  onNavigate: (view: View) => void;
-  engine: EngineState;
-  deviceId?: string;
-  conflicts: number;
-  requests: number;
+  onNavigate: Navigate;
+  shell: Shell;
 }) {
-  function itemName({ view, label }: Item): string | undefined {
-    if (view === "conflicts" && conflicts > 0) {
-      return `${label}, ${conflicts === 1 ? "1 file needs" : `${conflicts} files need`} a decision`;
-    }
-    if (view === "devices" && requests > 0) {
-      return `${label}, ${requests === 1 ? "1 request" : `${requests} requests`}`;
-    }
-    return undefined;
-  }
-
   return (
     <aside className="sidebar">
       <div className="sidebar-top" data-tauri-drag-region="deep" />
       <nav className="nav" aria-label="Main">
         {GROUPS.map((group) => (
           <ul key={group[0].view}>
-            {group.map((item) => (
-              <li key={item.view}>
-                <button
-                  type="button"
-                  className="nav-item"
-                  aria-current={view === item.view ? "page" : undefined}
-                  aria-label={itemName(item)}
-                  onClick={() => onNavigate(item.view)}
-                >
-                  <Icon name={item.icon} size={18} />
-                  <span>{item.label}</span>
-                  {item.view === "conflicts" && conflicts > 0 ? (
-                    <span className="nav-count nav-count--warn">{capped(conflicts)}</span>
-                  ) : null}
-                  {item.view === "devices" && requests > 0 ? (
-                    <span className="nav-count">{capped(requests)}</span>
-                  ) : null}
-                </button>
+            {group.map((entry) => (
+              <li key={entry.view}>
+                <NavItem
+                  entry={entry}
+                  open={view === entry.view}
+                  shell={shell}
+                  onOpen={() => onNavigate(entry.view)}
+                />
               </li>
             ))}
           </ul>
         ))}
       </nav>
-      <div className="side-foot">
-        <StatusDot tone={engine === "online" ? "ok" : "idle"} />
-        <p className="side-foot-state" role="status">
-          {ENGINE_TEXT[engine]}
-        </p>
-        <p className="side-foot-id">
-          {deviceId ? (
-            <>
-              <span aria-hidden="true" title={deviceId}>
-                {shortId(deviceId)}
-              </span>
-              <span className="sr-only">This device's ID: {deviceId}</span>
-            </>
-          ) : null}
-        </p>
-      </div>
+      <ProfileRow
+        shell={shell}
+        open={view === "settings"}
+        onOpen={() => onNavigate("settings", "profile")}
+      />
     </aside>
   );
 }

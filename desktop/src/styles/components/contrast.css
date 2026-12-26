@@ -1,0 +1,32 @@
+@media (prefers-contrast: more) {
+  .segmented button[aria-pressed="true"] {
+    outline: 1px solid var(--text);
+  }
+
+  .segmented button:focus-visible {
+    outline: 2px solid var(--accent-fill);
+  }
+}
+
+@media (forced-colors: active) {
+  .btn,
+  .icon-btn,
+  .segmented,
+  .group,
+  .notice,
+  .badge {
+    border: 1px solid ButtonText;
+  }
+
+  .segmented button[aria-pressed="true"],
+  .select-opt--active {
+    outline: 2px solid Highlight;
+    outline-offset: -2px;
+  }
+
+  .dot,
+  .state-mark,
+  .switch-track {
+    forced-color-adjust: none;
+  }
+}

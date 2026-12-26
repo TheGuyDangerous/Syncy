@@ -67,11 +67,16 @@ const TEXT: [string, string[]][] = [
   ["--warn", ["--warn-tint"]],
   ["--danger", ["--panel", "--group", "--float", "--danger-tint"]],
   ["--on-fill", ["--danger-fill", "--danger-fill-hover"]],
+  ...["slate", "blue", "teal", "sand", "rose", "plum"].map(
+    (tone): [string, string[]] => [`--tone-${tone}-ink`, [`--tone-${tone}`]],
+  ),
 ];
 
 const MARKS: [string, string[]][] = [
   ["--ok-dot", RESTING],
   ["--idle", RESTING],
+  ["--warn", RESTING],
+  ["--chrome", ["--ok-dot", "--idle", "--warn"]],
   ["--accent-fill", RESTING],
   ["--on-fill", ["--idle", "--accent-fill"]],
 ];

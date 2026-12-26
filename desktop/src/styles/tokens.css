@@ -40,6 +40,19 @@
   --on-fill: #ffffff;
   --idle: #80828b;
 
+  --tone-slate: #c5c9d4;
+  --tone-slate-ink: #3a3d46;
+  --tone-blue: #d5e1fb;
+  --tone-blue-ink: #2a4d9c;
+  --tone-teal: #cce9e3;
+  --tone-teal-ink: #1b5f55;
+  --tone-sand: #f1e2c4;
+  --tone-sand-ink: #734d0f;
+  --tone-rose: #f6d9d9;
+  --tone-rose-ink: #8f3338;
+  --tone-plum: #e7dbf4;
+  --tone-plum-ink: #613d8b;
+
   --shadow-raised: 0 1px 2px rgb(0 0 0 / 0.12);
   --shadow-thumb: 0 1px 2px rgb(0 0 0 / 0.25);
   --shadow-pop: 0 1px 2px rgb(25 26 29 / 0.06), 0 8px 24px rgb(25 26 29 / 0.12);
@@ -86,6 +99,19 @@
   --danger-fill-hover: #ad332c;
   --idle: #83858f;
 
+  --tone-slate: #3a3c44;
+  --tone-slate-ink: #d5d7de;
+  --tone-blue: #263a66;
+  --tone-blue-ink: #b5ccff;
+  --tone-teal: #1d4a45;
+  --tone-teal-ink: #9adccf;
+  --tone-sand: #4a3b20;
+  --tone-sand-ink: #ecca8c;
+  --tone-rose: #552c31;
+  --tone-rose-ink: #f5b8b8;
+  --tone-plum: #43325a;
+  --tone-plum-ink: #d8bff2;
+
   --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 20px rgb(0 0 0 / 0.4);
   --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.4), 0 20px 48px rgb(0 0 0 / 0.5);
 }
@@ -131,6 +157,19 @@
     --danger-fill-hover: #ad332c;
     --idle: #83858f;
 
+    --tone-slate: #3a3c44;
+    --tone-slate-ink: #d5d7de;
+    --tone-blue: #263a66;
+    --tone-blue-ink: #b5ccff;
+    --tone-teal: #1d4a45;
+    --tone-teal-ink: #9adccf;
+    --tone-sand: #4a3b20;
+    --tone-sand-ink: #ecca8c;
+    --tone-rose: #552c31;
+    --tone-rose-ink: #f5b8b8;
+    --tone-plum: #43325a;
+    --tone-plum-ink: #d8bff2;
+
     --shadow-pop: 0 1px 2px rgb(0 0 0 / 0.4), 0 8px 20px rgb(0 0 0 / 0.4);
     --shadow-dialog: 0 2px 6px rgb(0 0 0 / 0.4), 0 20px 48px rgb(0 0 0 / 0.5);
   }
@@ -163,7 +202,13 @@
   --gutter: 40px;
   --column: 760px;
   --strip: 36px;
-  --head: 52px;
+  --row: 32px;
+  --head-top: 52px;
+}
+
+:root:not([data-platform="macos"]),
+:root[data-fullscreen] {
+  --head-top: 32px;
 }
 
 :root[data-platform="windows"] {

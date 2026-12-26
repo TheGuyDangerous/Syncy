@@ -1,6 +1,7 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import type { Shell } from "../shell/useShell";
 
 const DEVICE = "2G7BC27KQ4WXVNMHJPL2S6ETY3RD8FAC";
 
@@ -50,20 +51,30 @@ describe("title bar", () => {
 
 describe("sidebar", () => {
   let Sidebar: typeof import("./Sidebar").Sidebar;
+  let editProfile: typeof import("../lib/profile").editProfile;
   beforeEach(async () => {
+    localStorage.clear();
+    vi.resetModules();
     ({ Sidebar } = await import("./Sidebar"));
+    ({ editProfile } = await import("../lib/profile"));
   });
 
-  const show = (props: Partial<React.ComponentProps<typeof Sidebar>> = {}) =>
+  const onNavigate = vi.fn();
+  const retry = vi.fn();
+  const show = (shell: Partial<Shell> = {}) =>
     render(
       <Sidebar
         view="folders"
-        onNavigate={() => {}}
-        engine="online"
-        deviceId={DEVICE}
-        conflicts={0}
-        requests={0}
-        {...props}
+        onNavigate={onNavigate}
+        shell={{
+          engine: "online",
+          deviceId: DEVICE,
+          conflicts: 0,
+          requests: 0,
+          busy: false,
+          retry,
+          ...shell,
+        }}
       />,
     );
 
@@ -78,7 +89,7 @@ describe("sidebar", () => {
       "Versions",
       "History",
       "Logs",
-      "Settings",
+      "Add your nameRunning",
     ]);
     expect(screen.getByRole("button", { current: "page" }).textContent).toBe("Folders");
   });
@@ -96,9 +107,54 @@ describe("sidebar", () => {
     expect(screen.getByRole("button", { name: "Conflicts, 1 file needs a decision" })).toBeTruthy();
   });
 
-  it("keeps the id when the engine is gone", () => {
+  it("shows the person, and leads to their profile in Settings", async () => {
+    editProfile({ name: " संजय " });
+    show();
+    const row = screen.getByRole("button", { name: "Settings, संजय" });
+    expect(row.textContent).toBe("संजयRunning");
+    await userEvent.click(row);
+    expect(onNavigate).toHaveBeenCalledWith("settings", "profile");
+  });
+
+  it("asks for a name as long as there is none", () => {
+    editProfile({ name: "   " });
+    show();
+    expect(screen.getByRole("button", { name: "Settings, add your name" })).toBeTruthy();
+  });
+
+  it.each([
+    [{ engine: "connecting" }, "Connecting…"],
+    [{ engine: "offline", conflicts: 3 }, "Not running"],
+    [{ conflicts: 3, requests: 2 }, "3 conflicts"],
+    [{ conflicts: 1 }, "1 conflict"],
+    [{ requests: 2 }, "2 requests"],
+    [{}, "Running"],
+  ] as [Partial<Shell>, string][])("says the one thing that matters: %o", (shell, line) => {
+    show(shell);
+    expect(screen.getByRole("status").textContent).toBe(line);
+    expect(screen.getByRole("button", { name: /^Settings/ }).textContent).toContain(line);
+  });
+
+  it("offers another try only when the engine is gone", async () => {
+    const { unmount } = show();
+    expect(screen.queryByRole("button", { name: /^Try to reach/ })).toBeNull();
+    unmount();
     show({ engine: "offline" });
-    expect(screen.getByText("Engine offline")).toBeTruthy();
-    expect(screen.getByText("2G7BC27")).toBeTruthy();
+    await userEvent.click(screen.getByRole("button", { name: /^Try to reach/ }));
+    expect(retry).toHaveBeenCalledOnce();
+  });
+
+  it("opens the details for the keyboard, copies the id, and closes them with Escape", async () => {
+    const user = userEvent.setup();
+    show();
+    screen.getByRole("button", { name: "Logs" }).focus();
+    await user.tab();
+    const details = await screen.findByRole("group", { name: "This device" });
+    expect(details.textContent).toContain("2G7BC27");
+    await user.tab();
+    await user.keyboard("{Enter}");
+    expect(await navigator.clipboard.readText()).toBe(DEVICE);
+    await user.keyboard("{Escape}");
+    expect(screen.queryByRole("group", { name: "This device" })).toBeNull();
   });
 });

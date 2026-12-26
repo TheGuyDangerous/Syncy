@@ -1,0 +1,121 @@
+.settled {
+  width: 100%;
+  height: 100%;
+  overflow: visible;
+  fill: none;
+  stroke-width: 1.5;
+  stroke-linecap: round;
+  stroke-linejoin: round;
+}
+
+.settled-sheet {
+  fill: var(--group);
+  stroke: var(--text-3);
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: 700ms var(--ease) backwards;
+}
+
+.settled-sheet--left {
+  animation-name: settled-left;
+}
+
+.settled-sheet--right {
+  animation-name: settled-right;
+}
+
+.settled-fold {
+  fill: none;
+}
+
+.settled-lines {
+  stroke: var(--line-strong);
+}
+
+.settled-check {
+  fill: var(--ok-dot);
+  stroke: var(--panel);
+  stroke-width: 3;
+  transform-box: fill-box;
+  transform-origin: center;
+  animation: settled-check 360ms var(--ease) 620ms backwards;
+}
+
+.settled-check path {
+  fill: none;
+  stroke-width: 2;
+  stroke-dasharray: 20;
+  animation: settled-tick 300ms var(--ease) 760ms backwards;
+}
+
+.settled-field {
+  position: absolute;
+  inset: 0;
+  z-index: -1;
+  overflow: hidden;
+  --fade: radial-gradient(closest-side, black 68%, transparent);
+  -webkit-mask-image: var(--fade);
+  mask-image: var(--fade);
+}
+
+.settled-ring {
+  position: absolute;
+  top: calc(50% - 26px);
+  left: 50%;
+  border: 1px solid var(--line-strong);
+  border-radius: 50%;
+  transform: translate(-50%, -50%);
+  opacity: 0.7;
+  animation: settled-ring 700ms var(--ease) 640ms backwards;
+}
+
+.settled-ring:nth-child(2) {
+  opacity: 0.55;
+  animation-delay: 720ms;
+}
+
+.settled-ring:nth-child(3) {
+  opacity: 0.45;
+  animation-delay: 800ms;
+}
+
+@keyframes settled-left {
+  from {
+    opacity: 0;
+    transform: translateX(-44px) rotate(-8deg);
+  }
+}
+
+@keyframes settled-right {
+  from {
+    opacity: 0;
+    transform: translateX(44px) rotate(8deg);
+  }
+}
+
+@keyframes settled-check {
+  from {
+    opacity: 0;
+    transform: scale(0.6);
+  }
+}
+
+@keyframes settled-tick {
+  from {
+    stroke-dashoffset: 20;
+  }
+}
+
+@keyframes settled-ring {
+  from {
+    opacity: 0;
+    transform: translate(-50%, -50%) scale(0.7);
+  }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .settled *,
+  .settled-ring {
+    animation: none;
+  }
+}

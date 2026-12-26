@@ -1,115 +1,50 @@
-import { useCallback, useEffect, useLayoutEffect, useMemo, useRef, useState } from "react";
-import { open } from "@tauri-apps/plugin-dialog";
-import {
-  api,
-  ApiError,
-  errorMessage,
-  type Device,
-  type Folder,
-  type SharedFolder,
-} from "../lib/api";
-import { useEngine } from "../lib/engine";
-import { useApi, useRefresh } from "../lib/useApi";
-import type { NavigateProps } from "../lib/navigation";
-import { deviceName, isRecent } from "../lib/format";
-import { Badge } from "../components/Badge";
-import { BusyLabel } from "../components/BusyLabel";
-import { isOnline } from "../components/Device";
-import { EmptyState } from "../components/EmptyState";
-import { List, Row } from "../components/List";
+import { EmptyState } from "../components/empty/EmptyState";
 import { Loading } from "../components/Loading";
-import { LoadError, Notice, type Problem } from "../components/Notice";
-import { PathText } from "../components/PathText";
+import { LoadError } from "../components/Notice";
 import { Screen } from "../components/Screen";
-import { Section } from "../components/Section";
-import { StatusDot, StatusText } from "../components/StatusDot";
-import { useToast } from "../components/Toast";
+import { api } from "../lib/api";
+import type { NavigateProps } from "../lib/navigation";
+import { useApi, useRefresh } from "../lib/useApi";
+import { FriendList } from "./sharing/FriendList";
+import { YouShare } from "./sharing/YouShare";
 
 const REFRESH_MS = 10_000;
-const ASK_AGAIN_MS = 60_000;
 
-interface Snapshot {
-  devices: Device[];
-  folders: Folder[];
-}
-
-async function loadSharing(): Promise<Snapshot> {
+async function loadSharing() {
   const [devices, folders] = await Promise.all([api.devices(), api.folders()]);
-  return { devices, folders };
-}
-
-interface Answer {
-  reachable: boolean;
-  folders: SharedFolder[];
-}
-
-async function askFriend(id: string): Promise<Answer> {
-  try {
-    return { reachable: true, folders: await api.friendFolders(id) };
-  } catch (e) {
-    if (e instanceof ApiError && e.status === 502) return { reachable: false, folders: [] };
-    throw e;
-  }
-}
-
-type Rank = 0 | 1 | 2 | 3;
-const HAS_FOLDERS = 0;
-const ASKING = 1;
-const NOTHING_SHARED = 2;
-const NO_ANSWER = 3;
-
-function useFriendOrder(friends: Device[], held: boolean) {
-  const [ranks, setRanks] = useState<Record<string, Rank>>({});
-  const onFirstAnswer = useCallback(
-    (id: string, rank: Rank) => setRanks((all) => (id in all ? all : { ...all, [id]: rank })),
-    [],
-  );
-
-  const known = friends
-    .map((f) => f.id)
-    .sort()
-    .join();
-  const sorted = useMemo(() => {
-    const rank = (f: Device) => ranks[f.id] ?? ASKING;
-    return [...friends].sort((a, b) => rank(a) - rank(b)).map((f) => f.id);
-  }, [known, ranks]);
-
-  const [order, setOrder] = useState(sorted);
-  if (!held && order !== sorted) setOrder(sorted);
-
-  const place = (f: Device) => {
-    const at = order.indexOf(f.id);
-    return at < 0 ? order.length : at;
-  };
-  return { ordered: [...friends].sort((a, b) => place(a) - place(b)), onFirstAnswer };
+  return { friends: devices.filter((d) => d.trusted), folders };
 }
 
 export default function Transfers({ onNavigate }: NavigateProps) {
   const sharing = useApi(loadSharing, "sharing");
   const { data, loading, reload } = sharing;
-  const [pointerInside, setPointerInside] = useState(false);
-  const [focusInside, setFocusInside] = useState(false);
-
-  const friends = (data?.devices ?? []).filter((d) => d.trusted);
-  const mine = data?.folders ?? [];
-  const mineById = new Map(mine.map((f) => [f.id, f]));
-  const { ordered, onFirstAnswer } = useFriendOrder(friends, pointerInside || focusInside);
-
   useRefresh(sharing, REFRESH_MS);
 
+  const alone = data !== null && data.friends.length === 0;
+  const nothing = alone && data.folders.length === 0;
   return (
     <Screen
       title="Sharing"
-      lead="Folders your friends share with you, and what you share with them."
+      lead={
+        nothing ? undefined : "Folders your friends share with you, and what you share with them."
+      }
     >
       <LoadError what="shared folders" from={sharing} />
       {loading && !data ? <Loading /> : null}
 
-      {data && friends.length === 0 ? (
+      {data && !alone ? (
+        <FriendList friends={data.friends} mine={data.folders} onAdded={reload} />
+      ) : null}
+
+      {data && !nothing ? (
+        <YouShare folders={data.folders} onAdd={() => onNavigate?.("folders")} />
+      ) : null}
+
+      {alone ? (
         <EmptyState
-          icon="devices"
+          icon="transfers"
           title="No friends yet"
-          hint="Add a friend, and their shared folders show up here."
+          hint="Add a friend. The folders they share with you show up here."
           action={
             <button
               type="button"
@@ -121,282 +56,6 @@ export default function Transfers({ onNavigate }: NavigateProps) {
           }
         />
       ) : null}
-
-      {ordered.length > 0 ? (
-        <div
-          className="sharing-friends"
-          onPointerEnter={() => setPointerInside(true)}
-          onPointerLeave={() => setPointerInside(false)}
-          onFocus={() => setFocusInside(true)}
-          onBlur={(e) => {
-            if (e.target !== document.activeElement && !e.currentTarget.contains(e.relatedTarget)) {
-              setFocusInside(false);
-            }
-          }}
-        >
-          {ordered.map((f) => (
-            <FriendSection
-              key={f.id}
-              friend={f}
-              mine={mineById}
-              onFirstAnswer={onFirstAnswer}
-              onAdded={reload}
-            />
-          ))}
-        </div>
-      ) : null}
-
-      {data ? (
-        <Section title="You share" note={mine.length > 0 ? mine.length : undefined}>
-          {mine.length === 0 ? (
-            <EmptyState
-              size="small"
-              icon="folder"
-              title="You aren't sharing anything yet"
-              hint="Add a folder and your friends can pick it up here."
-              action={
-                <button
-                  type="button"
-                  className="btn btn--sm"
-                  onClick={() => onNavigate?.("folders")}
-                >
-                  Go to Folders
-                </button>
-              }
-            />
-          ) : (
-            <List>
-              {mine.map((f) => (
-                <Row
-                  key={f.id}
-                  icon="folder"
-                  title={f.label || f.id}
-                  badges={f.paused ? <Badge>Paused</Badge> : null}
-                  detail={<PathText path={f.path} />}
-                  meta="Visible to friends"
-                />
-              ))}
-            </List>
-          )}
-        </Section>
-      ) : null}
     </Screen>
-  );
-}
-
-function FriendSection({
-  friend,
-  mine,
-  onFirstAnswer,
-  onAdded,
-}: {
-  friend: Device;
-  mine: Map<string, Folder>;
-  onFirstAnswer: (id: string, rank: Rank) => void;
-  onAdded: () => void;
-}) {
-  const { id, last_seen } = friend;
-  const name = deviceName(friend);
-  const engine = useEngine();
-  const { data, error, busy, loading, answers, reload } = useApi(
-    () => askFriend(id),
-    `sharing:${id}`,
-  );
-  const [pressed, setPressed] = useState(false);
-  const [problem, setProblem] = useState<Problem | null>(null);
-  const seenWhenAsked = useRef(last_seen);
-
-  const failure = engine === "online" ? error : null;
-  const rank = data
-    ? !data.reachable
-      ? NO_ANSWER
-      : data.folders.length > 0
-        ? HAS_FOLDERS
-        : NOTHING_SHARED
-    : failure
-      ? NO_ANSWER
-      : null;
-
-  useLayoutEffect(() => {
-    if (rank !== null) onFirstAnswer(id, rank);
-  }, [id, rank, onFirstAnswer]);
-
-  useEffect(() => {
-    if (!busy) setPressed(false);
-  }, [busy]);
-
-  const away = data?.reachable === false;
-  useEffect(() => {
-    if (!away || busy) return;
-    if (isRecent(last_seen) && last_seen !== seenWhenAsked.current) {
-      seenWhenAsked.current = last_seen;
-      reload();
-      return;
-    }
-    const t = window.setTimeout(reload, ASK_AGAIN_MS);
-    return () => window.clearTimeout(t);
-  }, [away, busy, last_seen, reload]);
-
-  const asking = loading && engine !== "offline";
-  const checking = busy && (pressed || (!data && !failure && asking));
-  const online = isOnline(friend, engine) && !failure && !away;
-
-  function refresh() {
-    if (checking) return;
-    setPressed(true);
-    reload();
-  }
-
-  return (
-    <Section
-      title={
-        <span title={`Shared by ${name}`}>
-          Shared by <bdi>{name}</bdi>
-        </span>
-      }
-      action={
-        <>
-          {online ? <StatusText tone="ok" label="Online" /> : null}
-          <button
-            type="button"
-            className="btn btn--ghost btn--sm sharing-refresh"
-            aria-disabled={checking || undefined}
-            onClick={refresh}
-          >
-            <BusyLabel busy={checking} idle="Refresh" working="Checking…" />
-          </button>
-        </>
-      }
-    >
-      {problem ? <Notice {...problem} /> : null}
-      {failure ? (
-        <Notice title={`Couldn't ask ${name}`} message={failure} retry={{ answers, reload }} />
-      ) : null}
-
-      {!data && !failure ? (
-        asking ? (
-          <div className="empty empty--small sharing-asking">
-            <StatusDot tone="sync" />
-            <p>Asking {name} what they share…</p>
-          </div>
-        ) : (
-          <EmptyState
-            size="small"
-            icon="devices"
-            title={`Couldn't ask ${name} yet`}
-            hint="Syncy asks again as soon as the sync engine answers."
-          />
-        )
-      ) : null}
-
-      {away && !failure ? (
-        <EmptyState
-          size="small"
-          icon="devices"
-          title={`${name} isn't reachable right now`}
-          hint="Their folders show up here when the device is back online."
-        />
-      ) : null}
-
-      {data?.reachable && data.folders.length === 0 && !failure ? (
-        <EmptyState size="small" icon="folder" title={`${name} isn't sharing any folders yet`} />
-      ) : null}
-
-      {data && data.folders.length > 0 ? (
-        <List>
-          {data.folders.map((f) => {
-            const local = mine.get(f.id);
-            return (
-              <Row
-                key={f.id}
-                icon="folder"
-                title={f.label || f.id}
-                detail={[
-                  f.label ? (
-                    <span className="mono" title={f.id}>
-                      {f.id}
-                    </span>
-                  ) : null,
-                  local ? <PathText path={local.path} /> : null,
-                ]}
-                meta={local ? (local.paused ? "Paused here" : "Syncing here") : null}
-                actions={
-                  local ? null : (
-                    <AddButton folder={f} onProblem={setProblem} onAdded={onAdded} />
-                  )
-                }
-              />
-            );
-          })}
-        </List>
-      ) : null}
-    </Section>
-  );
-}
-
-function AddButton({
-  folder,
-  onProblem,
-  onAdded,
-}: {
-  folder: SharedFolder;
-  onProblem: (problem: Problem | null) => void;
-  onAdded: () => void;
-}) {
-  const label = folder.label || folder.id;
-  const toast = useToast();
-  const [adding, setAdding] = useState(false);
-  const choosing = useRef(false);
-  const button = useRef<HTMLButtonElement>(null);
-
-  useLayoutEffect(() => {
-    const el = button.current;
-    return () => {
-      if (!el || el !== document.activeElement) return;
-      const all = [...(el.closest("section")?.querySelectorAll("button") ?? [])];
-      (all[all.indexOf(el) + 1] ?? all[0]).focus();
-    };
-  }, []);
-
-  async function add() {
-    if (choosing.current || adding) return;
-    onProblem(null);
-    choosing.current = true;
-    let path: string | null;
-    try {
-      path = await open({
-        directory: true,
-        multiple: false,
-        title: `Choose where to keep ${label}`,
-      });
-    } catch (e) {
-      onProblem({ title: "Couldn't open the folder picker", message: errorMessage(e) });
-      return;
-    } finally {
-      choosing.current = false;
-    }
-    if (typeof path !== "string") return;
-    setAdding(true);
-    try {
-      await api.addFolder({ id: folder.id, path, label, direction: "sendreceive" });
-    } catch (e) {
-      setAdding(false);
-      onProblem({ title: `Couldn't add ${label}`, message: errorMessage(e) });
-      return;
-    }
-    toast(`Added ${label}`);
-    onAdded();
-  }
-
-  return (
-    <button
-      ref={button}
-      type="button"
-      className="btn btn--sm"
-      aria-disabled={adding || undefined}
-      onClick={() => void add()}
-    >
-      <BusyLabel busy={adding} idle="Add to this device…" working="Adding…" />
-    </button>
   );
 }

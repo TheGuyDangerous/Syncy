@@ -1,0 +1,66 @@
+.popover {
+  --fill: var(--up);
+  --fill-hover: var(--up-hover);
+  position: absolute;
+  left: 0;
+  bottom: calc(100% + 6px);
+  width: 256px;
+  display: grid;
+  gap: 10px;
+  padding: 14px;
+  border: 1px solid var(--line);
+  border-radius: var(--r-panel);
+  background: var(--float);
+  box-shadow: var(--shadow-pop);
+  font-size: 12px;
+  line-height: 16px;
+  animation: popover-in var(--t-base) var(--ease);
+}
+
+.popover::after {
+  content: "";
+  position: absolute;
+  top: 100%;
+  left: 0;
+  right: 0;
+  height: 8px;
+}
+
+.popover-title {
+  font-size: 14px;
+  line-height: 20px;
+  font-weight: 600;
+}
+
+.popover-detail {
+  color: var(--text-2);
+}
+
+.popover-row {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  padding-top: 10px;
+  border-top: 1px solid var(--line);
+}
+
+.popover-label {
+  margin-right: auto;
+  color: var(--text-2);
+}
+
+.popover-hint {
+  justify-content: space-between;
+  color: var(--text-3);
+}
+
+.popover kbd {
+  font: inherit;
+}
+
+@keyframes popover-in {
+  from {
+    opacity: 0;
+    transform: translateY(4px);
+  }
+}

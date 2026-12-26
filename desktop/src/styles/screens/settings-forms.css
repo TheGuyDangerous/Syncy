@@ -1,0 +1,65 @@
+.settings-fact {
+  max-width: 60ch;
+  padding: var(--s-3) var(--s-4);
+  color: var(--text-2);
+}
+
+.settings-form {
+  min-width: 0;
+  display: grid;
+  gap: var(--s-4);
+  padding: var(--s-4);
+  border: 0;
+}
+
+.settings-form:disabled {
+  opacity: 0.5;
+  pointer-events: none;
+}
+
+.settings-form:disabled .input,
+.settings-form:disabled .btn {
+  opacity: 1;
+}
+
+.settings-fields {
+  display: grid;
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  gap: var(--s-3);
+}
+
+.settings-actions {
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.settings-messages {
+  flex: 1;
+  min-width: 0;
+  margin-right: var(--s-2);
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+.settings-about {
+  display: flex;
+  align-items: center;
+  gap: var(--s-4);
+  padding: var(--s-4);
+}
+
+.settings-about-name {
+  font-weight: 600;
+}
+
+.settings-about-name .mono {
+  margin-left: var(--s-1);
+  font-weight: 400;
+  color: var(--text-2);
+}
+
+.settings-about-line {
+  color: var(--text-2);
+}

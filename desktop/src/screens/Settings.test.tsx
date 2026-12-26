@@ -1,8 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { useState } from "react";
+import { act, cleanup, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { disable, enable, isEnabled } from "@tauri-apps/plugin-autostart";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, type AiConfigView, type DiscoverySettings } from "../lib/api";
+import { editProfile, reloadProfile, AVATAR_ICONS, AVATAR_TONES } from "../lib/profile";
 import { clearApiCache } from "../lib/useApi";
 import Settings from "./Settings";
 
@@ -22,6 +24,8 @@ const AI: AiConfigView = {
 
 beforeEach(() => {
   clearApiCache();
+  editProfile({ name: "", icon: "person", tone: "slate" });
+  vi.spyOn(api, "status").mockResolvedValue({ device_id: "SELFSELF", folders: 0, devices: 0 });
   vi.spyOn(api, "aiConfig").mockResolvedValue(AI);
   vi.spyOn(api, "discovery").mockResolvedValue({ local: true, internet: false });
 });
@@ -30,8 +34,12 @@ afterEach(() => vi.restoreAllMocks());
 const toggle = (name: string) => screen.getByRole<HTMLInputElement>("switch", { name });
 const field = (name: string | RegExp) => screen.getByLabelText<HTMLInputElement>(name);
 const button = (name: string) => screen.getByRole<HTMLButtonElement>("button", { name });
+function Shown({ first }: { first?: string }) {
+  const [section, setSection] = useState(first);
+  return <Settings section={section} onNavigate={(_, next) => setSection(next)} />;
+}
 const open = async (section?: string) => {
-  render(<Settings initialSection={section} />);
+  render(<Shown first={section} />);
   await act(async () => {});
   return userEvent.setup({ pointerEventsCheck: 0 });
 };
@@ -39,8 +47,8 @@ const open = async (section?: string) => {
 it("opens every section, and the one it is asked for", async () => {
   await open("security");
   expect(screen.getByText("Only devices you've accepted can connect.")).toBeTruthy();
-  for (const name of ["General", "Appearance", "Sync", "Network", "Security", "Integrations", "About"]) {
-    const entry = screen.getAllByText(name)[0];
+  for (const name of ["Profile", "General", "Appearance", "Sync", "Network", "Security", "Integrations", "About"]) {
+    const entry = screen.getByRole("button", { name });
     fireEvent.click(entry);
     expect(entry.getAttribute("aria-current")).toBe("true");
     expect(document.querySelector("h2")?.textContent).toBe(name);
@@ -48,7 +56,7 @@ it("opens every section, and the one it is asked for", async () => {
 });
 
 it("changes start at login, and takes it back with a reason when that fails", async () => {
-  const user = await open();
+  const user = await open("general");
   expect(toggle("Start Syncy at login").checked).toBe(true);
   vi.mocked(isEnabled).mockResolvedValue(false);
   await user.click(toggle("Start Syncy at login"));
@@ -183,4 +191,39 @@ it("asks for a key only where one is needed", async () => {
   await user.click(screen.getByRole("option", { name: "Custom (OpenAI-compatible)" }));
   expect(field("API key (not required)")).toBeTruthy();
   expect(field("Base URL").placeholder).toBe("https://your-endpoint/v1");
+});
+
+it("starts with the profile, with the cursor in an empty name, and keeps what is chosen", async () => {
+  const user = await open();
+  expect(document.activeElement).toBe(field("Name"));
+  await user.keyboard("Sanjay");
+  await user.click(screen.getByRole("radio", { name: "Paw" }));
+  await user.click(screen.getByRole("radio", { name: "Teal" }));
+  act(reloadProfile);
+  expect(field("Name").value).toBe("Sanjay");
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Paw" }).checked).toBe(true);
+  expect(screen.getByRole<HTMLInputElement>("radio", { name: "Teal" }).checked).toBe(true);
+});
+
+it("offers every avatar and background, one at a time", async () => {
+  const user = await open("profile");
+  expect(AVATAR_ICONS).toHaveLength(16);
+  for (const { label } of [...AVATAR_ICONS, ...AVATAR_TONES]) {
+    await user.click(screen.getByRole("radio", { name: label }));
+    expect(screen.getByRole<HTMLInputElement>("radio", { name: label }).checked).toBe(true);
+    expect(document.querySelectorAll("input:checked")).toHaveLength(2);
+  }
+});
+
+it("shows the device ID to copy, or why it is not there", async () => {
+  const user = await open("profile");
+  expect(screen.getByText("SELFSELF")).toBeTruthy();
+  await user.click(button("Copy device ID"));
+  expect(await navigator.clipboard.readText()).toBe("SELFSELF");
+  cleanup();
+  clearApiCache();
+  vi.mocked(api.status).mockRejectedValue(new Error("gone"));
+  await open("profile");
+  expect(screen.getByRole("alert").textContent).toContain("Couldn't load the device ID");
+  expect(screen.queryByRole("button", { name: "Copy device ID" })).toBeNull();
 });

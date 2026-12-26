@@ -54,7 +54,6 @@ input,
 textarea,
 .mono,
 .path,
-.side-foot-id,
 .notice-text,
 .form-error,
 .form-ok {
@@ -136,7 +135,7 @@ h1:focus-visible {
 }
 
 .crash-top {
-  height: 60px;
+  height: calc(var(--head-top) + var(--s-2));
   flex: none;
 }
 

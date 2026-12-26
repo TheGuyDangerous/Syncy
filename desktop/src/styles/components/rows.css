@@ -1,0 +1,83 @@
+.row {
+  min-height: 60px;
+  display: grid;
+  grid-template-columns: 20px minmax(0, 1fr) auto;
+  column-gap: var(--s-3);
+  align-items: center;
+  padding: 11px var(--s-4);
+}
+
+.row + .row {
+  border-top: 1px solid var(--line);
+}
+
+.row > svg {
+  color: var(--text-2);
+}
+
+.row-body {
+  min-width: 0;
+}
+
+.row-title {
+  min-width: 0;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+  font-weight: 500;
+}
+
+.row-name {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+}
+
+.row-suffix {
+  flex: none;
+  margin-left: calc(4px - var(--s-2));
+}
+
+.row-sub {
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-3);
+}
+
+.row-end {
+  flex: none;
+  display: flex;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.row-end .btn + .btn {
+  margin-left: calc(var(--s-1) - var(--s-3));
+}
+
+.row-end .icon-btn:last-child {
+  margin-right: -6px;
+}
+
+.row-meta {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+  white-space: nowrap;
+  font-variant-numeric: tabular-nums;
+}
+
+.row-below {
+  grid-column: 2 / -1;
+  min-width: 0;
+  margin-top: 10px;
+}
+
+.row-below:has(> :empty:only-child) {
+  margin-top: 0;
+}
