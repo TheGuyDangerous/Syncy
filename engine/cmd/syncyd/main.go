@@ -4,6 +4,7 @@ import (
 	"context"
 	"flag"
 	"fmt"
+	"io"
 	"log/slog"
 	"os"
 	"os/signal"
@@ -18,6 +19,7 @@ func main() {
 	dataDir := flag.String("data-dir", "", "data directory (default: user config dir + /syncy)")
 	listen := flag.String("listen", ":22067", "QUIC listen address")
 	apiAddr := flag.String("api", "127.0.0.1:22068", "control API address")
+	stopWithStdin := flag.Bool("stop-with-stdin", false, "stop when standard input closes")
 	flag.Parse()
 
 	if *showVersion {
@@ -42,6 +44,12 @@ func main() {
 
 	ctx, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
 	defer stop()
+	if *stopWithStdin {
+		go func() {
+			_, _ = io.Copy(io.Discard, os.Stdin)
+			stop()
+		}()
+	}
 
 	if err := d.Run(ctx); err != nil {
 		logger.Error("daemon stopped with error", "error", err)
