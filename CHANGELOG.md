@@ -177,6 +177,20 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- **Folders of any size sync to the end.** A round stopped after 99 files and
+  went on only after a restart, and a folder with tens of thousands of files
+  sent nothing while it counted as synced. The file list now goes out in parts.
+- One file that cannot be read, stored or sent no longer stops its folder. The
+  others arrive, and the sync state says how many files were left out and why.
+- A device that stops answering ends a request after a minute instead of
+  blocking the sync for good. A long scan on the other side does not count.
+- Two transfers of the same file at once no longer share an unfinished file. Each
+  one is written on its own, flushed to disk and then put in place, and file names
+  of up to 255 letters fit.
+- A file that you change or add while a new version of it arrives is not
+  overwritten.
+- Links inside a shared folder are left alone and listed as skipped. A shared
+  folder that is itself reached through a link is no longer seen as empty.
 - **Quit also stops the sync engine**, from the tray, the macOS menu, with Cmd+Q and
   at the end of the session. The engine gets three seconds to end by itself, then it
   is stopped by force. It also ends when the app crashes. Closing the window still

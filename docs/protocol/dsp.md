@@ -3,7 +3,7 @@
 > Status: **draft of the target design**. Not all of it is in the code.
 >
 > In the code today: device identity and trust, the framing, `FolderSummary`,
-> `IndexUpdate` with the full file list, `BlockRequest`, `BlockData`, `Error`,
+> `IndexUpdate` with the full file list in one or more parts, `BlockRequest`, `BlockData`, `Error`,
 > the friend messages, and checking of parts and whole files.
 >
 > Not in the code yet: `Hello` and versions ([#101](https://github.com/TheGuyDangerous/Syncy/issues/101)), short digests and lists of
@@ -72,6 +72,13 @@ Every DSP message on the control stream is a length‑prefixed frame:
 The decoder enforces a maximum frame length and validates every field before
 allocating or acting on it. Unknown message types are ignored (forward
 compatibility); malformed frames terminate the stream.
+
+An index is sent as several `IndexUpdate`s, the last one with `final` set. A part
+without files only says that the other side is still scanning. A list that ends
+without `final` is an error, never an empty folder. `unsent` names files that the
+sender has but could not read. A request that cannot be answered gets an `Error`
+frame with the code `not-offered` (the folder) or `failed` (this request); the
+connection stays open. Each side gives up when nothing moves for a minute.
 
 ## Message types (initial set)
 
