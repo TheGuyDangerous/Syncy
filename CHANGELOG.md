@@ -175,6 +175,10 @@ reaches its first release.
   on the device, and a paused folder does neither. A change of the setting counts
   at once, also during a transfer, and an edit that the other side did not take
   stays in place.
+- A file made in a receive only folder stays in place when a friend later makes a
+  file with the same name. Their file comes in as a conflict copy.
+- A conflict copy that is already there is not made again each round, and two
+  copies made in the same second no longer get the same name.
 - The engine checks friends and folder settings for every request. Friend requests
   that nobody answers end after 14 days, and at most 50 can wait.
 - The Windows installer stops a running sync engine first. Before, an update kept
