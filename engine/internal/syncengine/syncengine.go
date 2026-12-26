@@ -5,7 +5,6 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
-	"maps"
 	"path/filepath"
 	"strings"
 	"sync"
@@ -143,8 +142,7 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil {
 		return stats, err
 	}
-	agreed := indexHashes(merged.Index)
-	maps.Copy(agreed, stats.Kept)
+	agreed := agreedHashes(folder, merged.Index, baseline, stats.Seen)
 	if err := e.store.SetSyncedBaseline(folder.ID, agreed); err != nil {
 		return stats, err
 	}

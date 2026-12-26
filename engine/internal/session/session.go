@@ -10,7 +10,6 @@ import (
 
 	"time"
 
-	"github.com/TheGuyDangerous/Syncy/engine/internal/conflict"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
@@ -69,7 +68,7 @@ type Stats struct {
 	BlocksFetched int
 	BlocksReused  int
 	Conflicts     int
-	Kept          map[string]hashing.Hash
+	Seen          map[string]hashing.Hash
 }
 
 type FolderSource func(folderID string) (Folder, bool)
@@ -199,7 +198,7 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		opt(&cfg)
 	}
 
-	stats := Stats{Kept: make(map[string]hashing.Hash)}
+	stats := Stats{Seen: make(map[string]hashing.Hash)}
 	remote, err := requestIndex(ctx, conn, folderID)
 	if err != nil {
 		return stats, err
@@ -207,16 +206,17 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 	localBlocks := buildBlockIndex(local)
 	cfg.progress.Planned(outstanding(remote, local, localBlocks, &cfg))
 	for _, rf := range remote {
+		if !usable(rf) {
+			continue
+		}
+		stats.Seen[rf.Path] = rf.Hash
 		action := decide(rf, local, &cfg)
+		if action == keepLocal {
+			continue
+		}
 		target := rf.Path
-		switch action {
-		case nothing:
-			continue
-		case keepLocal:
-			stats.Kept[rf.Path] = rf.Hash
-			continue
-		case conflictCopy:
-			target = conflict.ConflictName(rf.Path, cfg.localID, time.Now())
+		if action == conflictCopy {
+			target = freeConflictName(destDir, rf.Path, cfg.localID)
 			stats.Conflicts++
 		}
 
@@ -225,9 +225,6 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		}
 		if err := pullFile(ctx, conn, folderID, destDir, rf, target, localBlocks, &cfg, &stats); err != nil {
 			return stats, err
-		}
-		if target != rf.Path {
-			stats.Kept[rf.Path] = rf.Hash
 		}
 		stats.FilesUpdated++
 		cfg.progress.FileReceived(target)
@@ -241,24 +238,26 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 type resolution int
 
 const (
-	nothing resolution = iota
-	takeRemote
+	takeRemote resolution = iota
 	keepLocal
 	conflictCopy
 )
 
+func usable(rf protocol.FileMeta) bool { return !rf.Deleted && fsafe.Local(rf.Path) }
+
 func decide(rf protocol.FileMeta, local *scanner.Index, cfg *config) resolution {
-	if rf.Deleted || !fsafe.Local(rf.Path) {
-		return nothing
-	}
 	lf, hasLocal := local.Files[rf.Path]
 	if hasLocal && lf.Hash == rf.Hash {
-		return nothing
+		return keepLocal
 	}
-	if hasLocal && cfg.baseline != nil {
-		return classify(lf.Hash, rf.Hash, cfg.baseline[rf.Path])
+	if !hasLocal || cfg.baseline == nil {
+		return takeRemote
 	}
-	return takeRemote
+	action := classify(lf.Hash, rf.Hash, cfg.baseline[rf.Path])
+	if action == conflictCopy && hasConflictCopy(local, rf) {
+		return keepLocal
+	}
+	return action
 }
 
 func classify(local, remote, baseline hashing.Hash) resolution {

@@ -28,7 +28,7 @@ func outstanding(remote []protocol.FileMeta, local *scanner.Index, blocks map[ha
 	var files int
 	var bytes int64
 	for _, rf := range remote {
-		if action := decide(rf, local, cfg); action == nothing || action == keepLocal {
+		if !usable(rf) || decide(rf, local, cfg) == keepLocal {
 			continue
 		}
 		files++
