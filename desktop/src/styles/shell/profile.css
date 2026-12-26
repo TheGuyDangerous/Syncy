@@ -69,10 +69,13 @@
 .profile-retry {
   position: absolute;
   right: 8px;
+  bottom: 4px;
+  width: 24px;
+  height: 24px;
 }
 
-.profile-row:has(+ .profile-retry) {
-  padding-right: 38px;
+.profile-row:has(+ .profile-retry) .profile-state {
+  margin-right: 24px;
 }
 
 .state-mark {

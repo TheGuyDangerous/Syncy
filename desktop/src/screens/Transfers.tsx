@@ -1,3 +1,4 @@
+import { EmptyRow } from "../components/empty/EmptyRow";
 import { EmptyState } from "../components/empty/EmptyState";
 import { Loading } from "../components/Loading";
 import { LoadError } from "../components/Notice";
@@ -9,10 +10,19 @@ import { FriendList } from "./sharing/FriendList";
 import { YouShare } from "./sharing/YouShare";
 
 const REFRESH_MS = 10_000;
+const HINT = "Add a friend. The folders they share with you show up here.";
 
 async function loadSharing() {
   const [devices, folders] = await Promise.all([api.devices(), api.folders()]);
   return { friends: devices.filter((d) => d.trusted), folders };
+}
+
+function GoToDevices({ primary = false, onGo }: { primary?: boolean; onGo: () => void }) {
+  return (
+    <button type="button" className={`btn ${primary ? "btn--primary" : "btn--sm"}`} onClick={onGo}>
+      Go to Devices
+    </button>
+  );
 }
 
 export default function Transfers({ onNavigate }: NavigateProps) {
@@ -22,6 +32,7 @@ export default function Transfers({ onNavigate }: NavigateProps) {
 
   const alone = data !== null && data.friends.length === 0;
   const nothing = alone && data.folders.length === 0;
+  const toDevices = () => onNavigate?.("devices");
   return (
     <Screen
       title="Sharing"
@@ -32,29 +43,30 @@ export default function Transfers({ onNavigate }: NavigateProps) {
       <LoadError what="shared folders" from={sharing} />
       {loading && !data ? <Loading /> : null}
 
+      {nothing ? (
+        <EmptyState
+          icon="transfers"
+          title="No friends yet"
+          hint={HINT}
+          action={<GoToDevices primary onGo={toDevices} />}
+        />
+      ) : null}
+
+      {alone && !nothing ? (
+        <EmptyRow
+          icon="devices"
+          title="No friends yet"
+          hint={HINT}
+          action={<GoToDevices onGo={toDevices} />}
+        />
+      ) : null}
+
       {data && !alone ? (
         <FriendList friends={data.friends} mine={data.folders} onAdded={reload} />
       ) : null}
 
       {data && !nothing ? (
         <YouShare folders={data.folders} onAdd={() => onNavigate?.("folders")} />
-      ) : null}
-
-      {alone ? (
-        <EmptyState
-          icon="transfers"
-          title="No friends yet"
-          hint="Add a friend. The folders they share with you show up here."
-          action={
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => onNavigate?.("devices")}
-            >
-              Go to Devices
-            </button>
-          }
-        />
       ) : null}
     </Screen>
   );

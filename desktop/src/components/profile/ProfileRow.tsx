@@ -61,7 +61,7 @@ export function ProfileRow({
             if (!shell.busy) shell.retry();
           }}
         >
-          <Icon name="retry" />
+          <Icon name="retry" size={14} />
         </button>
       ) : null}
       <p className="sr-only" role="status">
