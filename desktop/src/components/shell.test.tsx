@@ -157,5 +157,16 @@ describe("sidebar", () => {
     expect(await navigator.clipboard.readText()).toBe(DEVICE);
     await user.keyboard("{Escape}");
     expect(screen.queryByRole("group", { name: "This device" })).toBeNull();
+    expect(document.activeElement).toBe(screen.getByRole("button", { name: /^Settings, / }));
+  });
+
+  it("opens the details under the pointer, with a way to Settings", async () => {
+    const user = userEvent.setup();
+    show();
+    await user.hover(screen.getByRole("button", { name: /^Settings, / }));
+    await screen.findByRole("group", { name: "This device" });
+    await user.click(screen.getByText("Settings"));
+    expect(onNavigate).toHaveBeenCalledWith("settings", "profile");
+    expect(screen.queryByRole("group", { name: "This device" })).toBeNull();
   });
 });

@@ -1,5 +1,3 @@
-const RINGS = [184, 252, 328];
-
 function Sheet({ side }: { side: "left" | "right" }) {
   return (
     <g className={`settled-sheet settled-sheet--${side}`}>
@@ -14,9 +12,9 @@ export function SettledArt() {
   return (
     <>
       <div className="settled-field" aria-hidden="true">
-        {RINGS.map((r) => (
-          <span key={r} className="settled-ring" style={{ width: r * 2, height: r * 2 }} />
-        ))}
+        <span className="settled-ring" />
+        <span className="settled-ring" />
+        <span className="settled-ring" />
       </div>
       <svg className="settled" viewBox="4 0 96 96" aria-hidden="true">
         <Sheet side="right" />

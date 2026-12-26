@@ -107,6 +107,10 @@ html:not([data-platform="macos"]) .panel {
 
 @media (max-height: 639px) {
   .body {
-    padding-bottom: var(--s-4);
+    padding-bottom: var(--s-6);
+  }
+
+  .body:has(> .empty) {
+    gap: var(--s-6);
   }
 }

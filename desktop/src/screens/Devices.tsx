@@ -79,7 +79,9 @@ export default function Devices({ autoOpen = false }: NavigateProps & { autoOpen
       {data ? (
         <InviteCode
           code={data.invite}
-          onCopied={(copied) => problem.setProblem(copied ? null : COPY_FAILED)}
+          onCopied={(copied) =>
+            problem.setProblem((old) => (copied ? (old === COPY_FAILED ? null : old) : COPY_FAILED))
+          }
         />
       ) : null}
 

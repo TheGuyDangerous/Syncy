@@ -152,7 +152,7 @@ reaches its first release.
   where a new first section, Profile, edits both. They stay on this device. One
   line below the name says what matters now: conflicts, requests, or that the
   sync engine is running, connecting or not running, with a button that starts it
-  again.
+  again. Resting on it shows the state, the device ID with Copy, and Settings.
   The device ID moved from the sidebar to Settings → Profile, with a copy button.
 - Page titles are level with the first entry of the sidebar, with more room above
   them, and every empty page has the same centred picture, title and hint. With no
