@@ -15,9 +15,9 @@ func agreedHashes(f core.Folder, idx *scanner.Index, before map[string]hashing.H
 		agreed = maps.Clone(before)
 	}
 	maps.Copy(agreed, stats.Seen)
-	maps.DeleteFunc(agreed, func(path string, _ hashing.Hash) bool { _, ok := stats.Failed[path]; return ok })
+	maps.DeleteFunc(agreed, func(path string, _ hashing.Hash) bool { return scanner.Covers(stats.Failed, path) })
 	for path, old := range before {
-		if _, ok := stats.Failed[path]; ok {
+		if scanner.Covers(stats.Failed, path) {
 			agreed[path] = old
 		}
 	}

@@ -14,9 +14,11 @@ type Index struct {
 	Skipped map[string]string
 }
 
-func (i *Index) Unknown(path string) bool {
+func (i *Index) Unknown(path string) bool { return Covers(i.Failed, path) }
+
+func Covers(failed map[string]string, path string) bool {
 	for {
-		if _, ok := i.Failed[path]; ok {
+		if _, ok := failed[path]; ok {
 			return true
 		}
 		cut := strings.LastIndexByte(path, '/')
