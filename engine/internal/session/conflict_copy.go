@@ -2,7 +2,6 @@ package session
 
 import (
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/conflict"
@@ -20,10 +19,10 @@ func hasConflictCopy(local *scanner.Index, rf protocol.FileMeta) bool {
 	return false
 }
 
-func freeConflictName(dir, relPath string, id core.DeviceID) string {
+func freeConflictName(root *os.Root, relPath string, id core.DeviceID) string {
 	for when := time.Now(); ; when = when.Add(time.Second) {
 		name := conflict.ConflictName(relPath, id, when)
-		if _, err := os.Lstat(filepath.Join(dir, filepath.FromSlash(name))); err != nil {
+		if _, err := root.Lstat(name); err != nil {
 			return name
 		}
 	}

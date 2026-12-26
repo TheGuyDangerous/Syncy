@@ -7,12 +7,14 @@ import (
 	"testing"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 )
 
 func TestRunningTransferEndsWhenAccessEnds(t *testing.T) {
 	const wanted = 256
-	block := protocol.BlockRef{Length: 64 << 10}
+	content := strings.Repeat("x", 64<<10)
+	block := protocol.BlockRef{Length: len(content), Hash: hashing.OfString(content)}
 	request := protocol.BlockRequest{FolderID: "f", Path: "big.txt"}
 	for range wanted {
 		request.Blocks = append(request.Blocks, block)
@@ -26,7 +28,7 @@ func TestRunningTransferEndsWhenAccessEnds(t *testing.T) {
 		t.Run(name, func(t *testing.T) {
 			ctx := testContext(t)
 			a, b := newFolderPair(t, ctx)
-			a.write(t, "big.txt", strings.Repeat("x", block.Length))
+			a.write(t, "big.txt", content)
 			s := ask(t, ctx, b.connect(t, ctx, a), protocol.TypeBlockRequest, request)
 			if got := answer(t, s); got.Type != protocol.TypeBlockData {
 				t.Fatalf("first answer = %s, want %s", got.Type, protocol.TypeBlockData)

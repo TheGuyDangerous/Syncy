@@ -4,13 +4,16 @@ import (
 	"bytes"
 	"io"
 	"testing"
+	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 )
 
 type answerStream struct{ bytes.Buffer }
 
-func (*answerStream) Close() error { return nil }
+func (*answerStream) Close() error                     { return nil }
+func (*answerStream) SetReadDeadline(time.Time) error  { return nil }
+func (*answerStream) SetWriteDeadline(time.Time) error { return nil }
 
 func TestUnknownFolderIsRefused(t *testing.T) {
 	for _, typ := range []protocol.MessageType{protocol.TypeFolderSummary, protocol.TypeBlockRequest} {

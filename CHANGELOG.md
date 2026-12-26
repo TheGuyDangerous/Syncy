@@ -172,6 +172,20 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- **Folders of any size sync to the end.** A round stopped after 99 files and
+  went on only after a restart, and a folder with tens of thousands of files
+  sent nothing while it counted as synced. The file list now goes out in parts.
+- One file that cannot be read, stored or sent no longer stops its folder. The
+  others arrive, and the engine keeps the name and the reason of each file that
+  failed.
+- A device that stops answering ends a request after a minute instead of
+  blocking the sync for good. A long scan on the other side does not count.
+- Two transfers of the same file at once no longer share an unfinished file. Each
+  one is written on its own, flushed to disk and then put in place, and file names
+  of up to 255 letters fit.
+- A file that you change or add while a sync is running is kept.
+- Links inside a shared folder are left alone and listed as skipped. A shared
+  folder that is itself reached through a link is no longer seen as empty.
 - Send only, Receive only and Paused do what they say. A send only folder never
   takes changes from other devices, a receive only folder keeps its own changes
   on the device, and a paused folder does neither. A change of the setting counts
