@@ -27,4 +27,4 @@ Installers are written to `src-tauri/target/release/bundle/` — NSIS `.exe` and
 
 ## Prerequisites
 
-Rust (stable), Node 18+, and the [Tauri platform prerequisites](https://tauri.app/start/prerequisites/) for your OS (on Windows: the MSVC build tools and WebView2).
+Rust (stable), Node 22.22.2+, 24.15+ or 26+, and the [Tauri platform prerequisites](https://tauri.app/start/prerequisites/) for your OS (on Windows: the MSVC build tools and WebView2).
