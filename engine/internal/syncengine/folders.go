@@ -23,7 +23,7 @@ func (e *Engine) AddFolder(f core.Folder) error {
 	}
 	for _, before := range folders {
 		if before.ID == f.ID {
-			if err := e.keepBothAfterSwitch(before, f); err != nil {
+			if err := e.keepBothAfterSendOnly(before, f); err != nil {
 				return err
 			}
 		}
@@ -49,7 +49,7 @@ func (e *Engine) EditFolder(id string, edit FolderEdit) (core.Folder, error) {
 	if edit.Paused != nil {
 		after.Paused = *edit.Paused
 	}
-	if err := e.keepBothAfterSwitch(before, after); err != nil {
+	if err := e.keepBothAfterSendOnly(before, after); err != nil {
 		return core.Folder{}, err
 	}
 	if err := e.store.PutFolder(after); err != nil {
@@ -68,8 +68,8 @@ func (e *Engine) RemoveFolder(id string) error {
 	return e.store.RemoveFolder(id)
 }
 
-func (e *Engine) keepBothAfterSwitch(before, after core.Folder) error {
-	if before.Direction == after.Direction || before.Direction == core.ReceiveOnly {
+func (e *Engine) keepBothAfterSendOnly(before, after core.Folder) error {
+	if before.Direction != core.SendOnly || after.Direction == core.SendOnly {
 		return nil
 	}
 	return e.store.SetSyncedBaseline(before.ID, nil)

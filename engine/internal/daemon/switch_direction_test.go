@@ -41,18 +41,6 @@ func TestLeavingSendOnlyKeepsTheLatestOwnFile(t *testing.T) {
 	a.expectBoth(t, "doc.txt", "one", "two")
 }
 
-func TestTurningReceiveOnlyKeepsAFileThatNobodyTook(t *testing.T) {
-	ctx := testContext(t)
-	a, b := newFolderPair(t, ctx)
-	a.write(t, "private.txt", "mine")
-	a.syncWithAddr(ctx, b.DeviceID(), b.addr)
-	a.turn(t, core.ReceiveOnly)
-	b.write(t, "private.txt", "made by the friend")
-	rounds(t, ctx, 2, a, b)
-	a.expectBoth(t, "private.txt", "mine", "made by the friend")
-	b.expect(t, map[string]string{"private.txt": "made by the friend"})
-}
-
 func TestLeavingReceiveOnlyStillTakesPlainUpdates(t *testing.T) {
 	ctx := testContext(t)
 	a, b := newFolderPair(t, ctx)

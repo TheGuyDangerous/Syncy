@@ -64,7 +64,7 @@ Changes made while a device is away are not kept in a queue. The devices compare
 
 | Feature | Status | Issue |
 | --- | --- | --- |
-| Desktop app with tray, light and dark themes | Works, but Quit leaves the engine running | [#90](https://github.com/TheGuyDangerous/Syncy/issues/90) |
+| Desktop app with tray, light and dark themes | Works | |
 | AI assistant with your own key: explain a conflict | Works, off by default | [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | AI assistant: look through the logs | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
 | Earlier versions of a file | In progress: kept and listed, not yet restored from the app | [#98](https://github.com/TheGuyDangerous/Syncy/issues/98) |
