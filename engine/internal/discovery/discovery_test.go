@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"net"
+	"slices"
 	"testing"
 	"time"
 
@@ -26,13 +27,19 @@ func TestParseDeviceID(t *testing.T) {
 	}
 }
 
-func TestFirstAddr(t *testing.T) {
-	e := &zeroconf.ServiceEntry{AddrIPv4: []net.IP{net.ParseIP("192.168.1.5")}}
-	if got := firstAddr(e); got != "192.168.1.5" {
-		t.Errorf("firstAddr = %q, want 192.168.1.5", got)
+func TestAddressesListsAllUsableOnes(t *testing.T) {
+	entry := &zeroconf.ServiceEntry{
+		AddrIPv4: []net.IP{net.ParseIP("192.168.1.5"), net.ParseIP("10.0.0.5")},
+		AddrIPv6: []net.IP{net.ParseIP("fe80::1"), net.ParseIP("2001:db8::5")},
 	}
-	if got := firstAddr(&zeroconf.ServiceEntry{}); got != "" {
-		t.Errorf("firstAddr(empty) = %q, want empty", got)
+	entry.Port = 7
+	want := []string{"192.168.1.5:7", "10.0.0.5:7", "[2001:db8::5]:7"}
+	if got := addresses(entry); !slices.Equal(got, want) {
+		t.Errorf("addresses = %q, want %q", got, want)
+	}
+	entry.AddrIPv4 = slices.Repeat(entry.AddrIPv4, maxAddrs)
+	if got := addresses(entry); len(got) != maxAddrs {
+		t.Errorf("got %d addresses, want at most %d", len(got), maxAddrs)
 	}
 }
 

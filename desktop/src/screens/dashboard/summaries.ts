@@ -1,6 +1,7 @@
 import { isOnline } from "../../components/Device";
 import type { Device, Folder } from "../../lib/api";
 import type { EngineState } from "../../lib/engine";
+import type { Feed } from "../../lib/feed";
 
 export function folderSummary(folders: Folder[]): string {
   const total = folders.length;
@@ -11,8 +12,8 @@ export function folderSummary(folders: Folder[]): string {
   return paused === total ? `${total}, all paused` : `${total}, ${paused} paused`;
 }
 
-export function deviceSummary(devices: Device[], engine: EngineState): string {
+export function deviceSummary(devices: Device[], engine: EngineState, feed: Feed | null): string {
   const total = devices.length;
-  const online = devices.filter((d) => isOnline(d, engine)).length;
+  const online = devices.filter((d) => isOnline(d, engine, feed)).length;
   return online > 0 ? `${online} of ${total} online` : String(total);
 }

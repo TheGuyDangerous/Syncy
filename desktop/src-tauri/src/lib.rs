@@ -3,6 +3,7 @@ mod engine;
 mod maximize_button;
 #[cfg(windows)]
 mod page;
+mod version;
 #[cfg(windows)]
 mod window_menu;
 
@@ -16,7 +17,7 @@ use tauri::tray::{MouseButton, MouseButtonState, TrayIconBuilder, TrayIconEvent}
 use tauri::window::Color;
 #[cfg(target_os = "macos")]
 use tauri::Emitter;
-use tauri::{Manager, Theme, WindowEvent};
+use tauri::{Manager, RunEvent, Theme, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 #[cfg(target_os = "macos")]
 use tauri_plugin_opener::OpenerExt;
@@ -34,11 +35,6 @@ struct WindowState {
     shown: AtomicBool,
     #[cfg(target_os = "macos")]
     hide_pending: AtomicBool,
-}
-
-#[tauri::command]
-fn app_version() -> String {
-    env!("CARGO_PKG_VERSION").to_string()
 }
 
 #[tauri::command]
@@ -261,7 +257,7 @@ pub fn run() {
             _ => {}
         })
         .invoke_handler(tauri::generate_handler![
-            app_version,
+            version::app_version,
             engine::daemon_info,
             engine::process::start_engine,
             set_appearance,
@@ -271,10 +267,10 @@ pub fn run() {
         .build(tauri::generate_context!())
         .expect("error while building tauri application");
 
-    app.run(|_app, _event| {
+    app.run(|app, event| match event {
+        RunEvent::Exit => engine::stop::stop(app),
         #[cfg(target_os = "macos")]
-        if let tauri::RunEvent::Reopen { .. } = _event {
-            show_main(_app);
-        }
+        RunEvent::Reopen { .. } => show_main(app),
+        _ => {}
     });
 }

@@ -3,6 +3,7 @@ package discovery
 import (
 	"context"
 	"net"
+	"slices"
 	"strconv"
 	"strings"
 
@@ -13,11 +14,13 @@ const (
 	service = "_syncy._udp"
 	domain  = "local."
 	txtKey  = "id="
+
+	maxAddrs = 16
 )
 
 type Peer struct {
 	DeviceID string
-	Addr     string
+	Addrs    []string
 }
 
 type Announcer struct {
@@ -46,24 +49,14 @@ func Browse(ctx context.Context) (<-chan Peer, error) {
 
 	go func() {
 		defer close(peers)
-		for {
+		for entry := range entries {
+			peer := Peer{DeviceID: parseDeviceID(entry.Text), Addrs: addresses(entry)}
+			if peer.DeviceID == "" || len(peer.Addrs) == 0 {
+				continue
+			}
 			select {
+			case peers <- peer:
 			case <-ctx.Done():
-				return
-			case entry, ok := <-entries:
-				if !ok {
-					return
-				}
-				id := parseDeviceID(entry.Text)
-				addr := firstAddr(entry)
-				if id == "" || addr == "" {
-					continue
-				}
-				select {
-				case peers <- Peer{DeviceID: id, Addr: net.JoinHostPort(addr, strconv.Itoa(entry.Port))}:
-				case <-ctx.Done():
-					return
-				}
 			}
 		}
 	}()
@@ -81,12 +74,12 @@ func parseDeviceID(text []string) string {
 	return ""
 }
 
-func firstAddr(entry *zeroconf.ServiceEntry) string {
-	if len(entry.AddrIPv4) > 0 {
-		return entry.AddrIPv4[0].String()
+func addresses(entry *zeroconf.ServiceEntry) []string {
+	var out []string
+	for _, ip := range slices.Concat(entry.AddrIPv4, entry.AddrIPv6) {
+		if len(out) < maxAddrs && !ip.IsLinkLocalUnicast() {
+			out = append(out, net.JoinHostPort(ip.String(), strconv.Itoa(entry.Port)))
+		}
 	}
-	if len(entry.AddrIPv6) > 0 {
-		return entry.AddrIPv6[0].String()
-	}
-	return ""
+	return out
 }
