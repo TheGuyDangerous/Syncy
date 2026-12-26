@@ -24,6 +24,9 @@ done &
 
 flutter test integration_test \
   --dart-define "DESKTOP_TOKEN=$(cat "$work/data/api-token")" \
-  --dart-define "DESKTOP_FOLDER=$work/notes"
+  --dart-define "DESKTOP_FOLDER=$work/notes" || {
+  adb logcat -d | grep -iE "syncy|flutter|AndroidRuntime|DEBUG|libc|GoLog" | tail -200
+  exit 1
+}
 
 grep -Fx "from the phone" "$work/notes/from phone.txt"
