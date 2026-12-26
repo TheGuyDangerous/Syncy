@@ -37,7 +37,7 @@ afterEach(() => {
 const rows = () => screen.getAllByRole("listitem");
 const explain = (name: string) => screen.getByRole("button", { name: `Explain ${name}` });
 
-it("names the file, where it is and where the other copy is from", async () => {
+it("names the file, where it is and which device saved the copy", async () => {
   vi.spyOn(api, "conflicts").mockResolvedValue([BUDGET, LOGO]);
   render(<Conflicts />);
   await screen.findByRole("heading", { name: "2 conflicting files" });
@@ -46,11 +46,11 @@ it("names the file, where it is and where the other copy is from", async () => {
   const [budget, logo] = rows();
   expect(within(budget).getByText("budget.xlsx")).toBeTruthy();
   expect(budget.textContent).toContain("In Documents,2026/Q3");
-  expect(budget.textContent).toContain("Other copy from QF7K2MN");
+  expect(budget.textContent).toContain("Copy saved on QF7K2MN");
   expect(budget.querySelector(".conflicts-where")?.getAttribute("title")).toBe(
     "/Users/mira/Documents/2026/Q3/budget.sync-conflict-20260318-081204-QF7K2MN.xlsx",
   );
-  expect(logo.textContent).toContain("In Team assetsOther copy");
+  expect(logo.textContent).toContain("In Team assetsCopy saved");
   expect(logo.querySelector(".conflicts-where")?.getAttribute("title")).toBe(
     "D:\\Team\\logo.sync-conflict-20260315-200101-ABX2PLK.svg",
   );
@@ -62,7 +62,7 @@ it("still lists a file with another name in a folder it does not know", async ()
   render(<Conflicts />);
   await screen.findByRole("heading", { name: "1 conflicting file" });
   expect(rows()[0].textContent).toContain("odd name.txtIn music,a");
-  expect(rows()[0].textContent).not.toContain("Other copy");
+  expect(rows()[0].textContent).not.toContain("Copy saved");
 });
 
 it("explains two conflicts at the same time, each in its own row", async () => {
