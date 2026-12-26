@@ -6,23 +6,28 @@ has the version of the Syncy release it comes with and lives in `mobile/`.
 ## [Unreleased]
 
 ### Added
-- Pairing flow: connect to a Syncy desktop by its LAN address and access token,
-  with the connection persisted across launches.
-- Home screen showing live sync status and the paired desktop, with
-  pull-to-refresh.
-- Folders screen listing the folders the desktop is syncing; a phone-side folder
-  picker marked as a preview (nothing uploads yet).
-- History screen for recent activity.
-- Settings screen with connection details and a disconnect action.
+- The sync engine runs inside the app. The phone is a normal device: it shows its
+  invite code and a QR code for it, takes a code by text or camera, and accepts
+  requests.
+- Choose a folder on the phone, or take one that another device shares, and it
+  syncs while the app is open. The list shows the state the engine reports, and
+  copies that were kept after a conflict.
 - Material 3 dark theme sharing the desktop's status colour vocabulary and a
   monospace treatment for device identifiers.
 - App launcher icon (legacy and adaptive) — the linked-peers mark shared with
   the desktop app, generated with `flutter_launcher_icons`.
 
 ### Changed
+- The app asks for access to all files before the engine starts.
+- The access token is sealed with a key in the Android Keystore, and the app
+  takes no part in backups and transfers to a new phone.
 - The app now lives in `mobile/` on `main`, next to the engine and the desktop
   app. It builds with Flutter 3.50.4, Gradle 9.5, Android plugin 9.3.1 and
   Kotlin 2.4.20, and needs Android 7.0 or newer.
+
+### Removed
+- The pages for a remote desktop, the preview switches for folders and the empty
+  History page.
 
 ### Fixed
 - Settings show the version of the release, not always 1.0.0.

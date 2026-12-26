@@ -1,6 +1,6 @@
 # Architecture
 
-Syncy is a sync engine with separate apps. The engine is one Go program, `syncyd`. The desktop app starts it and talks to it over HTTP on the same computer. The Android app is meant to carry the same engine ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)).
+Syncy is a sync engine with separate apps. The engine is one Go program, `syncyd`. The desktop app starts it and talks to it over HTTP on the same computer. The Android app carries the same engine as a library and starts it in its own process.
 
 This page describes what is in the code today. What is planned is marked with its issue. The order of the work is in [ROADMAP.md](./ROADMAP.md).
 
@@ -16,7 +16,7 @@ This page describes what is in the code today. What is planned is marked with it
 ## Overview
 
 ```
-Desktop app                     other apps (planned)
+Desktop app                     Android app
      |                               |
      |   control API: HTTP and JSON with a token, 127.0.0.1 only
      v                               v
@@ -37,11 +37,12 @@ Desktop app                     other apps (planned)
 
 ## Packages
 
-All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
+All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`, and `engine/mobile` is the library for the Android app.
 
 | Package | Job |
 | --- | --- |
 | `daemon` | Starts the parts, accepts and opens connections, checks who may ask for what. |
+| `embedded` | Starts the daemon inside another app, with the token and the device name the app gives it. |
 | `api` | The [control API](./docs/control-api.md) for the apps. |
 | `activity` | What the engine is doing right now: sync state, progress and live events. |
 | `syncengine` | Folders, devices, friends, and one sync round for a folder. |
@@ -51,6 +52,7 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | `protocol` | Messages and their framing, see [the protocol](./docs/protocol/dsp.md). |
 | `transport`, `identity` | QUIC connections and the key of each device. |
 | `discovery` | Finds devices on the local network with mDNS. |
+| `netif` | The network addresses of this device. Android has its own way to ask for them. |
 | `invite`, `nat` | Invite codes, and opening a port on the router. |
 | `conflict` | Names for conflict copies. Version vectors exist but are not used yet ([#101](https://github.com/TheGuyDangerous/Syncy/issues/101)). |
 | `versioning` | Keeps earlier copies of replaced files. Restoring is not reachable yet ([#98](https://github.com/TheGuyDangerous/Syncy/issues/98)). |
@@ -85,6 +87,13 @@ There is no table for the files yet. The engine reads and hashes the folder in e
 7. It stores what is agreed now, also when the round broke off. The other device does the same in its own round.
 
 Deletes are not sent yet ([#105](https://github.com/TheGuyDangerous/Syncy/issues/105)). A broken transfer starts again ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)).
+
+## On Android
+
+- `mobile/android/engine.sh` builds `libsyncy.so` for arm64, armv7 and x86_64. Gradle runs it before every build.
+- The app calls `SyncyStart` with a data folder, the name of the phone and the access token, and gets the address of the control API back. The API listens on the phone only, on a free port.
+- The engine works with ordinary paths, so the app needs access to all files. **Never start the engine without this access:** Android then leaves files out of a listing without an error, and a folder looks emptier than it is.
+- The access token is sealed with a key in the Android Keystore. The app takes no part in backups and device transfers, because a copied device key would make two phones one device.
 
 ## Security
 
