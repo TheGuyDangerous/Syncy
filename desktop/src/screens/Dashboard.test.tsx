@@ -102,6 +102,17 @@ describe("headline", () => {
     expect(onNavigate).toHaveBeenCalledWith("devices");
   });
 
+  it("claims nothing from old data until the engine has answered", async () => {
+    serve();
+    const { unmount } = render(<Dashboard />);
+    await waitFor(() => expect(title()).toBe("Nothing needs your attention"));
+    unmount();
+    serve({ conflicts: [conflict("a")] });
+    render(<Dashboard />);
+    expect(title()).toBe("Dashboard");
+    await waitFor(() => expect(title()).toBe("1 file needs a decision"));
+  });
+
   it("claims nothing when the refresh fails, and keeps the old data", async () => {
     vi.useFakeTimers();
     serve();
