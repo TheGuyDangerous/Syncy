@@ -24,7 +24,11 @@ const (
 	codeNotOffered = "not-offered"
 )
 
-var ErrNotPermitted = errors.New("session: the folder no longer takes changes")
+var (
+	ErrNotPermitted = errors.New("session: the folder no longer takes changes")
+	ErrNotOffered   = errors.New("the device does not offer this folder")
+	errNoFileList   = errors.New("the device did not send the file list of this folder")
+)
 
 type Folder struct {
 	ID    string
@@ -36,6 +40,7 @@ type config struct {
 	versions *versioning.Store
 	baseline map[string]hashing.Hash
 	localID  core.DeviceID
+	progress Progress
 	allowed  func() bool
 }
 
@@ -189,7 +194,7 @@ func RequestFolderList(ctx context.Context, conn *transport.Conn) ([]protocol.Sh
 }
 
 func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, local *scanner.Index, opts ...Option) (Stats, error) {
-	var cfg config
+	cfg := config{progress: silent{}}
 	for _, opt := range opts {
 		opt(&cfg)
 	}
@@ -200,28 +205,20 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 		return stats, err
 	}
 	localBlocks := buildBlockIndex(local)
+	cfg.progress.Planned(outstanding(remote, local, localBlocks, &cfg))
 	for _, rf := range remote {
-		if rf.Deleted || !fsafe.Local(rf.Path) {
+		if !usable(rf) {
 			continue
 		}
 		stats.Seen[rf.Path] = rf.Hash
-		lf, hasLocal := local.Files[rf.Path]
-		if hasLocal && lf.Hash == rf.Hash {
+		action := decide(rf, local, &cfg)
+		if action == keepLocal {
 			continue
 		}
-
 		target := rf.Path
-		if hasLocal && cfg.baseline != nil {
-			switch classify(lf.Hash, rf.Hash, cfg.baseline[rf.Path]) {
-			case keepLocal:
-				continue
-			case conflictCopy:
-				if hasConflictCopy(local, rf) {
-					continue
-				}
-				target = freeConflictName(destDir, rf.Path, cfg.localID)
-				stats.Conflicts++
-			}
+		if action == conflictCopy {
+			target = freeConflictName(destDir, rf.Path, cfg.localID)
+			stats.Conflicts++
 		}
 
 		if !cfg.permitted() {
@@ -231,6 +228,10 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 			return stats, err
 		}
 		stats.FilesUpdated++
+		cfg.progress.FileReceived(target)
+		if action == conflictCopy {
+			cfg.progress.Conflict(target)
+		}
 	}
 	return stats, nil
 }
@@ -242,6 +243,23 @@ const (
 	keepLocal
 	conflictCopy
 )
+
+func usable(rf protocol.FileMeta) bool { return !rf.Deleted && fsafe.Local(rf.Path) }
+
+func decide(rf protocol.FileMeta, local *scanner.Index, cfg *config) resolution {
+	lf, hasLocal := local.Files[rf.Path]
+	if hasLocal && lf.Hash == rf.Hash {
+		return keepLocal
+	}
+	if !hasLocal || cfg.baseline == nil {
+		return takeRemote
+	}
+	action := classify(lf.Hash, rf.Hash, cfg.baseline[rf.Path])
+	if action == conflictCopy && hasConflictCopy(local, rf) {
+		return keepLocal
+	}
+	return action
+}
 
 func classify(local, remote, baseline hashing.Hash) resolution {
 	if !baseline.IsZero() {
@@ -287,10 +305,13 @@ func requestIndex(ctx context.Context, conn *transport.Conn, folderID string) ([
 	for {
 		frame, err := protocol.ReadFrame(s)
 		if errors.Is(err, io.EOF) {
-			break
+			return nil, errNoFileList
 		}
 		if err != nil {
 			return nil, err
+		}
+		if frame.Type == protocol.TypeError {
+			return nil, ErrNotOffered
 		}
 		if frame.Type != protocol.TypeIndexUpdate {
 			return nil, fmt.Errorf("session: unexpected %s while reading index", frame.Type)
@@ -307,7 +328,7 @@ func requestIndex(ctx context.Context, conn *transport.Conn, folderID string) ([
 	return files, nil
 }
 
-func requestBlocks(ctx context.Context, conn *transport.Conn, folderID, path string, refs []protocol.BlockRef) (map[hashing.Hash][]byte, error) {
+func requestBlocks(ctx context.Context, conn *transport.Conn, folderID, path string, refs []protocol.BlockRef, received func(int)) (map[hashing.Hash][]byte, error) {
 	s, err := conn.OpenStream(ctx)
 	if err != nil {
 		return nil, err
@@ -330,6 +351,9 @@ func requestBlocks(ctx context.Context, conn *transport.Conn, folderID, path str
 		if err != nil {
 			return nil, err
 		}
+		if frame.Type == protocol.TypeError {
+			return nil, ErrNotOffered
+		}
 		if frame.Type != protocol.TypeBlockData {
 			return nil, fmt.Errorf("session: unexpected %s while reading blocks", frame.Type)
 		}
@@ -338,6 +362,7 @@ func requestBlocks(ctx context.Context, conn *transport.Conn, folderID, path str
 			return nil, err
 		}
 		out[h] = data
+		received(len(data))
 		if len(out) == len(refs) {
 			break
 		}
@@ -345,18 +370,22 @@ func requestBlocks(ctx context.Context, conn *transport.Conn, folderID, path str
 	return out, nil
 }
 
-func pullFile(ctx context.Context, conn *transport.Conn, folderID, destDir string, rf protocol.FileMeta, targetRel string, localBlocks map[hashing.Hash]blockLoc, cfg *config, stats *Stats) error {
+func missingBlocks(rf protocol.FileMeta, localBlocks map[hashing.Hash]blockLoc) []protocol.BlockRef {
 	var need []protocol.BlockRef
 	for _, b := range rf.Blocks {
 		if _, ok := localBlocks[b.Hash]; !ok {
 			need = append(need, protocol.BlockRef{Offset: b.Offset, Length: b.Length, Hash: b.Hash})
 		}
 	}
+	return need
+}
 
+func pullFile(ctx context.Context, conn *transport.Conn, folderID, destDir string, rf protocol.FileMeta, targetRel string, localBlocks map[hashing.Hash]blockLoc, cfg *config, stats *Stats) error {
+	need := missingBlocks(rf, localBlocks)
 	fetched := map[hashing.Hash][]byte{}
 	if len(need) > 0 {
 		var err error
-		fetched, err = requestBlocks(ctx, conn, folderID, rf.Path, need)
+		fetched, err = requestBlocks(ctx, conn, folderID, rf.Path, need, cfg.progress.Received)
 		if err != nil {
 			return err
 		}
