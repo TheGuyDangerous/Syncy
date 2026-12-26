@@ -5,14 +5,11 @@ import (
 	"io"
 	"os"
 	"path/filepath"
-	"sort"
-	"strconv"
+	"slices"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 )
-
-const stampLayout = "20060102-150405"
 
 type Store struct {
 	dir  string
@@ -43,15 +40,22 @@ func (s *Store) Archive(root, relPath string) error {
 		return errors.New("versioning: cannot archive a directory")
 	}
 
-	stamp := info.ModTime().UTC().Format(stampLayout)
-	dst := s.uniquePath(relPath, stamp)
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	versions, err := s.Versions(relPath)
+	if err != nil {
 		return err
 	}
-	if err := copyFile(src, dst); err != nil {
+	if alreadySaved(versions, src, info) {
+		return nil
+	}
+	dst := s.freePath(relPath, saveStamp(time.Now(), versions))
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	_ = os.Chtimes(dst, info.ModTime(), info.ModTime())
+	sweep(dir)
+	if err := saveCopy(src, dst, info.ModTime()); err != nil {
+		return err
+	}
 	return s.prune(relPath)
 }
 
@@ -85,6 +89,9 @@ func (s *Store) Versions(relPath string) ([]Version, error) {
 		if err != nil {
 			return nil, err
 		}
+		if parseStamp(stamp).cutOff(info.ModTime()) {
+			continue
+		}
 		versions = append(versions, Version{
 			Stamp:   stamp,
 			Path:    filepath.Join(dir, name),
@@ -92,7 +99,9 @@ func (s *Store) Versions(relPath string) ([]Version, error) {
 			Size:    info.Size(),
 		})
 	}
-	sort.Slice(versions, func(i, j int) bool { return versions[i].Stamp > versions[j].Stamp })
+	slices.SortFunc(versions, func(a, b Version) int {
+		return parseStamp(b.Stamp).compare(parseStamp(a.Stamp))
+	})
 	return versions, nil
 }
 
@@ -129,19 +138,16 @@ func (s *Store) prune(relPath string) error {
 	return nil
 }
 
-func (s *Store) uniquePath(relPath, stamp string) string {
+func (s *Store) freePath(relPath string, next stamp) string {
 	rel := filepath.FromSlash(relPath)
 	dir := filepath.Join(s.dir, filepath.Dir(rel))
 	prefix, ext := splitName(filepath.Base(rel))
-	for i := 0; ; i++ {
-		tag := stamp
-		if i > 0 {
-			tag = stamp + "-" + strconv.Itoa(i)
-		}
-		candidate := filepath.Join(dir, prefix+"~"+tag+ext)
-		if _, err := os.Stat(candidate); errors.Is(err, os.ErrNotExist) {
+	for {
+		candidate := filepath.Join(dir, prefix+"~"+next.String()+ext)
+		if _, err := os.Lstat(candidate); err != nil {
 			return candidate
 		}
+		next.number++
 	}
 }
 
