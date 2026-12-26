@@ -1,4 +1,5 @@
-use std::path::PathBuf;
+mod engine;
+
 use std::sync::atomic::{AtomicBool, Ordering};
 use std::time::Duration;
 
@@ -13,13 +14,9 @@ use tauri::{Manager, Theme, WindowEvent};
 use tauri_plugin_autostart::MacosLauncher;
 #[cfg(target_os = "macos")]
 use tauri_plugin_opener::OpenerExt;
-use tauri_plugin_shell::process::CommandEvent;
-use tauri_plugin_shell::ShellExt;
 
 #[cfg(target_os = "macos")]
 const WEBSITE: &str = "https://github.com/TheGuyDangerous/Syncy";
-
-const API_ADDR: &str = "127.0.0.1:22062";
 
 const CHROME_LIGHT: Color = Color(237, 238, 241, 255);
 const CHROME_DARK: Color = Color(20, 21, 23, 255);
@@ -33,31 +30,9 @@ struct WindowState {
     hide_pending: AtomicBool,
 }
 
-#[derive(serde::Serialize)]
-struct DaemonInfo {
-    base_url: String,
-    token: String,
-}
-
 #[tauri::command]
 fn app_version() -> String {
     env!("CARGO_PKG_VERSION").to_string()
-}
-
-#[tauri::command]
-fn daemon_info(app: tauri::AppHandle) -> Result<DaemonInfo, String> {
-    let dir = engine_dir(&app).map_err(|e| e.to_string())?;
-    let token = std::fs::read_to_string(dir.join("api-token")).map_err(|e| e.to_string())?;
-    Ok(DaemonInfo {
-        base_url: format!("http://{API_ADDR}"),
-        token: token.trim().to_string(),
-    })
-}
-
-fn engine_dir(app: &tauri::AppHandle) -> Result<PathBuf, Box<dyn std::error::Error>> {
-    let dir = app.path().app_data_dir()?.join("engine");
-    std::fs::create_dir_all(&dir)?;
-    Ok(dir)
 }
 
 #[tauri::command]
@@ -131,49 +106,6 @@ fn leave_full_screen_then_hide(window: &tauri::Window) -> bool {
         }
     });
     true
-}
-
-fn spawn_engine(app: &tauri::AppHandle) -> Result<(), Box<dyn std::error::Error>> {
-    let dir = engine_dir(app)?;
-    kill_stale_engine(&dir);
-    let (mut rx, child) = app
-        .shell()
-        .sidecar("syncyd")?
-        .args(["--data-dir", &dir.to_string_lossy(), "--api", API_ADDR])
-        .spawn()?;
-    let _ = std::fs::write(dir.join("syncyd.pid"), child.pid().to_string());
-    tauri::async_runtime::spawn(async move {
-        let _child = child;
-        while let Some(event) = rx.recv().await {
-            if matches!(event, CommandEvent::Terminated(_)) {
-                break;
-            }
-        }
-    });
-    Ok(())
-}
-
-fn kill_stale_engine(dir: &std::path::Path) {
-    let Ok(raw) = std::fs::read_to_string(dir.join("syncyd.pid")) else {
-        return;
-    };
-    let Ok(pid) = raw.trim().parse::<u32>() else {
-        return;
-    };
-    #[cfg(windows)]
-    {
-        use std::os::windows::process::CommandExt;
-        let _ = std::process::Command::new("taskkill")
-            .args(["/F", "/PID", &pid.to_string()])
-            .creation_flags(0x0800_0000)
-            .output();
-    }
-    #[cfg(not(windows))]
-    {
-        let _ = std::process::Command::new("kill")
-            .args(["-9", &pid.to_string()])
-            .output();
-    }
 }
 
 #[cfg(target_os = "macos")]
@@ -270,6 +202,7 @@ pub fn run() {
     }
     let app = builder
         .manage(WindowState::default())
+        .manage(engine::process::Engine::default())
         .plugin(tauri_plugin_http::init())
         .plugin(tauri_plugin_dialog::init())
         .plugin(tauri_plugin_shell::init())
@@ -279,7 +212,7 @@ pub fn run() {
             Some(vec![]),
         ))
         .setup(|app| {
-            spawn_engine(app.handle())?;
+            engine::process::start(app.handle())?;
             build_tray(app.handle())?;
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(theme) = window.theme() {
@@ -305,7 +238,8 @@ pub fn run() {
         })
         .invoke_handler(tauri::generate_handler![
             app_version,
-            daemon_info,
+            engine::daemon_info,
+            engine::process::start_engine,
             set_appearance
         ])
         .build(tauri::generate_context!())
