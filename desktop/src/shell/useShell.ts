@@ -1,5 +1,6 @@
+import { invoke } from "@tauri-apps/api/core";
 import { api } from "../lib/api";
-import { useEngine, type EngineState } from "../lib/engine";
+import { resetEngine, useEngine, type EngineState } from "../lib/engine";
 import { useApi, useRefresh } from "../lib/useApi";
 
 export interface Shell {
@@ -7,6 +8,7 @@ export interface Shell {
   deviceId?: string;
   conflicts: number;
   requests: number;
+  known: boolean;
   busy: boolean;
   retry: () => void;
 }
@@ -15,7 +17,7 @@ async function loadShell() {
   const [status, conflicts, requests] = await Promise.all([
     api.status(),
     api.conflicts(),
-    api.friendRequests().then((list) => list.length, () => 0),
+    api.friendRequests().then((list) => list.length, () => null),
   ]);
   return { deviceId: status.device_id, conflicts: conflicts.length, requests };
 }
@@ -23,13 +25,23 @@ async function loadShell() {
 export function useShell(): Shell {
   const engine = useEngine();
   const shell = useApi(loadShell, "shell");
-  useRefresh(shell, !shell.data ? 1500 : engine === "offline" ? 5000 : 15000);
+  const { data, error, busy, reload } = shell;
+  const starting = !data || engine === "connecting";
+  useRefresh(shell, starting ? 1500 : engine === "offline" ? 5000 : 15000);
+
+  async function retry() {
+    await invoke("start_engine").catch(() => {});
+    resetEngine();
+    reload();
+  }
+
   return {
     engine,
-    deviceId: shell.data?.deviceId,
-    conflicts: shell.data?.conflicts ?? 0,
-    requests: shell.data?.requests ?? 0,
-    busy: shell.busy,
-    retry: shell.reload,
+    deviceId: data?.deviceId,
+    conflicts: data?.conflicts ?? 0,
+    requests: data?.requests ?? 0,
+    known: !error && typeof data?.requests === "number",
+    busy,
+    retry: () => void retry(),
   };
 }

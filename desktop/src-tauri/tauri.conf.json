@@ -19,6 +19,7 @@
         "minWidth": 760,
         "minHeight": 540,
         "center": true,
+        "preventOverflow": true,
         "visible": false,
         "decorations": false,
         "shadow": true,
@@ -26,7 +27,14 @@
       }
     ],
     "security": {
-      "csp": null
+      "csp": {
+        "default-src": "'self'",
+        "connect-src": "ipc: http://ipc.localhost",
+        "object-src": "'none'",
+        "base-uri": "'none'",
+        "form-action": "'none'",
+        "frame-ancestors": "'none'"
+      }
     }
   },
   "bundle": {

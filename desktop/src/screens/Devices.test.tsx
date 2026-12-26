@@ -134,6 +134,9 @@ it("copies the invite code, also without access to the clipboard", async () => {
   document.execCommand = vi.fn(() => false);
   await user.click(button("Copied"));
   expect((await screen.findByRole("alert")).textContent).toContain("Couldn't copy your invite code");
+  document.execCommand = vi.fn(() => true);
+  await user.click(button("Copied"));
+  expect(screen.queryByRole("alert")).toBeNull();
 });
 
 async function send(code = " SYNCY1-theirs ") {
@@ -191,4 +194,27 @@ it("starts with the form when another screen asked for it", async () => {
   expect(screen.getByRole("dialog", { name: "Add a friend" })).toBeTruthy();
   await user.keyboard("{Escape}");
   expect(document.activeElement).toBe(button("Add a friend"));
+});
+
+it.each([
+  ["a toast", true, "status", "Request saved."],
+  ["a notice", false, "alert", "Couldn't send the request: disk full"],
+])("can be closed while it sends, and tells the result later in %s", async (_, works, role, text) => {
+  let finish = () => {};
+  vi.spyOn(api, "addFriend").mockReturnValue(
+    new Promise((done, fail) => {
+      finish = () =>
+        works ? done({ device: JONAS, delivered: false }) : fail(new Error("disk full"));
+    }),
+  );
+  await show();
+  await user.click(button("Add a friend"));
+  await send();
+  await user.click(screen.getByText("Close"));
+  expect(screen.queryByRole("dialog")).toBeNull();
+  if (works) devices.push(JONAS);
+  await act(async () => finish());
+  const shown = screen.getAllByRole(role).map((el) => el.textContent);
+  expect(shown.join()).toContain(text);
+  expect(screen.queryByText("Jonas") !== null).toBe(works);
 });

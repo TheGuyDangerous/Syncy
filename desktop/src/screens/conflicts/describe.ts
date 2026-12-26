@@ -9,7 +9,7 @@ export function describe({ folder_id, path }: Conflict, folder?: Folder) {
     name: tail.replace(/^[\\/]/, ""),
     folder: folder?.label || folder_id,
     parent: head,
-    from: copy ? `Other copy from ${copy.device}, ${formatDateTime(copy.when)}` : null,
+    saved: copy ? `Copy saved on ${copy.device}, ${formatDateTime(copy.when)}` : null,
     fullPath: folder
       ? folder.path.replace(/[\\/]+$/, "") +
         (windows ? `\\${path.replace(/\//g, "\\")}` : `/${path}`)

@@ -71,6 +71,7 @@ describe("sidebar", () => {
           deviceId: DEVICE,
           conflicts: 0,
           requests: 0,
+          known: true,
           busy: false,
           retry,
           ...shell,

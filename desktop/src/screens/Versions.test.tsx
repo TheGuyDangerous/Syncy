@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
 import { api, type FileVersion, type Folder } from "../lib/api";
@@ -98,4 +98,18 @@ it("leads to Folders when there are none, and says when they could not be loaded
   await userEvent.click(screen.getByRole("button", { name: "Retry" }));
   expect(await screen.findByText("Choose a folder")).toBeTruthy();
   expect(screen.queryByRole("alert")).toBeNull();
+});
+
+it("drops the answer for a folder that is no longer chosen", async () => {
+  let answer = (_: FileVersion[]) => {};
+  vi.spyOn(api, "versions").mockReturnValue(new Promise((done) => (answer = done)));
+  render(<Versions />);
+  const user = userEvent.setup();
+  await screen.findByText("Choose a folder");
+  await choose(user, "Documents");
+  await user.type(screen.getByLabelText("File path"), "plan.md{Enter}");
+  await choose(user, "music");
+  expect(show().hasAttribute("aria-disabled")).toBe(false);
+  await act(async () => answer([version("20260318-091500", "2026-03-18T09:15:00Z", 2048)]));
+  expect(screen.queryByRole("listitem")).toBeNull();
 });

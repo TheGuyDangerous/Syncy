@@ -3,7 +3,7 @@ import { isOnline } from "../../components/Device";
 import type { Device } from "../../lib/api";
 import { useEngine } from "../../lib/engine";
 import { isRecent } from "../../lib/format";
-import { useApi } from "../../lib/useApi";
+import { useApi, useRefresh } from "../../lib/useApi";
 import { askFriend } from "./askFriend";
 import { HAS_FOLDERS, NO_ANSWER, NOTHING_SHARED, type Rank } from "./useFriendOrder";
 
@@ -15,10 +15,8 @@ export function useFriendFolders(
 ) {
   const { id, last_seen } = friend;
   const engine = useEngine();
-  const { data, error, busy, loading, answers, reload } = useApi(
-    () => askFriend(id),
-    `sharing:${id}`,
-  );
+  const shared = useApi(() => askFriend(id), `sharing:${id}`);
+  const { data, error, busy, loading, answers, reload } = shared;
   const [pressed, setPressed] = useState(false);
   const seenWhenAsked = useRef(last_seen);
 
@@ -42,15 +40,11 @@ export function useFriendFolders(
   }, [busy]);
 
   const away = data?.reachable === false;
+  useRefresh(shared, ASK_AGAIN_MS, away);
   useEffect(() => {
-    if (!away || busy) return;
-    if (isRecent(last_seen) && last_seen !== seenWhenAsked.current) {
-      seenWhenAsked.current = last_seen;
-      reload();
-      return;
-    }
-    const t = window.setTimeout(reload, ASK_AGAIN_MS);
-    return () => window.clearTimeout(t);
+    if (!away || busy || !isRecent(last_seen) || last_seen === seenWhenAsked.current) return;
+    seenWhenAsked.current = last_seen;
+    reload();
   }, [away, busy, last_seen, reload]);
 
   const asking = loading && engine !== "offline";

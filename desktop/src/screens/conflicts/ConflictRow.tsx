@@ -53,9 +53,9 @@ export function ConflictRow({
             </>
           ) : null}
         </span>,
-        about.from ? (
-          <span key="from" title={about.fullPath}>
-            {about.from}
+        about.saved ? (
+          <span key="saved" title={about.fullPath}>
+            {about.saved}
           </span>
         ) : null,
       ]}

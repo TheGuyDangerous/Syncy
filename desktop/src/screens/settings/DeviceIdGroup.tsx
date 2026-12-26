@@ -26,7 +26,7 @@ export function DeviceIdGroup() {
                 text={id}
                 source={text}
                 what="device ID"
-                onFailed={() => setFailed(true)}
+                onDone={(copied) => setFailed(!copied)}
               />
               <p className="mono device-id-code" ref={text}>
                 {id}

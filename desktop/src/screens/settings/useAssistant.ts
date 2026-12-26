@@ -65,7 +65,10 @@ export function useAssistant() {
   return {
     ready: view !== null,
     loaded,
-    hasKey: view?.has_api_key ?? false,
+    hasKey:
+      (view?.has_api_key ?? false) &&
+      input.kind === before.kind &&
+      input.base_url === before.base_url,
     unsaved:
       form.api_key !== "" ||
       (Object.keys(before) as (keyof AiForm)[]).some((key) => input[key] !== before[key]),

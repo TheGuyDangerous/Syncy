@@ -137,8 +137,9 @@ reaches its first release.
 - "Transfers" is now called **Sharing**, because it lists what you and your
   friends share. Friends who were away are asked again by themselves.
 - Adding a folder and adding a friend are dialogs, and finished actions show a
-  short message. Conflicts name the file, its folder, and the device and time of
-  the other copy.
+  short message. A request to a friend who is away can be closed while it is still
+  being sent. Conflicts name the file, its folder, and the device and time at which
+  the conflict copy was saved.
 - Screens open with the data they had last and refresh in place. Dashboard,
   Folders and Conflicts now refresh by themselves too. A refresh waits for a slow
   answer, the sidebar and the screens share one search for conflicts, and nothing
@@ -150,8 +151,8 @@ reaches its first release.
 - **Your name and an avatar** are at the bottom of the sidebar and open Settings,
   where a new first section, Profile, edits both. They stay on this device. One
   line below the name says what matters now: conflicts, requests, or that the
-  sync engine is running, connecting or not running, with a button to try again.
-  Resting on it shows the state, the device ID with Copy, and Settings.
+  sync engine is running, connecting or not running, with a button that starts it
+  again. Resting on it shows the state, the device ID with Copy, and Settings.
   The device ID moved from the sidebar to Settings → Profile, with a copy button.
 - Page titles are level with the first entry of the sidebar, with more room above
   them, and every empty page has the same centred picture, title and hint. With no
@@ -179,6 +180,9 @@ reaches its first release.
 - `npm run tauri build` no longer stops at two different versions of the HTTP
   plugin: the npm package is back at 2.5.9, like the Rust crate.
 - On macOS a click on the Dock icon brings a closed window back.
+- The window never opens larger than the usable part of the screen.
+- A saved AI key belongs to its provider and address. After a change of either, the
+  assistant asks for a new key.
 - Navigation in small windows, menus and row actions have names for screen
   readers, and keyboard focus no longer gets lost after a removal or a dialog.
 - The control API now answers CORS preflight requests and sends
@@ -191,14 +195,16 @@ reaches its first release.
   control API **first** and treats the QUIC peer listener as best-effort: a busy
   P2P port pauses syncing until restart instead of taking the whole engine — and
   the UI — down with it.
-- The app cleans up a stale engine left by a previous run (tracked by PID) before
-  starting a new one, and now runs **single-instance**, so relaunching focuses
+- The app cleans up a stale engine left by a previous run before starting a new
+  one, but only if the saved process number still is that engine. It now runs **single-instance**, so relaunching focuses
   the existing window instead of spawning a second, port-conflicting engine.
 - The dashboard retries the connection every 1.5s while the engine is still
   starting, so the first launch settles on its own instead of stalling on
   "Engine offline".
 
 ### Security
+- The desktop page has a content security policy, and only the permissions that it
+  uses.
 - Hardened against **path traversal** (CodeQL `go/path-injection`): a new `fsafe`
   helper rejects non-local paths (absolute or `..`-escaping), and the sync
   session and version store now validate every incoming file path before any

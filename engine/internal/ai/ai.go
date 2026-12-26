@@ -67,9 +67,13 @@ func (c Config) Validate() error {
 
 func (c Config) effectiveBaseURL() string {
 	if c.BaseURL != "" {
-		return c.BaseURL
+		return strings.TrimRight(c.BaseURL, "/")
 	}
 	return defaultBaseURLs[c.Kind]
+}
+
+func (c Config) SameProvider(other Config) bool {
+	return c.Kind == other.Kind && c.effectiveBaseURL() == other.effectiveBaseURL()
 }
 
 var knownKinds = map[Kind]bool{
@@ -104,7 +108,7 @@ func (c *Client) Complete(ctx context.Context, system, user string) (string, err
 }
 
 func (c *Client) endpoint(path string) string {
-	return strings.TrimRight(c.cfg.effectiveBaseURL(), "/") + path
+	return c.cfg.effectiveBaseURL() + path
 }
 
 func (c *Client) postJSON(ctx context.Context, url string, headers map[string]string, body any) ([]byte, error) {
