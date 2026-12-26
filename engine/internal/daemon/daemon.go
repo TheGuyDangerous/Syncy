@@ -146,6 +146,7 @@ func (d *Daemon) Run(ctx context.Context) error {
 	go d.acceptLoop(ctx, ln)
 
 	var running sync.WaitGroup
+	running.Go(d.engine.MarkFolders)
 	running.Go(func() { d.keepPortMapped(ctx) })
 	running.Go(func() { (&contacts{Daemon: d}).run(ctx) })
 

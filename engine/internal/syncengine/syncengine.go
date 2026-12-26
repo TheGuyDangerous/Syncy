@@ -32,6 +32,8 @@ type Engine struct {
 	eps  func() []string
 
 	discoveryChanged chan struct{}
+
+	markMu sync.Mutex
 }
 
 func New(id *identity.Identity, store *metadata.Store) *Engine {
@@ -42,7 +44,14 @@ func (e *Engine) ID() core.DeviceID { return e.id.ID() }
 
 func (e *Engine) AddFolder(f core.Folder) error {
 	defer e.activity.ForgetFolder(f.ID)
-	return e.store.PutFolder(f)
+	known, err := e.store.GetFolder(f.ID)
+	if err := e.store.PutFolder(f); err != nil {
+		return err
+	}
+	if err != nil || known.Path != f.Path {
+		_ = e.ConfirmFolder(f.ID)
+	}
+	return nil
 }
 
 func (e *Engine) RemoveFolder(id string) error {
