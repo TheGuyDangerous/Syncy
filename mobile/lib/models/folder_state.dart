@@ -10,6 +10,8 @@ class FolderState {
 
   const FolderState(this.status, this.label, [this.detail = '']);
 
+  bool get isReplaced => detail.contains('is not the folder that was added');
+
   factory FolderState.of(Folder folder, List<FolderSync> all) {
     if (folder.paused) return const FolderState(SyncStatus.paused, 'Paused');
     final syncs = all.where((sync) => sync.folderId == folder.id).toList();

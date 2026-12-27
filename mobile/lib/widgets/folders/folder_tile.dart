@@ -8,6 +8,7 @@ import '../../utils/run_action.dart';
 import '../confirm_dialog.dart';
 import '../item_row.dart';
 import '../status_pill.dart';
+import 'confirm_folder_button.dart';
 
 class FolderTile extends StatelessWidget {
   final SyncController sync;
@@ -35,20 +36,26 @@ class FolderTile extends StatelessWidget {
   Widget build(BuildContext context) {
     final state = FolderState.of(folder, sync.status?.syncs ?? const []);
 
-    return ItemRow(
-      title: folder.label,
-      detail: '${folder.path}\n${state.detail}'.trim(),
-      trailing: Row(
-        mainAxisSize: MainAxisSize.min,
-        children: [
-          StatusPill(state.status, state.label),
-          IconButton(
-            icon: const Icon(Icons.close_rounded),
-            tooltip: 'Stop syncing ${folder.label}',
-            onPressed: () => _askToRemove(context),
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.start,
+      children: [
+        ItemRow(
+          title: folder.label,
+          detail: '${folder.path}\n${state.detail}'.trim(),
+          trailing: Row(
+            mainAxisSize: MainAxisSize.min,
+            children: [
+              StatusPill(state.status, state.label),
+              IconButton(
+                icon: const Icon(Icons.close_rounded),
+                tooltip: 'Stop syncing ${folder.label}',
+                onPressed: () => _askToRemove(context),
+              ),
+            ],
           ),
-        ],
-      ),
+        ),
+        if (state.isReplaced) ConfirmFolderButton(sync: sync, folder: folder),
+      ],
     );
   }
 }

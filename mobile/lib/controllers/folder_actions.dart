@@ -20,6 +20,12 @@ extension FolderActions on SyncController {
     await refresh();
   }
 
+  Future<void> confirmFolder(Folder folder) async {
+    final id = Uri.encodeComponent(folder.id);
+    await engine.send('POST', '/folders/$id/confirm');
+    await refresh();
+  }
+
   Future<void> removeFolder(Folder folder) async {
     await engine.send('DELETE', '/folders/${Uri.encodeComponent(folder.id)}');
     await refresh();

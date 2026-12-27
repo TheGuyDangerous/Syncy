@@ -65,6 +65,20 @@ void main() {
     expect(find.text('Synced on this phone'), findsOneWidget);
   });
 
+  testWidgets('a replaced folder goes on when it is confirmed', (tester) async {
+    engine.folders.add({'id': 'notes', 'label': 'Notes', 'path': '/n'});
+    engine.syncs.add({
+      'folder_id': 'notes',
+      'state': 'failed',
+      'last_error':
+          'cannot read the folder: /n is not the folder that was added',
+    });
+    await openApp(tester, engine);
+    await tester.tap(find.text('This is the right folder'));
+    await tester.pumpAndSettle();
+    expect(engine.calls, ['POST /folders/notes/confirm']);
+  });
+
   testWidgets('a folder is removed only after a question', (tester) async {
     engine.folders.add({'id': 'notes', 'label': 'Notes', 'path': '/n'});
     await openApp(tester, engine);
