@@ -2,6 +2,7 @@ package session
 
 import (
 	"errors"
+	"maps"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
@@ -62,6 +63,20 @@ type Stats struct {
 	Same          map[string]hashing.Hash
 	Failed        map[string]string
 	Skipped       map[string]string
+	Waiting       map[string]bool
+}
+
+func newStats(local *scanner.Index) Stats {
+	stats := Stats{
+		Same:    map[string]hashing.Hash{},
+		Agreed:  map[string]core.Agreed{},
+		Failed:  map[string]string{},
+		Skipped: local.Skipped,
+		Waiting: map[string]bool{},
+	}
+	maps.Copy(stats.Failed, local.Failed)
+	maps.Copy(stats.Waiting, local.Waiting)
+	return stats
 }
 
 type FolderSource func(folderID string) (Folder, bool)

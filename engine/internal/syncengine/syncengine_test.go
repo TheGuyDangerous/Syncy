@@ -127,7 +127,9 @@ func newEngine(t *testing.T) *Engine {
 		t.Fatalf("OpenMemory: %v", err)
 	}
 	t.Cleanup(func() { _ = store.Close() })
-	return New(id, store)
+	engine := New(id, store)
+	engine.SetPatience(scanner.Patience{})
+	return engine
 }
 
 func TestEngineFolderManagement(t *testing.T) {
@@ -198,6 +200,8 @@ func TestEngineSyncBaselineAndConflict(t *testing.T) {
 	storeB, _ := metadata.OpenMemory()
 	t.Cleanup(func() { storeA.Close(); storeB.Close() })
 	engA, engB := New(idA, storeA), New(idB, storeB)
+	engA.SetPatience(scanner.Patience{})
+	engB.SetPatience(scanner.Patience{})
 
 	if err := engA.AddFolder(core.Folder{ID: "f", Path: dirA}); err != nil {
 		t.Fatalf("AddFolder A: %v", err)

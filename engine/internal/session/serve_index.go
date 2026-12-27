@@ -74,6 +74,12 @@ func sendIndex(w io.Writer, folder Folder) error {
 		}
 		msg.Unsent = append(msg.Unsent, path)
 	}
+	for _, path := range slices.Sorted(maps.Keys(folder.Index.Waiting)) {
+		if err := makeRoom(entryBaseSize + escapedByteSize*len(path)); err != nil {
+			return err
+		}
+		msg.Waiting = append(msg.Waiting, path)
+	}
 	msg.Final = true
 	return protocol.WriteMessage(w, protocol.TypeIndexUpdate, msg)
 }

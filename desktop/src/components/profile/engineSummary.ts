@@ -10,6 +10,8 @@ export interface EngineSummary {
   detail: string;
 }
 
+const MARKS: Partial<Record<SyncSummary["kind"], Mark>> = { up_to_date: "ok", unfinished: "waiting" };
+
 const count = (n: number, one: string, many: string) => (n === 1 ? `1 ${one}` : `${n} ${many}`);
 
 function syncSummary(sync: SyncSummary, mark: Mark): EngineSummary | null {
@@ -41,7 +43,7 @@ export function engineSummary({
     };
   }
   const broken = sync.kind === "failed" || sync.kind === "stopped";
-  const state = syncSummary(sync, broken ? "failed" : sync.kind === "up_to_date" ? "ok" : "sync");
+  const state = syncSummary(sync, broken ? "failed" : (MARKS[sync.kind] ?? "sync"));
   if (state && broken) return state;
   if (requests > 0) {
     return {

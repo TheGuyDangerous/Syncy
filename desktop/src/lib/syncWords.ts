@@ -25,6 +25,12 @@ function progress({ filesLeft, bytesLeft, bytesPerSecond }: SyncSummary): string
   return `${count(filesLeft, "file", "files")} left${size}${speed}.`;
 }
 
+function unfinishedText({ unfinished, unfinishedName, waiting }: SyncSummary): string {
+  const files = unfinished > 1 ? `${unfinishedName} and ${unfinished - 1} more` : unfinishedName;
+  const rest = waiting === 0 ? " Everything else is up to date." : "";
+  return `Still being written: ${files}.${rest}`;
+}
+
 export function syncWords(sync: SyncSummary): SyncWords | null {
   switch (sync.kind) {
     case "stopped":
@@ -40,6 +46,11 @@ export function syncWords(sync: SyncSummary): SyncWords | null {
     }
     case "checking":
       return { title: "Checking your files", detail: "Syncy compares them with your other devices." };
+    case "unfinished":
+      return {
+        title: `Waiting for ${count(sync.unfinished, "file", "files")}`,
+        detail: unfinishedText(sync),
+      };
     case "up_to_date":
       return {
         title: "Up to date",

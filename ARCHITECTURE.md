@@ -79,12 +79,14 @@ There is no table for the files yet. The engine reads and hashes the folder in e
 ## One sync round
 
 1. The daemon connects to each trusted device every 30 seconds, and at once when it shows up on the local network. After failures it waits up to four minutes. It uses the addresses found with mDNS and the saved ones. Saved addresses outside its own networks need the Internet setting. Both devices then tell each other their current addresses.
-2. Both devices read their folder and build the list of files with the hash of each part. If the folder does not have its mark (`.syncy-folder`), it is not the one that was added, for example because its drive is away. Then the round stops for this folder.
+2. Both devices read their folder and build the list of files with the hash of each part. A file that is still being written is only named as waiting, see below. If the folder does not have its mark (`.syncy-folder`), it is not the one that was added, for example because its drive is away. Then the round stops for this folder.
 3. The device that connected asks for the list of the other one and compares.
 4. A file that differs is compared with what was agreed with this device before. The hash and the time must both be the same to count as unchanged. Unchanged there: keep the own file. Unchanged here: take the other one. Changed on both sides, or nothing agreed yet: store the other version as a conflict copy.
 5. It fetches the parts it does not have, one file after the other, and checks each part.
 6. It builds the file under a temporary name, checks the whole file, keeps the old one as an earlier version and then replaces it.
 7. It stores what is agreed now, also when the round broke off. The other device does the same in its own round.
+
+A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. If it changes again and again, it has to rest for ten seconds. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
 
 Deletes are not sent yet ([#105](https://github.com/TheGuyDangerous/Syncy/issues/105)). A broken transfer starts again ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)).
 

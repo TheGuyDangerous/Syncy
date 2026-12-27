@@ -140,6 +140,7 @@ describe("sidebar", () => {
     [{ sync: inSync({}) }, "Running"],
     [{ sync: inSync({ state: "up_to_date" }) }, "Up to date"],
     [{ sync: inSync({ state: "up_to_date" }), requests: 2 }, "2 requests"],
+    [{ sync: inSync({ state: "waiting", files_waiting: 2 }) }, "Waiting for 2 files"],
     [{ sync: inSync({ state: "syncing", files_left: 12 }) }, "Syncing…"],
     [{ sync: inSync({ state: "failed", last_error: "x" }), requests: 2 }, "1 folder didn't sync"],
     [{ sync: inSync({ state: "failed", last_error: "x" }), conflicts: 1 }, "1 conflict"],
