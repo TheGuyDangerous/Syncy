@@ -69,7 +69,7 @@ func (d *Daemon) watch(ctx context.Context, f core.Folder) *folderWatch {
 		Wanted:   func() bool { return len(d.readers(f.ID)) > 0 },
 		Tell:     func() { d.tell(ctx, f.ID) },
 		Scan: func() (*scanner.Index, error) {
-			folder, err := d.engine.ScanFolder(f, scanner.HoldUnfinished())
+			folder, err := d.engine.ScanFolder(f, scanner.WithHold(scanner.HoldRestless))
 			return folder.Index, err
 		},
 	}

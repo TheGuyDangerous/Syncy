@@ -134,7 +134,7 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	var look []scanner.Option
 	opts := []session.Option{session.WithProgress(run)}
 	if between {
-		look = append(look, scanner.HoldUnfinished())
+		look = append(look, scanner.WithHold(scanner.HoldUnfinished))
 		opts = append(opts, session.BetweenRounds())
 	}
 	local, err := e.ScanFolder(folder, look...)

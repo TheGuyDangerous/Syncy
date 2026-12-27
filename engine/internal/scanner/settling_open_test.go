@@ -14,7 +14,7 @@ func TestFileThatNeverRestsIsOpenFromTimeToTime(t *testing.T) {
 	opened := 0
 	for at := time.Duration(0); at < time.Hour; at += 30 * time.Second {
 		now := w.start.Add(at)
-		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100, mod: now}, now, true); open {
+		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100, mod: now}, now, HoldNothing); open {
 			opened++
 		}
 	}
@@ -27,7 +27,7 @@ func TestLargeFileIsHeldAsLongAsItGrowsFast(t *testing.T) {
 	w := watchOne(t)
 	for at := time.Duration(0); at < 5*time.Hour; at += 30 * time.Second {
 		now := w.start.Add(at)
-		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100_000, mod: now}, now, true); open {
+		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100_000, mod: now}, now, HoldNothing); open {
 			t.Fatalf("a growing recording was open after %s", at)
 		}
 	}
@@ -40,10 +40,10 @@ func TestFileSavedAgainAndAgainIsLeftToTheRounds(t *testing.T) {
 	for i := range int64(5) {
 		saved := w.start.Add(time.Duration(i+1) * 15 * time.Second)
 		file := seen{size: 6 + i, mod: saved}
-		w.look("f", file, saved, false)
-		ready, _ := w.look("f", file, saved.Add(12*time.Second), false)
+		w.look("f", file, saved, HoldRestless)
+		ready, _ := w.look("f", file, saved.Add(12*time.Second), HoldRestless)
 		between = append(between, !ready.After(saved.Add(12*time.Second)))
-		if ready, _ := w.look("f", file, saved.Add(12*time.Second), true); !ready.IsZero() {
+		if ready, _ := w.look("f", file, saved.Add(12*time.Second), HoldUnfinished); !ready.IsZero() {
 			t.Errorf("save %d is not ready for a round", i)
 		}
 	}
@@ -79,7 +79,7 @@ func TestFileThatNeverRestsStaysOutOfALookBetweenRounds(t *testing.T) {
 	writeFile(t, root, "app.log", []byte("0"))
 	defer keepWriting(t, filepath.Join(root, "app.log"))()
 	settling := NewSettling(Patience{Quiet: 100 * time.Millisecond, Rest: time.Hour, Open: time.Hour})
-	between, round := newScanner(t, WithSettling(settling), HoldUnfinished()), newScanner(t, WithSettling(settling))
+	between, round := newScanner(t, WithSettling(settling), WithHold(HoldUnfinished)), newScanner(t, WithSettling(settling))
 	for range 2 {
 		for sc, sent := range map[*Scanner]bool{between: false, round: true} {
 			idx, err := sc.Scan(root)

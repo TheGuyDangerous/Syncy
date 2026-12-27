@@ -28,7 +28,7 @@ func watchOne(t *testing.T) watched {
 func (w watched) want(verdict string, after time.Duration, size int64, mod time.Duration) {
 	w.t.Helper()
 	now := w.start.Add(after)
-	ready, open := w.look("f", seen{size: size, mod: w.start.Add(mod)}, now, true)
+	ready, open := w.look("f", seen{size: size, mod: w.start.Add(mod)}, now, HoldNothing)
 	got := "held"
 	switch {
 	case open:

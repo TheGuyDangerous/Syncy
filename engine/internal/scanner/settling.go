@@ -31,7 +31,7 @@ func NewSettling(p Patience) *Settling {
 	return &Settling{patience: p, files: map[string]*sighting{}}
 }
 
-func (s *Settling) look(path string, info fs.FileInfo, now time.Time, mayOpen bool) (ready time.Time, open bool) {
+func (s *Settling) look(path string, info fs.FileInfo, now time.Time, hold Hold) (ready time.Time, open bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	f := s.files[path]
@@ -46,7 +46,7 @@ func (s *Settling) look(path string, info fs.FileInfo, now time.Time, mayOpen bo
 	f.size, f.mod = info.Size(), info.ModTime()
 	if !f.ready.After(now) {
 		f.ready, f.held = time.Time{}, time.Time{}
-		if !mayOpen && f.saves > quickSaves {
+		if hold == HoldRestless && f.saves > quickSaves {
 			return f.since.Add(savePace), false
 		}
 		return f.ready, false
@@ -54,7 +54,7 @@ func (s *Settling) look(path string, info fs.FileInfo, now time.Time, mayOpen bo
 	if f.held.IsZero() {
 		f.held, f.heldSize = now, f.size
 	}
-	return f.ready, mayOpen && s.due(f, now)
+	return f.ready, hold == HoldNothing && s.due(f, now)
 }
 
 func (s *Settling) readyAfterChange(f *sighting, mod, now time.Time) time.Time {

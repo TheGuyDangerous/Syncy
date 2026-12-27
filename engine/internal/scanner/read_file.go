@@ -66,7 +66,7 @@ func (s *Scanner) readContent(r io.Reader) (content core.KnownFile, err error) {
 
 func (s *Scanner) readSettled(f *os.File, rel string, stat fs.FileInfo) (fi FileInfo, ready time.Time, err error) {
 	now := time.Now()
-	ready, open := s.settling.look(rel, stat, now, !s.holding)
+	ready, open := s.settling.look(rel, stat, now, s.hold)
 	if !open && ready.After(now.Add(s.settling.patience.Quiet)) {
 		return fi, ready, errUnfinished
 	}
@@ -75,7 +75,7 @@ func (s *Scanner) readSettled(f *os.File, rel string, stat fs.FileInfo) (fi File
 		if open && isPrefix(fi, f) {
 			err = nil
 		} else if after, statErr := f.Stat(); statErr == nil {
-			s.settling.look(rel, after, time.Now(), !s.holding)
+			s.settling.look(rel, after, time.Now(), s.hold)
 		}
 	}
 	if err != nil {

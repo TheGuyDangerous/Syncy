@@ -26,7 +26,7 @@ func (d *Daemon) serveFolder(s transport.Stream, peer core.DeviceID, frame proto
 	}
 	var look []scanner.Option
 	if req.Between {
-		look = append(look, scanner.HoldUnfinished())
+		look = append(look, scanner.WithHold(scanner.HoldRestless))
 	}
 	source := func(string) (session.Folder, bool) {
 		folder, err := files.folder(req.FolderID, frame.Type == protocol.TypeFolderSummary, look...)
