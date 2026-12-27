@@ -128,7 +128,7 @@ jobs:
       - name: Open the AppImage as another user without a network
         if: runner.os == 'Linux'
         run: |
-          sudo apt-get install -y xvfb xdotool dbus-x11
+          sudo apt-get install -y squashfs-tools xvfb xdotool dbus-x11
           ../scripts/release/appimage.sh src-tauri/target/release/bundle/appimage/*.AppImage
 
       - name: Check the version in the app and its engine

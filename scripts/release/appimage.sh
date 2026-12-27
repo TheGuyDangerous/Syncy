@@ -5,7 +5,7 @@ appimage="$(realpath "$1")"
 dir="$(mktemp -d)"
 chmod 755 "$dir"
 cd "$dir"
-"$appimage" --appimage-extract > extract.log
+unsquashfs -quiet -no-progress -offset "$("$appimage" --appimage-offset)" -dest squashfs-root "$appimage"
 
 closed="$(find squashfs-root ! -type l \( ! -perm -o=r -o -perm -u=x ! -perm -o=x \))"
 if [ -n "$closed" ]; then
