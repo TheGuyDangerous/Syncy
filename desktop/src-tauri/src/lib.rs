@@ -225,7 +225,9 @@ pub fn run() {
         ))
         .setup(|app| {
             engine::process::start(app.handle())?;
-            build_tray(app.handle())?;
+            if let Err(err) = build_tray(app.handle()) {
+                eprintln!("Syncy runs without a tray icon: {err}");
+            }
             if let Some(window) = app.get_webview_window("main") {
                 if let Ok(theme) = window.theme() {
                     let _ = window.set_background_color(Some(chrome_color(theme)));
