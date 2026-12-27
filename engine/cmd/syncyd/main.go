@@ -5,7 +5,6 @@ import (
 	"flag"
 	"fmt"
 	"io"
-	"log/slog"
 	"os"
 	"os/signal"
 	"syscall"
@@ -27,9 +26,9 @@ func main() {
 		return
 	}
 
-	logger := slog.New(slog.NewTextHandler(os.Stderr, &slog.HandlerOptions{Level: slog.LevelInfo}))
+	logger, file := openLog(*dataDir)
 
-	d, err := daemon.New(daemon.Config{DataDir: *dataDir, ListenAddr: *listen, APIAddr: *apiAddr})
+	d, err := daemon.New(daemon.Config{DataDir: *dataDir, ListenAddr: *listen, APIAddr: *apiAddr, Log: file})
 	if err != nil {
 		logger.Error("failed to initialize", "error", err)
 		os.Exit(1)

@@ -16,6 +16,8 @@ const (
 	Error        EventType = "error"
 	SyncFinished EventType = "sync_finished"
 	DeviceSeen   EventType = "device_seen"
+	DeviceLost   EventType = "device_lost"
+	FileRestored EventType = "file_restored"
 )
 
 const eventBuffer = 1024
@@ -28,6 +30,12 @@ type Event struct {
 	Path     string        `json:"path,omitempty"`
 	Error    string        `json:"error,omitempty"`
 	Sync     *Sync         `json:"sync,omitempty"`
+}
+
+func (t *Tracker) SetRecorder(record func(Event)) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.record = record
 }
 
 func (t *Tracker) Subscribe() (<-chan Event, func()) {
@@ -44,6 +52,7 @@ func (t *Tracker) Subscribe() (<-chan Event, func()) {
 
 func (t *Tracker) emit(ev Event) {
 	ev.Time = time.Now().UTC()
+	t.record(ev)
 	for ch := range t.subs {
 		select {
 		case ch <- ev:

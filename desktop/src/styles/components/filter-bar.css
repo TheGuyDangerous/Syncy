@@ -1,0 +1,22 @@
+.filter-bar {
+  display: flex;
+  flex-wrap: wrap;
+  align-items: center;
+  gap: var(--s-3);
+}
+
+.filter-bar-actions {
+  margin-left: auto;
+  display: flex;
+  align-items: center;
+  gap: var(--s-2);
+}
+
+.filter-bar-source {
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.day-list-older {
+  align-self: center;
+}

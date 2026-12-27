@@ -28,7 +28,7 @@ export function PageFor({ place, onNavigate }: { place: Place; onNavigate: Navig
     case "conflicts":
       return <Conflicts onNavigate={onNavigate} />;
     case "logs":
-      return <Logs />;
+      return <Logs onNavigate={onNavigate} />;
     case "settings":
       return <Settings onNavigate={onNavigate} section={section} />;
   }

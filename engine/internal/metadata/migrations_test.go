@@ -86,7 +86,7 @@ func openVersion(t *testing.T, path string, version int) *Store {
 		t.Fatal(err)
 	}
 	s.exec(t, `DROP TABLE agreed; DROP TABLE devices; DROP TABLE folders; DROP TABLE files;
-		DROP TABLE friend_requests; DROP TABLE settings; PRAGMA user_version = 0`)
+		DROP TABLE friend_requests; DROP TABLE settings; DROP TABLE history; PRAGMA user_version = 0`)
 	names, _ := migrationNames()
 	if err := s.migrateWith(names[:version]); err != nil {
 		t.Fatal(err)
