@@ -7,6 +7,8 @@ import (
 	"path/filepath"
 	"strings"
 	"testing"
+
+	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 )
 
 type files map[string]string
@@ -46,11 +48,11 @@ func (d *device) read(t *testing.T) files {
 			}
 			return nil
 		}
-		content, err := os.ReadFile(path)
-		if err != nil {
+		name, err := filepath.Rel(d.dir, path)
+		if err != nil || name == fsafe.MarkFile {
 			return err
 		}
-		name, err := filepath.Rel(d.dir, path)
+		content, err := os.ReadFile(path)
 		got[filepath.ToSlash(name)] = string(content)
 		return err
 	})

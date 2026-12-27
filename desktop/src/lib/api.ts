@@ -238,6 +238,8 @@ export const api = {
     await request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
     conflicts.forget();
   },
+  confirmFolder: (id: string) =>
+    request<void>(`/folders/${encodeURIComponent(id)}/confirm`, { method: "POST" }),
   devices: () => requestList<Device>("/devices"),
   unpairDevice: (id: string) =>
     request<void>(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),

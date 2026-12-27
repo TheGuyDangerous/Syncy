@@ -15,6 +15,7 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /status` | What the engine is doing, see below. |
 | `GET /events` | The same as a live stream, see below. |
 | `GET /folders`, `POST /folders`, `DELETE /folders/{id}` | List, add and remove folders. Removing keeps the files. |
+| `POST /folders/{id}/confirm` | Say that the folder in this place is the right one, after it was emptied or replaced on purpose. See below. |
 | `GET /folders/{id}/versions` | Files that have kept versions, see below. |
 | `GET /folders/{id}/versions?path=` | Kept versions of a file, the one saved last comes first. |
 | `POST /folders/{id}/versions/restore` | Bring a version back, see below. |
@@ -25,6 +26,14 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /settings/discovery`, `PUT /settings/discovery` | Look for devices on the local network and over the internet. |
 | `GET /conflicts` | Conflict copies in all folders. |
 | `GET /ai`, `PUT /ai`, `POST /ai/test`, `POST /ai/explain-conflict`, `POST /ai/analyze-logs` | The AI assistant. |
+
+## The mark of a folder
+
+Syncy puts a small file `.syncy-folder` into each folder it syncs, and remembers what is in it. The file is never sent. If it is missing or another one is there, for example because the drive is away and only its empty folder is left, nothing is sent or taken, and `last_error` in `GET /status` says so. When the right folder is back, sync goes on by itself.
+
+`POST /folders/{id}/confirm` marks the folder that is there now. It forgets what was agreed with other devices, so this device keeps both versions of a file that differs. The other devices take the files of the folder as new edits and keep their own as earlier versions.
+
+A folder from an older version gets its mark at the first start. If it is empty then, it has to be confirmed, because its drive could be away. A folder that cannot be written, but has files, goes on without a mark.
 
 ## GET /status
 

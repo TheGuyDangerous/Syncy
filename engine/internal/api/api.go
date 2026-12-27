@@ -48,6 +48,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /folders", s.handleListFolders)
 	s.mux.HandleFunc("POST /folders", s.handleAddFolder)
 	s.mux.HandleFunc("DELETE /folders/{id}", s.handleRemoveFolder)
+	s.mux.HandleFunc("POST /folders/{id}/confirm", s.handleConfirmFolder)
 	s.mux.HandleFunc("GET /folders/{id}/versions", s.handleVersions)
 	s.mux.HandleFunc("POST /folders/{id}/versions/restore", s.handleRestoreVersion)
 	s.mux.HandleFunc("GET /devices", s.handleListDevices)

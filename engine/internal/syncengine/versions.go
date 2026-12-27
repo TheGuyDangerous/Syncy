@@ -35,14 +35,25 @@ func (e *Engine) FolderVersions(folderID, relPath string) ([]versioning.Version,
 	return store.Versions(listed)
 }
 
+func (e *Engine) presentFolder(id string) (core.Folder, error) {
+	folder, err := e.store.GetFolder(id)
+	if err != nil {
+		return folder, err
+	}
+	if err := e.checkMark(folder); err != nil {
+		return folder, fmt.Errorf("cannot read the folder: %s", fsafe.Reason(err))
+	}
+	return folder, nil
+}
+
 func (e *Engine) FilesWithVersions(folderID string) ([]versioning.File, error) {
-	folder, err := e.store.GetFolder(folderID)
+	folder, err := e.presentFolder(folderID)
 	if err != nil {
 		return nil, err
 	}
 	root, err := os.OpenRoot(folder.Path)
 	if err != nil {
-		return nil, fmt.Errorf("cannot read the folder: %s", fsafe.Reason(err))
+		return nil, err
 	}
 	defer root.Close()
 	files, err := versionsOf(folder).Files()
@@ -54,7 +65,7 @@ func (e *Engine) FilesWithVersions(folderID string) ([]versioning.File, error) {
 }
 
 func (e *Engine) RestoreVersion(folderID, relPath, stamp string) (kept string, err error) {
-	folder, err := e.store.GetFolder(folderID)
+	folder, err := e.presentFolder(folderID)
 	if err != nil {
 		return "", err
 	}
