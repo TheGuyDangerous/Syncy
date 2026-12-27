@@ -1,7 +1,6 @@
 package scanner
 
 import (
-	"io"
 	"io/fs"
 	"os"
 	"time"
@@ -20,8 +19,9 @@ type FileInfo struct {
 }
 
 type Scanner struct {
-	chunker *chunker.Chunker
-	skip    func(relPath string, d fs.DirEntry) bool
+	chunker  *chunker.Chunker
+	skip     func(relPath string, d fs.DirEntry) bool
+	settling *Settling
 }
 
 type Option func(*Scanner)
@@ -51,7 +51,14 @@ func (s *Scanner) Scan(dir string) (*Index, error) {
 	}
 	defer root.Close()
 
-	idx := &Index{Files: map[string]FileInfo{}, Failed: map[string]string{}, Skipped: map[string]string{}}
+	idx := &Index{
+		Files:    map[string]FileInfo{},
+		Failed:   map[string]string{},
+		Skipped:  map[string]string{},
+		Waiting:  map[string]bool{},
+		settling: s.settling,
+	}
+	fresh := map[string]time.Time{}
 	walkErr := fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if rel == "." {
 			return err
@@ -73,51 +80,25 @@ func (s *Scanner) Scan(dir string) (*Index, error) {
 			idx.Skipped[rel] = skipReason(d.Type())
 			return nil
 		}
-		fi, err := s.scanFile(root, rel)
+		fi, ready, err := s.scanFile(root, rel)
 		if err != nil {
 			idx.fail(rel, err)
 			return nil
 		}
 		idx.Files[rel] = fi
+		if !ready.IsZero() {
+			fresh[rel] = ready
+		}
 		return nil
 	})
 	if walkErr != nil {
 		return nil, walkErr
 	}
+	if len(fresh) > 0 {
+		s.watch(root, idx, fresh)
+	}
+	if s.settling != nil {
+		s.settling.forgetMissing(idx)
+	}
 	return idx, nil
-}
-
-func (s *Scanner) scanFile(root *os.Root, rel string) (FileInfo, error) {
-	f, err := root.Open(rel)
-	if err != nil {
-		return FileInfo{}, err
-	}
-	defer f.Close()
-
-	stat, err := f.Stat()
-	if err != nil {
-		return FileInfo{}, err
-	}
-
-	hasher := hashing.NewHasher()
-	tee := io.TeeReader(f, hasher)
-
-	var size int64
-	var blocks []chunker.Chunk
-	if err := s.chunker.Split(tee, func(c chunker.Chunk) error {
-		size += int64(c.Length)
-		blocks = append(blocks, c)
-		return nil
-	}); err != nil {
-		return FileInfo{}, err
-	}
-
-	return FileInfo{
-		Path:    rel,
-		Size:    size,
-		ModTime: stat.ModTime().UTC(),
-		Mode:    stat.Mode().Perm(),
-		Hash:    hasher.Sum(),
-		Blocks:  blocks,
-	}, nil
 }

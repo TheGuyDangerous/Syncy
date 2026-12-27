@@ -2,7 +2,7 @@ import { expect, it } from "vitest";
 import { folder, status, sync } from "../test/engineFeed";
 import { takeStatus, type Port, type Sync } from "./feed";
 import { summarize } from "./syncSummary";
-import { waitingText } from "./syncWords";
+import { syncWords, waitingText } from "./syncWords";
 
 const DONE = { state: "up_to_date", last_success: "2026-01-02T00:00:00Z" } as const;
 const NOT_SHARED = { last_error: "the other device does not offer this folder" };
@@ -19,6 +19,8 @@ it.each([
   ["checking", [sync({ state: "syncing" })]],
   ["quiet", [sync({ state: "syncing", ...NOT_SHARED })]],
   ["up_to_date", [sync(DONE), sync({ device_id: "PC" }), sync({ folder_id: "Music", ...NOT_SHARED })]],
+  ["unfinished", [sync(DONE), sync({ device_id: "PC", state: "waiting", files_waiting: 1 })]],
+  ["failed", [sync({ state: "waiting", files_waiting: 1 }), sync({ folder_id: "Music", state: "failed", last_error: "x" })]],
   ["failed", [sync(DONE), sync({ folder_id: "Music", state: "failed", last_error: "x" })]],
   ["syncing", [sync({ state: "failed", last_error: "x" }), sync({ folder_id: "Music", state: "syncing", files_left: 1 })]],
 ] as const)("is %s", (kind, syncs) => {
@@ -60,4 +62,28 @@ it("puts a closed port first", () => {
 
 it("counts the folders that wait", () => {
   expect(waitingText(sum([sync(), sync({ folder_id: "Music" })]).waiting)).toMatch(/^2 folders/);
+});
+
+it("counts a file that is still written once, and names it", () => {
+  const film = { state: "waiting", files_waiting: 1, waiting_for: "film.mov" } as const;
+  const one = sum([sync(film), sync({ ...film, device_id: "PC" })]);
+  expect(syncWords(one)).toEqual({
+    title: "Waiting for 1 file",
+    detail: "Still being written: film.mov. Everything else is up to date.",
+  });
+  const more = sum([sync(film), sync({ ...film, folder_id: "Music", files_waiting: 2 })]);
+  expect(syncWords(more)).toEqual({
+    title: "Waiting for 3 files",
+    detail: "Still being written: film.mov and 2 more. Everything else is up to date.",
+  });
+});
+
+it("counts only files of folders that wait now, and does not hide a folder without a device", () => {
+  const film = sync({ state: "waiting", files_waiting: 1, waiting_for: "film.mov" });
+  const before = { files_waiting: 5, waiting_for: "old.mov" };
+  const gone = sync({ ...before, device_id: "PC", last_error: "the other device does not offer this folder" });
+  expect(syncWords(sum([gone, film, sync({ folder_id: "Music" })]))).toEqual({
+    title: "Waiting for 1 file",
+    detail: "Still being written: film.mov.",
+  });
 });

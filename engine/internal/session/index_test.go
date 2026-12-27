@@ -27,8 +27,9 @@ func TestSendIndexReportsAWriteError(t *testing.T) {
 func TestSendIndexNamesFilesItCannotDescribe(t *testing.T) {
 	huge := scanner.FileInfo{Path: "huge.img", Blocks: make([]chunker.Chunk, protocol.MaxFrameSize/entryBlockSize)}
 	idx := &scanner.Index{
-		Files:  map[string]scanner.FileInfo{"a": entry("a", "a"), "huge.img": huge},
-		Failed: map[string]string{"locked": "permission denied"},
+		Files:   map[string]scanner.FileInfo{"a": entry("a", "a"), "huge.img": huge},
+		Failed:  map[string]string{"locked": "permission denied"},
+		Waiting: map[string]bool{"film.mov": true},
 	}
 	var out bytes.Buffer
 	if err := sendIndex(&out, Folder{ID: "f", Index: idx}); err != nil {
@@ -44,6 +45,9 @@ func TestSendIndexNamesFilesItCannotDescribe(t *testing.T) {
 	}
 	if got := strings.Join(msg.Unsent, " "); len(msg.Files) != 1 || got != "locked huge.img" {
 		t.Errorf("files %d, unsent %q", len(msg.Files), got)
+	}
+	if len(msg.Waiting) != 1 || msg.Waiting[0] != "film.mov" {
+		t.Errorf("waiting = %q, want film.mov", msg.Waiting)
 	}
 }
 

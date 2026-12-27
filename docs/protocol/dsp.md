@@ -76,7 +76,8 @@ compatibility); malformed frames terminate the stream.
 An index is sent as several `IndexUpdate`s, the last one with `final` set. A part
 without files only says that the other side is still scanning. A list that ends
 without `final` is an error, never an empty folder. `unsent` names files that the
-sender has but could not read. A request that cannot be answered gets an `Error`
+sender has but could not read. `waiting` names files that are still being written:
+the other side keeps what it has. A request that cannot be answered gets an `Error`
 frame with the code `not-offered` (the folder) or `failed` (this request); the
 connection stays open. Each side gives up when nothing moves for a minute.
 

@@ -1,7 +1,7 @@
 import type { Status } from "./api";
 import type { EngineEvent } from "./eventStream";
 
-export type SyncState = "idle" | "syncing" | "up_to_date" | "failed";
+export type SyncState = "idle" | "syncing" | "up_to_date" | "waiting" | "failed";
 
 export interface Sync {
   folder_id: string;
@@ -11,6 +11,8 @@ export interface Sync {
   files_left: number;
   bytes_left: number;
   bytes_per_second: number;
+  files_waiting?: number;
+  waiting_for?: string;
   last_error?: string;
 }
 
@@ -51,7 +53,8 @@ const samePair = (a: Sync, b: Sync) =>
 function follow(old: LiveSync | undefined, next: Sync): LiveSync {
   if (next.state !== "syncing") return { ...next, settled: next.state, working: false };
   const last_error = next.last_error ?? old?.last_error;
-  const before = !last_error && next.last_success ? "up_to_date" : undefined;
+  const good = next.files_waiting ? "waiting" : "up_to_date";
+  const before = !last_error && next.last_success ? good : undefined;
   const wasWorking = old?.state === "syncing" && old.working;
   return {
     ...next,

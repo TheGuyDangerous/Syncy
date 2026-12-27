@@ -74,6 +74,18 @@ it("counts down while files arrive, and then says up to date with the time", asy
   expect(screen.getByText(/Last sync just now/)).toBeTruthy();
 });
 
+it("shows a file that is still written as waiting, also during the next look", async () => {
+  const film = { files_waiting: 1, waiting_for: "film.mov", last_success: new Date().toISOString() };
+  await show(status([sync({ state: "waiting", ...film })]));
+  expect(title()).toBe("Waiting for 1 file");
+  expect(lead()).toMatch(/^Still being written: film\.mov\./);
+  await send("sync_started", sync({ state: "syncing", ...film }));
+  expect(title()).toBe("Waiting for 1 file");
+  expect(screen.queryByRole("alert")).toBeNull();
+  await send("sync_finished", sync({ state: "up_to_date", last_success: film.last_success }));
+  expect(title()).toBe("Up to date");
+});
+
 it("names the folder, the device and the reason, once for each fault", async () => {
   await show(status([sync({ state: "failed", last_error: LOST })]));
   expect(title()).toBe("1 folder didn't sync");

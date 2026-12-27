@@ -13,14 +13,14 @@ var errName = errors.New("this name is not allowed")
 
 func (p *puller) decide(rf protocol.FileMeta) resolution {
 	lf, hasLocal := p.local.Files[rf.Path]
-	if hasLocal && lf.Hash == rf.Hash {
+	if hasLocal && lf.Hash == rf.Hash || p.local.Unknown(rf.Path) {
 		return keepLocal
 	}
 	if !hasLocal || p.agreed == nil {
 		return takeRemote
 	}
 	action := classify(lf, rf, p.agreed[rf.Path])
-	if action == conflictCopy && hasConflictCopy(p.local, rf) {
+	if action == conflictCopy && (p.local.Gave(rf.Path, rf.Hash) || hasConflictCopy(p.local, rf)) {
 		return keepLocal
 	}
 	return action

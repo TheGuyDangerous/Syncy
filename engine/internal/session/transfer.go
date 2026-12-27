@@ -61,7 +61,11 @@ func (p *puller) transfer(rf protocol.FileMeta, target string, known *scanner.Fi
 	if err != nil {
 		return 0, err
 	}
-	return info.ModTime().UnixNano(), p.install(tmpName, target, rf.Hash, known)
+	err = p.install(tmpName, target, rf.Hash, known)
+	if err == nil {
+		p.local.Placed(target, info)
+	}
+	return info.ModTime().UnixNano(), err
 }
 
 func (p *puller) fill(tmp *os.File, rf protocol.FileMeta) error {
