@@ -14,6 +14,7 @@ type notes map[string]core.KnownFile
 
 func (n notes) Recall(path string) (core.KnownFile, bool) { f, ok := n[path]; return f, ok }
 func (n notes) Remember(path string, file core.KnownFile) { n[path] = file }
+func (n notes) Forget(path string)                        { delete(n, path) }
 
 func (n notes) forge(path string) hashing.Hash {
 	file := n[path]

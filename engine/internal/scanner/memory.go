@@ -12,6 +12,7 @@ const clockStep = 2 * time.Second
 type Memory interface {
 	Recall(path string) (core.KnownFile, bool)
 	Remember(path string, file core.KnownFile)
+	Forget(path string)
 }
 
 func WithMemory(memory Memory) Option {

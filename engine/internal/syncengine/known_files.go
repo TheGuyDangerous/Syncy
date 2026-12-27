@@ -42,6 +42,10 @@ func (k *knownFiles) Remember(path string, file core.KnownFile) {
 	}
 }
 
+func (k *knownFiles) Forget(path string) {
+	k.warn(k.store.ForgetFiles(k.folder, []string{path}))
+}
+
 func (k *knownFiles) save() {
 	if len(k.unsaved) > 0 {
 		k.warn(k.store.SaveFiles(k.folder, k.unsaved))

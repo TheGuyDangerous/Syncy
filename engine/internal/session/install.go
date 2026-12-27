@@ -31,6 +31,11 @@ func (p *puller) install(tmpName, target string, want hashing.Hash, known *scann
 	if err := p.check(target, want, known); err != nil {
 		return err
 	}
+	if known != nil {
+		if err := p.unchanged(target, known.Hash); err != nil {
+			return err
+		}
+	}
 	if p.versions != nil && known != nil {
 		if err := p.versions.Archive(p.root.Name(), target); err != nil {
 			return err
@@ -65,14 +70,27 @@ func (p *puller) check(target string, want hashing.Hash, known *scanner.FileInfo
 	return errChanged
 }
 
+func (p *puller) unchanged(target string, known hashing.Hash) error {
+	sum, err := p.contentOf(target)
+	if err == nil && sum != known {
+		p.local.Outdated(target)
+		return errChanged
+	}
+	return err
+}
+
 func (p *puller) holds(target string, want hashing.Hash) bool {
+	sum, err := p.contentOf(target)
+	return err == nil && sum == want
+}
+
+func (p *puller) contentOf(target string) (sum hashing.Hash, err error) {
 	f, err := openFile(p.root, target)
 	if err != nil {
-		return false
+		return sum, err
 	}
 	defer f.Close()
-	sum, err := hashing.OfReader(f)
-	return err == nil && sum == want
+	return hashing.OfReader(f)
 }
 
 func (p *puller) sweep(dir string) {

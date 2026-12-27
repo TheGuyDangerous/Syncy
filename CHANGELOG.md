@@ -137,6 +137,8 @@ reaches its first release.
   once and nothing is sent again.
 - A file that never rests, such as a log, is only sent when it did not change in
   the part that was read, so old and new content are never mixed.
+- A file is compared with what the engine knows about it once more before a newer
+  version replaces it. If it has other content, both versions are kept.
 - **Redesigned desktop app** with complete light and dark themes. The window is
   now two surfaces, a quiet sidebar and one rounded panel, with system fonts,
   one neutral main button per screen and colour only where something needs you.

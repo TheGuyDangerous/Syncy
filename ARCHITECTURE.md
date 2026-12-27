@@ -74,6 +74,8 @@ Each step that changes the database is one file in `engine/internal/metadata/mig
 
 The engine looks at every file in every round, but reads only those whose size or time is not the one in `files`. The time of the last change that the system keeps counts too, so an edit that puts the old date back is noticed. A file saved less than two seconds before it was read is read once more in the next round, because some disks store the time only that exactly. The list is saved while a large folder is read, so a restart goes on where it was. Deleting the table is safe: the folder is read again and nothing is transferred.
 
+Disks with exFAT or FAT keep no time of the last change. There, an edit that keeps both the size and the date is not noticed by itself. So the content is compared with the list again before a file is replaced and while its parts are sent. If it differs, the file stays as it is, is read again in the next round, and then both versions are kept as after any other conflict.
+
 ## One sync round
 
 1. The daemon connects to each trusted device every 30 seconds, and at once when it shows up on the local network. After failures it waits up to four minutes. It uses the addresses found with mDNS and the saved ones. Saved addresses outside its own networks need the Internet setting. Both devices then tell each other their current addresses.

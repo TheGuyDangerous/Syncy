@@ -34,9 +34,6 @@ func (p *puller) localBlock(b chunker.Chunk) []byte {
 		return nil
 	}
 	defer f.Close()
-	data, err := readBlock(f, loc.offset, loc.length)
-	if err != nil || hashing.OfBytes(data) != b.Hash {
-		return nil
-	}
+	data, _ := readBlock(f, chunker.Chunk{Offset: loc.offset, Length: loc.length, Hash: b.Hash})
 	return data
 }
