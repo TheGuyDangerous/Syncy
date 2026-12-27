@@ -185,6 +185,11 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- **A file is sent when it is complete.** A copy from a camera, an export or a
+  recording that takes longer than one round is no longer sent half-written, so
+  it leaves no conflict copies and does not push out earlier versions. Until it
+  is complete the app says which file it waits for. A file that never rests,
+  such as a log, is sent about every ten minutes.
 - **A drive that was away no longer brings old files back.** Each folder gets a small
   hidden file, `.syncy-folder`. If it is missing, because only the empty folder of
   the drive is left or another drive is in its place, nothing is sent or taken and

@@ -69,12 +69,14 @@ A folder from an older version gets its mark at the first start. If it is empty 
 | `idle` | No round since the engine started or the folder was changed, or the other device does not offer the folder. In the second case `last_error` says so. |
 | `syncing` | A round is running. |
 | `up_to_date` | The last round ended without an error. |
+| `waiting` | The last round ended without an error, but some files are still being written on one of the two devices. Everything else is up to date. |
 | `failed` | The last round stopped or left files out, or the folder cannot be read. `last_error` has the reason. |
 
 A device with version 0.0.12 or older does not say that it does not offer a folder. It sends no file list, and the folder shows as `failed` with that reason.
 
 - `last_success` is the end of the last good round. It is missing if there was none since the engine started or the folder was changed.
 - `last_error` stays until a round succeeds. If files were left out, it has their number and the name and reason of the first one. All others arrive.
+- `files_waiting` is the number of files that are still being written, and `waiting_for` the name of the first one. Both are missing if there are none. They are from the last round that ended without an error.
 - `bytes_left` counts what has to come over the network. Parts that this device already has are not in it.
 - `bytes_per_second` is the average of the running round.
 

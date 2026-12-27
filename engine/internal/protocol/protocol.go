@@ -164,6 +164,7 @@ type IndexUpdate struct {
 	FolderID string     `json:"folder_id"`
 	Files    []FileMeta `json:"files"`
 	Unsent   []string   `json:"unsent,omitempty"`
+	Waiting  []string   `json:"waiting,omitempty"`
 	Final    bool       `json:"final"`
 }
 
