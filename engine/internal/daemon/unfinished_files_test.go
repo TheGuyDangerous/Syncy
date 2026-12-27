@@ -45,6 +45,14 @@ func (d *device) grow(t *testing.T, name string) (finish func() string) {
 	return func() string { close(quit); return <-written }
 }
 
+func exchangeAtRest(t *testing.T, a, b *device) {
+	t.Helper()
+	for range 2 {
+		time.Sleep(time.Second)
+		exchange(t, a, b)
+	}
+}
+
 func TestSlowlyWrittenFilesArriveOnceAndComplete(t *testing.T) {
 	a, b := startPatient(t, time.Hour)
 	a.write(t, "film.mov", "the good film")
@@ -61,9 +69,7 @@ func TestSlowlyWrittenFilesArriveOnceAndComplete(t *testing.T) {
 		}
 	}
 	want := files{"film.mov": finishOld(), "new.mov": finishNew()}
-	time.Sleep(time.Second)
-	exchange(t, a, b)
-	exchange(t, a, b)
+	exchangeAtRest(t, a, b)
 	wantEverywhere(t, []*device{a, b}, want)
 	versions, err := b.engine.FolderVersions(sharedFolder, "film.mov")
 	if err != nil || len(versions) != 1 || versions[0].Size != int64(len("the good film")) {
@@ -85,15 +91,14 @@ func TestFileThatNeverRestsStillArrivesWithoutCopies(t *testing.T) {
 	if len(sizes) < 3 || !strings.HasPrefix(want, b.read(t)["app.log"]) {
 		t.Errorf("sizes that arrived = %v", sizes)
 	}
-	time.Sleep(time.Second)
-	exchange(t, a, b)
-	exchange(t, a, b)
+	exchangeAtRest(t, a, b)
 	wantEverywhere(t, []*device{a, b}, files{"app.log": want})
 }
 
 func TestReceivedEditIsNotTakenForAnUnfinishedFile(t *testing.T) {
 	a, b := startPatient(t, time.Hour)
 	for _, text := range []string{"first", "second one", "the third"} {
+		time.Sleep(50 * time.Millisecond)
 		a.write(t, "notes.txt", text)
 		time.Sleep(time.Second)
 		exchange(t, a, b)

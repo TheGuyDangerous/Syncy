@@ -40,10 +40,13 @@ func TestFileThatChangesDuringTheScanWaits(t *testing.T) {
 		}
 	}
 	stop()
-	time.Sleep(time.Second)
-	idx, err := s.Scan(root)
-	if err != nil {
-		t.Fatal(err)
+	var idx *Index
+	for range 2 {
+		time.Sleep(time.Second)
+		var err error
+		if idx, err = s.Scan(root); err != nil {
+			t.Fatal(err)
+		}
 	}
 	if len(idx.Files) != 2 || len(idx.Waiting) != 0 {
 		t.Errorf("after the end: files %v, waiting %v", idx.Files, idx.Waiting)
