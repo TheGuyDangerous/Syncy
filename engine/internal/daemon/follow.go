@@ -8,9 +8,9 @@ import (
 )
 
 func (d *Daemon) follow(ctx context.Context, conn *transport.Conn, recalled <-chan struct{}) {
-	ctx, stop := context.WithCancel(ctx)
+	reading, stop := context.WithCancel(ctx)
 	defer stop()
-	news := readNews(ctx, conn, d.takes)
+	news := readNews(reading, conn, d.takes)
 	arrived := news.arrived
 	var pause <-chan time.Time
 	for {

@@ -16,9 +16,6 @@ import (
 const changeTime = 200 * time.Millisecond
 
 func (d *Daemon) watchFolders(ctx context.Context) {
-	if runtime.GOOS == "android" {
-		return
-	}
 	ticker := time.NewTicker(d.interval)
 	defer ticker.Stop()
 	running := map[string]*folderWatch{}
@@ -45,7 +42,7 @@ func (d *Daemon) updateWatches(ctx context.Context, running map[string]*folderWa
 	}
 	wanted := map[string]core.Folder{}
 	for _, f := range folders {
-		if f.Sends() {
+		if f.Sends() && runtime.GOOS != "android" {
 			wanted[f.ID] = f
 		}
 	}
