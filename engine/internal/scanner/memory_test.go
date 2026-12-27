@@ -10,6 +10,8 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 )
 
+const windowsClockTick = 50 * time.Millisecond
+
 type notes map[string]core.KnownFile
 
 func (n notes) Recall(path string) (core.KnownFile, bool) { f, ok := n[path]; return f, ok }
@@ -57,6 +59,7 @@ func TestOnlyChangedFilesAreRead(t *testing.T) {
 			if again.Hash != forged || len(again.Blocks) != 1 || !again.ModTime.Equal(before.ModTime) || again.Mode != before.Mode {
 				t.Errorf("unchanged file = %+v, want it from memory", again)
 			}
+			time.Sleep(windowsClockTick)
 			change(t, dir)
 			got := scanWith(t, known, dir).Files["a.txt"].Hash
 			if data, err := os.ReadFile(filepath.Join(dir, "a.txt")); err != nil || got != hashing.OfBytes(data) {
