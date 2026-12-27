@@ -85,27 +85,6 @@ func TestArchiveMultipleVersionsNewestFirst(t *testing.T) {
 	}
 }
 
-func TestRestore(t *testing.T) {
-	s, root := newStore(t, 0)
-	mod := time.Date(2026, 3, 4, 9, 30, 0, 0, time.UTC)
-	writeAt(t, root, "keep.txt", []byte("original"), mod)
-	if err := s.Archive(root, "keep.txt"); err != nil {
-		t.Fatalf("Archive: %v", err)
-	}
-
-	if err := os.WriteFile(filepath.Join(root, "keep.txt"), []byte("changed"), 0o644); err != nil {
-		t.Fatalf("overwrite: %v", err)
-	}
-
-	versions, _ := s.Versions("keep.txt")
-	if err := s.Restore(root, "keep.txt", versions[0].Stamp); err != nil {
-		t.Fatalf("Restore: %v", err)
-	}
-	if got := readFile(t, filepath.Join(root, "keep.txt")); string(got) != "original" {
-		t.Errorf("restored content = %q, want original", got)
-	}
-}
-
 func TestPruneKeepsNewest(t *testing.T) {
 	s, root := newStore(t, 2)
 	for i, day := range []int{1, 2, 3} {
@@ -156,8 +135,8 @@ func TestRejectsPathTraversal(t *testing.T) {
 	if _, err := s.Versions(bad); err == nil {
 		t.Error("Versions should reject a traversal path")
 	}
-	if err := s.Restore(root, bad, "20260101-000000"); err == nil {
-		t.Error("Restore should reject a traversal path")
+	if _, err := s.Open(bad, "20260101-000000"); err == nil {
+		t.Error("Open should reject a traversal path")
 	}
 }
 

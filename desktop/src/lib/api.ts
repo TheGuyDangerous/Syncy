@@ -77,6 +77,12 @@ export interface FileVersion {
   size: number;
 }
 
+export interface VersionedFile {
+  path: string;
+  versions: number;
+  missing: boolean;
+}
+
 export interface NewFolder {
   id: string;
   path: string;
@@ -262,6 +268,13 @@ export const api = {
         `/folders/${encodeURIComponent(folderId)}/versions?path=${encodeURIComponent(relPath)}`,
       )
     ).map(toVersion),
+  versionedFiles: (folderId: string) =>
+    requestList<VersionedFile>(`/folders/${encodeURIComponent(folderId)}/versions`),
+  restoreVersion: (folderId: string, path: string, stamp: string) =>
+    request<{ kept: string }>(`/folders/${encodeURIComponent(folderId)}/versions/restore`, {
+      method: "POST",
+      body: JSON.stringify({ path, stamp }),
+    }),
   aiConfig: () => request<AiConfigView>("/ai"),
   saveAiConfig: (cfg: AiConfigInput) =>
     request<AiConfigView>("/ai", { method: "PUT", body: JSON.stringify(cfg) }),

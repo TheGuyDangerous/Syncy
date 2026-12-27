@@ -179,6 +179,10 @@ reaches its first release.
   system's height, scroll bars show up only while you scroll, and high contrast
   covers the window buttons, links and pictures. The installer has the Syncy
   icon and picture.
+- **Earlier versions can be restored in the app.** Versions lists the files of a
+  folder that have earlier copies, with a search, so no path has to be typed.
+  Restore brings a copy back, also when the file is gone. The content before is
+  kept first, so Undo works, and the restored file syncs like any other edit.
 - The Android app moved from its own branch into `mobile/` and builds with the
   current Flutter.
 

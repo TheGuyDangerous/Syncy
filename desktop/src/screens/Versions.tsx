@@ -5,53 +5,51 @@ import { Screen } from "../components/Screen";
 import { api } from "../lib/api";
 import type { NavigateProps } from "../lib/navigation";
 import { useApi } from "../lib/useApi";
-import { countOf, fileName } from "./versions/result";
-import { useVersions } from "./versions/useVersions";
-import { VersionForm } from "./versions/VersionForm";
-import { VersionResult } from "./versions/VersionResult";
+import { FileList } from "./versions/FileList";
+import { FilePicker } from "./versions/FilePicker";
+import { FileVersions } from "./versions/FileVersions";
+import { NoFolders } from "./versions/NoFolders";
+import { useChoice } from "./versions/useChoice";
 
 export default function Versions({ onNavigate }: NavigateProps) {
   const folders = useApi(api.folders, "folders");
-  const search = useVersions();
-  const { result, busy } = search;
+  const choice = useChoice(folders.data);
+  const { folderId, path } = choice;
   const { empty, leaving } = useLeaving(folders.data?.length === 0);
 
-  if (empty) {
+  if (path !== null) {
     return (
-      <Screen title="Versions">
-        <LoadError what="your folders" from={folders} />
-        <EmptyState
-          story="versions"
-          leaving={leaving}
-          title="No folders yet"
-          hint="Syncy keeps the earlier copy when a synced change overwrites a file. Add a folder first."
-          action={
-            <button
-              type="button"
-              className="btn btn--primary"
-              onClick={() => onNavigate?.("folders")}
-            >
-              Go to Folders
-            </button>
-          }
-        />
+      <Screen
+        title="Versions"
+        actions={
+          <button type="button" className="btn" onClick={choice.back}>
+            Back to files
+          </button>
+        }
+      >
+        <FileVersions folderId={folderId} path={path} />
       </Screen>
     );
   }
-
   return (
     <Screen
       title="Versions"
-      lead="Earlier copies of files, kept when a synced change overwrites them."
+      lead={empty ? undefined : "Earlier copies of files, kept when a synced change overwrites them."}
     >
       <LoadError what="your folders" from={folders} />
-      <VersionForm search={search} folders={folders} />
-      <VersionResult result={result} pageError={folders.error} asked={search.asked} />
-      <p className="sr-only" role="status">
-        {result && "list" in result && !busy
-          ? `${countOf(result.list)} of ${fileName(result.path)}`
-          : null}
-      </p>
+      {empty ? (
+        <NoFolders leaving={leaving} onOpenFolders={() => onNavigate?.("folders")} />
+      ) : (
+        <FilePicker choice={choice} folders={folders} />
+      )}
+      {!empty && folderId ? <FileList key={folderId} choice={choice} /> : null}
+      {!empty && !folderId && !folders.error ? (
+        <EmptyState
+          story="versions"
+          title="Find an earlier version"
+          hint="Choose a folder. Its files that have earlier versions are listed here."
+        />
+      ) : null}
     </Screen>
   );
 }
