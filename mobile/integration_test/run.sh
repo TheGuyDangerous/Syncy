@@ -26,6 +26,11 @@ done &
 flutter test integration_test \
   --dart-define "DESKTOP_TOKEN=$(cat "$work/data/api-token")" \
   --dart-define "DESKTOP_FOLDER=$work/notes" || {
+  for path in status devices; do
+    curl -s -H "Authorization: Bearer $(cat "$work/data/api-token")" "http://127.0.0.1:23902/$path"
+  done
+  adb shell ip address
+  ss -ulnp
   adb logcat -d | grep -E "sannidhya|flutter|AndroidRuntime| F DEBUG" | tail -100
   exit 1
 }
