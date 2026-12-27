@@ -8,6 +8,13 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- **History and Logs are filled.** History lists received files, finished syncs,
+  conflicts and errors with folder, device and time, up to 90 days or 20,000
+  entries back. Logs shows what the engine did and why something failed. Both
+  have a filter and Copy, and stay after a restart. With an AI assistant set up,
+  a button in Logs sends it the lines you see and nothing else. The engine keeps
+  its log in `syncy.log` in its data folder, at most 2 MB, without file contents,
+  tokens or keys. New routes: `GET /history` and `GET /logs`.
 - The desktop app shows whether your files are up to date. The Dashboard counts
   down the files and the size that are left, says when the last sync was, and
   names the folder and the reason when a sync fails. The line below your name

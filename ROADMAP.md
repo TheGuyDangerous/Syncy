@@ -9,7 +9,8 @@ Work goes in waves. Issues of one wave touch different files and can be built si
 - Engine: pairing by invite code, encrypted direct connection, sending only changed parts, checked files, kept old versions, conflict copies, local control API, background service.
 - Devices on the same network are found by themselves and compare their folders every 30 seconds.
 - Desktop app for Windows, macOS and Linux with a tray and light and dark themes. Quit also stops the engine.
-- AI assistant with your own key that explains conflicts.
+- History of what was synced, and the engine's log, both on their own screens.
+- AI assistant with your own key that explains conflicts and logs.
 - Builds and tests on three systems. One tag builds the installers, the engine alone and the Android app, with version numbers and checksums.
 
 ## Wave 1: make sync safe

@@ -44,6 +44,8 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | `daemon` | Starts the parts, accepts and opens connections, checks who may ask for what. |
 | `api` | The [control API](./docs/control-api.md) for the apps. |
 | `activity` | What the engine is doing right now: sync state, progress and live events. |
+| `history` | Turns these events into the entries of the history and the lines of the log. |
+| `logfile` | The log file `syncy.log`, with its size limit. |
 | `syncengine` | Folders, devices, friends, and one sync round for a folder. |
 | `session` | The two sides of a round: file list, file parts, checking and replacing. |
 | `scanner` | Reads a folder into an index. Can also compare two indexes. |
@@ -68,6 +70,7 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | `agreed` | For each file and each other device: the hash of the version last seen there, and the time of the file here and there. The time here is set only when this device had the same content. Forgotten when the folder gets another path or another mark, and when the folder or the device is removed. |
 | `friend_requests` | Requests that wait for an answer. |
 | `settings` | Settings of the engine. |
+| `history` | Received files, finished syncs, conflicts, restored files and errors, with the names of folder and device at that time. At most 90 days and 20,000 entries. |
 | `queue` | Not used. It will be removed ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)). |
 
 Each step that changes the database is one file in `engine/internal/metadata/migrations/`. The number at the start of its name is the version of the database after it. Take the next free number; a test fails when one is missing or used twice.
