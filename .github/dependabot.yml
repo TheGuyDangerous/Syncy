@@ -34,6 +34,8 @@ updates:
     ignore:
       - dependency-name: "tauri*"
         update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: windows
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: pub
     directory: /mobile
@@ -52,6 +54,13 @@ updates:
     groups:
       gradle-dependencies:
         patterns: ["*"]
+    ignore:
+      - dependency-name: com.android.application
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: org.jetbrains.kotlin.android
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
+      - dependency-name: gradle-wrapper
+        update-types: ["version-update:semver-minor", "version-update:semver-major"]
 
   - package-ecosystem: github-actions
     directory: /
