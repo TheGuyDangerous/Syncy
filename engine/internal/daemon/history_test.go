@@ -2,11 +2,9 @@ package daemon
 
 import (
 	"context"
-	"path/filepath"
 	"testing"
 	"time"
 
-	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
@@ -66,8 +64,7 @@ func TestARestoredFileIsInTheHistory(t *testing.T) {
 func TestHistoryKeepsTheReasonOfAFailedSync(t *testing.T) {
 	devices := startDevices(t, 2)
 	a, b := devices[0], devices[1]
-	a.dir = filepath.Join(t.TempDir(), "gone")
-	a.setFolder(t, core.SendReceive, false)
+	a.loseFolder(t)
 	a.pull(t, b)
 	a.pull(t, b)
 	if e := a.wantHistory(t, metadata.HistoryError); e.FolderID != sharedFolder || e.Error == "" {

@@ -50,6 +50,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /events", s.handleEvents)
 	s.mux.HandleFunc("GET /folders", s.handleListFolders)
 	s.mux.HandleFunc("POST /folders", s.handleAddFolder)
+	s.mux.HandleFunc("PATCH /folders/{id}", s.handleEditFolder)
 	s.mux.HandleFunc("DELETE /folders/{id}", s.handleRemoveFolder)
 	s.mux.HandleFunc("POST /folders/{id}/confirm", s.handleConfirmFolder)
 	s.mux.HandleFunc("GET /folders/{id}/versions", s.handleVersions)
@@ -78,7 +79,7 @@ func (s *Server) routes() {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Access-Control-Allow-Origin", "*")
-	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 	h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 	h.Set("Access-Control-Max-Age", "86400")
 	if r.Method == http.MethodOptions {

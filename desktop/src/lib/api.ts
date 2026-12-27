@@ -111,7 +111,10 @@ export interface NewFolder {
   path: string;
   label?: string;
   direction?: Direction;
+  paused?: boolean;
 }
+
+export type FolderEdit = Partial<Pick<Folder, "label" | "direction" | "paused">>;
 
 export type AiKind =
   | "openai"
@@ -257,6 +260,11 @@ export const api = {
     await request<void>("/folders", { method: "POST", body: JSON.stringify(folder) });
     conflicts.forget();
   },
+  editFolder: (id: string, edit: FolderEdit) =>
+    request<Folder>(`/folders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(edit),
+    }),
   removeFolder: async (id: string) => {
     await request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
     conflicts.forget();

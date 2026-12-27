@@ -160,6 +160,17 @@ it("needs an id and a path, and says when the id is in use", async () => {
   });
 });
 
+it("keeps a paused folder paused when its path is replaced", async () => {
+  stored = [folder("camera", "Camera roll", { paused: true })];
+  show();
+  await screen.findByText("Camera roll");
+  await user.click(button("Add by path…"));
+  await user.type(inDialog().getByLabelText("Folder ID"), "camera");
+  await user.type(inDialog().getByLabelText("Path"), "/srv/camera{Enter}");
+  await screen.findByText("Added camera");
+  expect(vi.mocked(api.addFolder).mock.calls[0][0]).toMatchObject({ path: "/srv/camera", paused: true });
+});
+
 it("removes a folder only after the question, and keeps the focus in the list", async () => {
   show();
   await screen.findByText("Camera roll");
@@ -174,7 +185,7 @@ it("removes a folder only after the question, and keeps the focus in the list", 
   await user.click(button("Remove"));
   await screen.findByText("Stopped syncing Camera roll. Files stay on disk.");
   expect(screen.queryByText("Camera roll")).toBeNull();
-  expect(document.activeElement).toBe(button("Remove notes"));
+  expect(document.activeElement).toBe(button("Show in file manager: notes"));
 });
 
 it("keeps the row when removing fails", async () => {

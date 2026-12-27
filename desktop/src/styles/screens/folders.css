@@ -1,3 +1,7 @@
+.folders-actions {
+  display: flex;
+}
+
 .folders-id {
   overflow-wrap: anywhere;
 }

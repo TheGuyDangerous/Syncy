@@ -55,3 +55,8 @@ func (s *Store) SaveAgreed(folder core.Folder, device core.DeviceID, agreed map[
 	}
 	return tx.Commit()
 }
+
+func (s *Store) ForgetAgreed(folderID string) error {
+	_, err := s.db.Exec(`DELETE FROM agreed WHERE folder_id = ?`, folderID)
+	return err
+}

@@ -15,6 +15,7 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /status` | What the engine is doing, see below. |
 | `GET /events` | The same as a live stream, see below. |
 | `GET /folders`, `POST /folders`, `DELETE /folders/{id}` | List, add and remove folders. Removing keeps the files. |
+| `PATCH /folders/{id}` | Change `label`, `direction` or `paused`. What is not sent stays as it is. Answers with the folder. |
 | `POST /folders/{id}/confirm` | Say that the folder in this place is the right one, after it was emptied or replaced on purpose. See below. |
 | `GET /folders/{id}/versions` | Files that have kept versions, see below. |
 | `GET /folders/{id}/versions?path=` | Kept versions of a file, the one saved last comes first. |
@@ -27,6 +28,8 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /conflicts` | Conflict copies in all folders. |
 | `GET /history`, `GET /logs` | What happened, and the engine's log, see below. |
 | `GET /ai`, `PUT /ai`, `POST /ai/test`, `POST /ai/explain-conflict`, `POST /ai/analyze-logs` | The AI assistant. |
+
+The path of a new folder has to be absolute and lead to a folder that exists and can be read. It cannot be a link, lie inside another synced folder or contain one. The error says which of these is wrong.
 
 ## The mark of a folder
 

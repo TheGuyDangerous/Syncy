@@ -11,6 +11,7 @@
     "core:window:allow-close",
     "core:window:allow-start-dragging",
     "dialog:allow-open",
+    "opener:allow-reveal-item-in-dir",
     "autostart:allow-enable",
     "autostart:allow-disable",
     "autostart:allow-is-enabled",
