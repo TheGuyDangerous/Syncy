@@ -256,7 +256,7 @@ func (d *Daemon) serveTrustedStream(ctx context.Context, s transport.Stream, pee
 		return
 	}
 	if !d.trusted(peer) {
-		d.answerUntrusted(s, peer, frame)
+		d.answerUntrusted(ctx, s, peer, frame)
 		return
 	}
 	switch frame.Type {
@@ -297,10 +297,10 @@ func (d *Daemon) serveUntrusted(ctx context.Context, conn *transport.Conn) {
 	if err != nil {
 		return
 	}
-	d.answerUntrusted(s, conn.Peer(), frame)
+	d.answerUntrusted(ctx, s, conn.Peer(), frame)
 }
 
-func (d *Daemon) answerUntrusted(s transport.Stream, peer core.DeviceID, frame protocol.Frame) {
+func (d *Daemon) answerUntrusted(ctx context.Context, s transport.Stream, peer core.DeviceID, frame protocol.Frame) {
 	switch frame.Type {
 	case protocol.TypeFriendRequest:
 		var req protocol.FriendRequest
@@ -325,6 +325,8 @@ func (d *Daemon) answerUntrusted(s transport.Stream, peer core.DeviceID, frame p
 		if resp.Accepted && d.engine.ApplyFriendResponse(peer, resp.Name, resp.Endpoints) {
 			slog.Info("friend request accepted by peer", "device", peer)
 			d.replyUntrusted(s, protocol.TypeAck, protocol.Ack{Marker: "trusted"})
+			d.peers.reached(peer)
+			d.arrive(ctx, peer)
 			return
 		}
 		d.replyUntrusted(s, protocol.TypeError, protocol.ErrorMsg{

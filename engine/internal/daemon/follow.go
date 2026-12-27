@@ -22,8 +22,12 @@ func (d *Daemon) follow(ctx context.Context, conn *transport.Conn, recalled <-ch
 		case <-pause:
 			arrived, pause = news.arrived, nil
 		case <-arrived:
-			for _, folderID := range news.take() {
-				d.pull(ctx, conn, folderID, d.engine.PullBetweenRounds)
+			for folderID, now := range news.take() {
+				pull := d.engine.PullBetweenRounds
+				if now {
+					pull = d.engine.PullFolder
+				}
+				d.pull(ctx, conn, folderID, pull)
 			}
 			arrived, pause = nil, time.After(newsPause)
 		}

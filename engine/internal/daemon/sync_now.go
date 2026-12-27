@@ -6,6 +6,7 @@ import (
 	"sync"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
 
@@ -49,7 +50,7 @@ func (d *Daemon) tellAbout(ctx context.Context, only string) {
 	folders, _ := d.store.ListFolders()
 	for _, f := range folders {
 		if only == "" || only == f.ID {
-			d.tell(ctx, f.ID)
+			d.tell(ctx, protocol.FolderChanged{FolderID: f.ID, Now: true})
 		}
 	}
 }

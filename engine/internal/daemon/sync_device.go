@@ -8,6 +8,7 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
@@ -60,7 +61,7 @@ func (d *Daemon) pull(ctx context.Context, conn *transport.Conn, folderID string
 		return
 	}
 	if stats, _ := pull(ctx, conn, folderID); stats.FilesUpdated > 0 {
-		d.tell(ctx, folderID)
+		d.tell(ctx, protocol.FolderChanged{FolderID: folderID})
 	}
 }
 

@@ -97,10 +97,11 @@ A file counts as complete when its size and time did not change for two seconds.
 
 - Each folder that sends has a watcher while it is not paused. It starts and stops when the folder is added, paused, removed or moved.
 - After a change the engine collects for a moment, looks through the folder and compares it with the last look. If a complete file is new or different, it sends `FolderChanged` to the devices that are connected and may read the folder. They compare this one folder at once. A device that took files tells the others too.
-- To be reachable for this, the device that connected keeps the connection open until its next round. A device that comes back is contacted at once.
+- To be reachable for this, the device that connected keeps the connection open until its next round. A device that comes back, a new friend and, after a change of a folder, every device is contacted at once.
 - A file that is saved again and again goes out between the rounds three times. After that it is left to the rounds until it rested for 30 seconds, and it counts anew after a minute of rest. A file that never rests is always left to the rounds. So a program that writes for a long time does not push out the earlier versions.
+- A file that was removed or renamed here comes back in a round, as long as deletes are not sent, but not between the rounds.
 - The pause between two looks is nine times as long as the last look took, one second at least and 30 seconds at most.
-- macOS needs an open file for everything that is watched. The engine uses a third of what the system allows. Linux has a limit for watched folders (`fs.inotify.max_user_watches`). A folder that does not fit is compared in the rounds only, and `GET /status` names it. The engine tries again every ten minutes.
+- macOS needs an open file for everything that is watched, and the engine reads its events (kqueue) itself, because `fsnotify` does not notice new files beside a broken link and loses count when a folder is renamed. The engine uses a third of what the system allows. Linux has a limit for watched folders (`fs.inotify.max_user_watches`). A folder that does not fit is compared in the rounds only, and `GET /status` names it. The engine tries again every ten minutes.
 - The rounds go on every 30 seconds as a safety net, for example for network drives that report nothing. Android folders are not watched, but the phone is told about changes like any other device.
 
 `POST /sync` starts a round with all devices at once and also sends `FolderChanged`.

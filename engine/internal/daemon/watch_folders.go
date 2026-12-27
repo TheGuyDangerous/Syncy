@@ -10,6 +10,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fswatch"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/monitor"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 )
 
@@ -30,6 +31,7 @@ func (d *Daemon) watchFolders(ctx context.Context) {
 		case <-d.store.FoldersChanged():
 			time.Sleep(changeTime)
 			d.peers.recallAll()
+			d.arriveAll(ctx)
 		case <-ticker.C:
 		}
 	}
@@ -67,7 +69,7 @@ func (d *Daemon) watch(ctx context.Context, f core.Folder) *folderWatch {
 		Watch:    func() (*fswatch.Watcher, error) { return d.openWatch(f.Path) },
 		Watching: func() { d.engine.Activity().Watching(f.ID, nil) },
 		Wanted:   func() bool { return len(d.readers(f.ID)) > 0 },
-		Tell:     func() { d.tell(ctx, f.ID) },
+		Tell:     func() { d.tell(ctx, protocol.FolderChanged{FolderID: f.ID}) },
 		Scan: func() (*scanner.Index, error) {
 			folder, err := d.engine.ScanFolder(f, scanner.WithHold(scanner.HoldRestless))
 			return folder.Index, err

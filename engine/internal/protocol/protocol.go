@@ -156,6 +156,7 @@ type FolderSummary struct {
 
 type FolderChanged struct {
 	FolderID string `json:"folder_id"`
+	Now      bool   `json:"now,omitempty"`
 }
 
 type FileMeta struct {

@@ -3,7 +3,6 @@ package daemon
 import (
 	"context"
 	"maps"
-	"slices"
 	"sync"
 	"time"
 
@@ -49,17 +48,17 @@ func (n *news) read(s transport.Stream) {
 	}
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	n.folders[msg.FolderID] = true
+	n.folders[msg.FolderID] = msg.Now || n.folders[msg.FolderID]
 	select {
 	case n.arrived <- struct{}{}:
 	default:
 	}
 }
 
-func (n *news) take() []string {
+func (n *news) take() (now map[string]bool) {
 	n.mu.Lock()
 	defer n.mu.Unlock()
-	folders := slices.Sorted(maps.Keys(n.folders))
+	now = maps.Clone(n.folders)
 	clear(n.folders)
-	return folders
+	return now
 }

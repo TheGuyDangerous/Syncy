@@ -35,8 +35,8 @@ func (d *Daemon) readers(folderID string) []*transport.Conn {
 	return slices.DeleteFunc(conns, func(c *transport.Conn) bool { return !d.mayRead(c.Peer(), folderID) })
 }
 
-func (d *Daemon) tell(ctx context.Context, folderID string) {
-	for _, conn := range d.readers(folderID) {
+func (d *Daemon) tell(ctx context.Context, msg protocol.FolderChanged) {
+	for _, conn := range d.readers(msg.FolderID) {
 		go func() {
 			ctx, cancel := context.WithTimeout(ctx, tellTimeout)
 			defer cancel()
@@ -46,7 +46,7 @@ func (d *Daemon) tell(ctx context.Context, folderID string) {
 			}
 			defer s.Close()
 			_ = s.SetWriteDeadline(time.Now().Add(tellTimeout))
-			_ = protocol.WriteMessage(s, protocol.TypeFolderChanged, protocol.FolderChanged{FolderID: folderID})
+			_ = protocol.WriteMessage(s, protocol.TypeFolderChanged, msg)
 		}()
 	}
 }
