@@ -74,6 +74,15 @@ func (s *Store) RemoveFolder(id string) error {
 	return requireAffected(res)
 }
 
+func knows(tx *sql.Tx, f core.Folder) (bool, error) {
+	var path string
+	err := tx.QueryRow(`SELECT path FROM folders WHERE id = ?`, f.ID).Scan(&path)
+	if errors.Is(err, sql.ErrNoRows) {
+		return false, nil
+	}
+	return path == f.Path, err
+}
+
 func scanFolder(sc scanner) (core.Folder, error) {
 	var (
 		id, label, path, direction string

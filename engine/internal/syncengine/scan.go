@@ -2,21 +2,45 @@ package syncengine
 
 import (
 	"io/fs"
+	"sync"
 
+	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 )
 
+type directory struct {
+	reading  sync.Mutex
+	settling *scanner.Settling
+}
+
 func (e *Engine) SetPatience(p scanner.Patience) { e.patience = p }
 
-func (e *Engine) scan(dir string) (*scanner.Index, error) {
-	settling, _ := e.settling.LoadOrStore(dir, scanner.NewSettling(e.patience))
+func (e *Engine) scan(f core.Folder) (*scanner.Index, error) {
+	entry, _ := e.directories.LoadOrStore(f.Path, &directory{settling: scanner.NewSettling(e.patience)})
+	dir := entry.(*directory)
+	dir.reading.Lock()
+	defer dir.reading.Unlock()
+	if err := e.checkMark(f); err != nil {
+		return nil, err
+	}
+	files := e.knownFiles(f)
+	defer files.save()
 	sc, err := scanner.New(nil,
-		scanner.WithSettling(settling.(*scanner.Settling)),
+		scanner.WithSettling(dir.settling),
+		scanner.WithMemory(files),
 		scanner.WithSkip(func(rel string, _ fs.DirEntry) bool { return fsafe.Reserved(rel) }),
 	)
 	if err != nil {
 		return nil, err
 	}
-	return sc.Scan(dir)
+	idx, err := sc.Scan(f.Path)
+	if err == nil {
+		err = e.checkMark(f)
+	}
+	if err != nil {
+		return nil, err
+	}
+	files.forgetMissing(idx)
+	return idx, nil
 }

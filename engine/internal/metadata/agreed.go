@@ -1,9 +1,6 @@
 package metadata
 
 import (
-	"database/sql"
-	"errors"
-
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 )
@@ -40,12 +37,7 @@ func (s *Store) SaveAgreed(folder core.Folder, device core.DeviceID, agreed map[
 	}
 	defer func() { _ = tx.Rollback() }()
 
-	var path string
-	err = tx.QueryRow(`SELECT path FROM folders WHERE id = ?`, folder.ID).Scan(&path)
-	if errors.Is(err, sql.ErrNoRows) || err == nil && path != folder.Path {
-		return nil
-	}
-	if err != nil {
+	if known, err := knows(tx, folder); err != nil || !known {
 		return err
 	}
 	stmt, err := tx.Prepare(

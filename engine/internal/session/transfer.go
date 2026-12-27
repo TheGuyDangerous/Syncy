@@ -61,6 +61,9 @@ func (p *puller) transfer(rf protocol.FileMeta, target string, known *scanner.Fi
 	if err != nil {
 		return 0, err
 	}
+	if err := p.unchanged(target, known); err != nil {
+		return 0, err
+	}
 	err = p.install(tmpName, target, rf.Hash, known)
 	if err == nil {
 		p.local.Placed(target, info)

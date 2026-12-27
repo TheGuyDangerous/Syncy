@@ -50,6 +50,15 @@ func (t *Tracker) DeviceFailed(device core.DeviceID, err error) {
 	t.mu.Lock()
 	defer t.mu.Unlock()
 	peer := t.peers[device]
+	if peer.LastError == "" {
+		t.emit(Event{Type: DeviceLost, DeviceID: device, Error: err.Error()})
+	}
 	peer.LastError = err.Error()
 	t.peers[device] = peer
+}
+
+func (t *Tracker) FileRestored(folder, path string) {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	t.emit(Event{Type: FileRestored, FolderID: folder, Path: path})
 }

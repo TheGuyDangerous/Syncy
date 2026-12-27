@@ -26,6 +26,7 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /friend-requests`, `POST /friend-requests/{id}/accept`, `POST /friend-requests/{id}/reject` | Requests that wait for an answer. |
 | `GET /settings/discovery`, `PUT /settings/discovery` | Look for devices on the local network and over the internet. |
 | `GET /conflicts` | Conflict copies in all folders. |
+| `GET /history`, `GET /logs` | What happened, and the engine's log, see below. |
 | `GET /ai`, `PUT /ai`, `POST /ai/test`, `POST /ai/explain-conflict`, `POST /ai/analyze-logs` | The AI assistant. |
 
 The path of a new folder has to be absolute and lead to a folder that exists and can be read. It cannot be a link, lie inside another synced folder or contain one. The error says which of these is wrong.
@@ -115,5 +116,46 @@ data: {"type":"file_received","time":"2026-12-26T12:34:31Z","folder_id":"docs","
 | `error` | A round failed, a folder cannot be read, or the sync port is not open. | `error`, and `sync` for a round |
 | `sync_finished` | The round is over. `sync.state` tells how it ended. | `sync` |
 | `device_seen` | A connection with a trusted device was made. | |
+| `device_lost` | A device that was seen before, or was not tried yet, cannot be reached. | `error` |
+| `file_restored` | An earlier version of a file was put back. | `path` |
 
 `sync` is the entry from `syncs` in `GET /status` at that moment. New fields and events can be added, so ignore those you do not know.
+
+## GET /history
+
+What happened to files and folders, the newest first. It stays after a restart, for at most 90 days and 20,000 entries.
+
+```json
+[
+  {
+    "id": 42,
+    "time": "2026-12-26T12:34:31Z",
+    "kind": "received",
+    "folder_id": "docs",
+    "folder": "Documents",
+    "device_id": "4NGPJN...",
+    "device": "Laptop",
+    "path": "notes/a.txt"
+  }
+]
+```
+
+| Kind | Meaning |
+| --- | --- |
+| `received` | A file arrived. |
+| `sync` | A round ended well and brought `files` files. Without `files`, it is the first good round after an error. Rounds that change nothing are left out. |
+| `conflict` | Both sides changed a file. `path` is the copy. |
+| `restored` | An earlier version was put back. |
+| `error` | A sync failed, a folder cannot be read, or the sync port is not open. The same `error` is listed once until a sync works again. |
+
+`folder` and `device` are the names at that time. `?kind=` takes only one kind.
+
+## GET /logs
+
+The lines of the engine's log, the newest first: `id`, `time`, `level` (`INFO`, `WARN` or `ERROR`), `message` and `detail`. `?level=warn` leaves out everything below that level.
+
+The log is the file `syncy.log` in the data folder. At 1 MB it becomes `syncy.log.1`, which replaces the one before, so the two together stay below 2 MB. It has names of folders, devices and files, but no file contents, tokens or keys.
+
+## Pages
+
+`GET /history` and `GET /logs` answer with up to 100 entries. `?limit=` changes that, up to 500. For older entries ask again with `?before=` and the last `id`.

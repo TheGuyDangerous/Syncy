@@ -33,8 +33,8 @@ type Engine struct {
 
 	discoveryChanged chan struct{}
 
-	patience scanner.Patience
-	settling sync.Map
+	patience    scanner.Patience
+	directories sync.Map
 
 	markMu sync.Mutex
 }
@@ -107,7 +107,9 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	}
 	run := e.activity.Start(folderID, conn.Peer())
 	stats, err := e.pull(ctx, conn, folder, run)
-	if errors.Is(err, session.ErrNotOffered) || errors.Is(err, session.ErrNotPermitted) {
+	if err != nil && ctx.Err() != nil {
+		run.Skip(ctx.Err())
+	} else if errors.Is(err, session.ErrNotOffered) || errors.Is(err, session.ErrNotPermitted) {
 		run.Skip(err)
 	} else if err != nil {
 		run.Finish(err)
