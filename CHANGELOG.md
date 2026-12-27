@@ -14,12 +14,25 @@ reaches its first release.
   files than the system can watch.
 - Sync now on the Dashboard, and `POST /sync` and `POST /folders/{id}/sync` in the
   engine. The answer names the devices that could not be reached.
+- **History and Logs are filled.** History lists received files, finished syncs,
+  conflicts, restored files and errors with folder, device and time, up to 90
+  days or 20,000 entries back. Logs shows what the engine did and why something
+  failed. Both have a filter and Copy, and stay after a restart. With an AI
+  assistant set up, a button in Logs sends it the lines you see and nothing else.
+  The engine keeps its log in `syncy.log` in its data folder, at most 2 MB,
+  without file contents, tokens or keys. New routes: `GET /history` and
+  `GET /logs`.
 - **The Android app syncs.** It carries the engine, pairs by invite code or QR code
   and keeps the folders you choose in sync while it is open.
 - The desktop app shows whether your files are up to date. The Dashboard counts
   down the files and the size that are left, says when the last sync was, and
   names the folder and the reason when a sync fails. The line below your name
   says the same on every screen, and each device shows its last sync.
+- Each folder in the desktop app has buttons to pause and resume it, to edit its
+  name and direction, and to show it in Finder, File Explorer or the file manager.
+  The engine has `PATCH /folders/{id}` for the same changes.
+  When a Send only folder starts to take changes again, a file that differs on
+  both sides is kept twice.
 - The engine reports what it is doing. `GET /status` now has the state of each
   folder and device (idle, syncing, up to date or failed) with the last success,
   files and bytes left, speed and last error, and says whether the sync port is
@@ -243,6 +256,9 @@ reaches its first release.
   overwritten.
 - Links inside a shared folder are left alone and listed as skipped. A shared
   folder that is itself reached through a link is no longer seen as empty.
+- A new folder with a wrong path is no longer accepted. The message says whether
+  the path is not absolute, does not exist, is a file or a link, cannot be read,
+  or overlaps with a folder that is already synced.
 - **Quit also stops the sync engine**, from the tray, the macOS menu, with Cmd+Q and
   at the end of the session. The engine gets three seconds to end by itself, then it
   is stopped by force. It also ends when the app crashes. Closing the window still

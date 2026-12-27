@@ -13,6 +13,8 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 )
 
+const changeTime = 200 * time.Millisecond
+
 func (d *Daemon) watchFolders(ctx context.Context) {
 	if runtime.GOOS == "android" {
 		return
@@ -29,6 +31,8 @@ func (d *Daemon) watchFolders(ctx context.Context) {
 			}
 			return
 		case <-d.store.FoldersChanged():
+			time.Sleep(changeTime)
+			d.peers.recallAll()
 		case <-ticker.C:
 		}
 	}

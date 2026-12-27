@@ -2,6 +2,7 @@ package scanner
 
 import (
 	"path/filepath"
+	"slices"
 	"testing"
 	"time"
 
@@ -30,6 +31,27 @@ func TestLargeFileIsHeldAsLongAsItGrowsFast(t *testing.T) {
 			t.Fatalf("a growing recording was open after %s", at)
 		}
 	}
+}
+
+func TestFileSavedAgainAndAgainIsLeftToTheRounds(t *testing.T) {
+	w := watchOne(t)
+	w.want("ready", 0, 5, -time.Hour)
+	var between []bool
+	for i := range int64(5) {
+		saved := w.start.Add(time.Duration(i+1) * 15 * time.Second)
+		file := seen{size: 6 + i, mod: saved}
+		w.look("f", file, saved, false)
+		ready, _ := w.look("f", file, saved.Add(12*time.Second), false)
+		between = append(between, !ready.After(saved.Add(12*time.Second)))
+		if ready, _ := w.look("f", file, saved.Add(12*time.Second), true); !ready.IsZero() {
+			t.Errorf("save %d is not ready for a round", i)
+		}
+	}
+	if want := []bool{true, true, true, false, false}; !slices.Equal(between, want) {
+		t.Errorf("ready between the rounds = %v, want %v", between, want)
+	}
+	w.want("ready", 3*time.Minute, 10, 75*time.Second)
+	w.want("watched", 4*time.Minute, 11, 4*time.Minute)
 }
 
 func TestReceivedFileIsReadyAtOnce(t *testing.T) {

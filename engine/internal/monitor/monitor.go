@@ -24,7 +24,6 @@ type Monitor struct {
 	Tell     func()
 
 	last map[string]scanner.FileInfo
-	pace pace
 }
 
 func (m *Monitor) Run(ctx context.Context) error {
@@ -33,7 +32,6 @@ func (m *Monitor) Run(ctx context.Context) error {
 		return err
 	}
 	defer w.Close()
-	m.pace = pace{}
 	m.Watching()
 	m.Tell()
 	var again <-chan time.Time
@@ -70,13 +68,13 @@ func (m *Monitor) look() (waiting bool) {
 	if err != nil {
 		return false
 	}
-	if m.news(idx, time.Now()) {
+	if m.news(idx) {
 		m.Tell()
 	}
 	return len(idx.Waiting) > 0
 }
 
-func (m *Monitor) news(idx *scanner.Index, now time.Time) bool {
+func (m *Monitor) news(idx *scanner.Index) bool {
 	first := m.last == nil
 	changes := scanner.Diff(&scanner.Index{Files: m.last}, idx)
 	m.last = make(map[string]scanner.FileInfo, len(idx.Files))
@@ -84,15 +82,7 @@ func (m *Monitor) news(idx *scanner.Index, now time.Time) bool {
 		file.Blocks = nil
 		m.last[path] = file
 	}
-	if first {
-		return true
-	}
-	m.pace.forgetCalm(now)
-	news := false
-	for _, change := range changes {
-		news = m.pace.allows(change.Path, now) || news
-	}
-	return news
+	return first || len(changes) > 0
 }
 
 func pauseAfter(took time.Duration) time.Duration {

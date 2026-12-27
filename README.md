@@ -49,8 +49,8 @@ No cloud, no account, no subscription. Open source.
 | Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | More than two devices | In progress: an old device can bring old files back | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
 | Send only and Receive only folders | Works | |
+| Pause, rename and change the direction of a folder | Works | |
 | A folder on a drive that is sometimes away | Works: sync stops until the right drive is back | |
-| Pause a folder | In progress: the engine obeys it, the button in the app is missing | [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) |
 | Sync at the moment a file changes, and Sync now | Works: within a few seconds. Folders with more files than the system can watch are compared every 30 seconds | |
 | Deleted and renamed files | Planned: deleted files come back | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |
 | Continue a broken transfer | Planned: it starts again | [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) |
@@ -67,10 +67,10 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | --- | --- | --- |
 | Desktop app with tray, light and dark themes | Works | |
 | AI assistant with your own key: explain a conflict | Works, off by default | [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
-| AI assistant: look through the logs | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
+| AI assistant: explain the logs you see | Works, off by default | |
 | Earlier versions of a file | Works: the last ten are kept and can be restored in the app | |
 | Sync state, progress and errors | Works | |
-| History and Logs screens | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
+| History and Logs screens | Works | |
 | Live picture of devices and transfers | Planned | [#109](https://github.com/TheGuyDangerous/Syncy/issues/109) |
 | Engine without a window (`syncyd`) | Works | |
 | Command line, service files, Docker image | Planned | [#104](https://github.com/TheGuyDangerous/Syncy/issues/104) |

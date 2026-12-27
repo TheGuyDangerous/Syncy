@@ -46,6 +46,9 @@ func (s *Settling) look(path string, info fs.FileInfo, now time.Time, mayOpen bo
 	f.size, f.mod = info.Size(), info.ModTime()
 	if !f.ready.After(now) {
 		f.ready, f.held = time.Time{}, time.Time{}
+		if !mayOpen && f.saves > quickSaves {
+			return f.since.Add(savePace), false
+		}
 		return f.ready, false
 	}
 	if f.held.IsZero() {
@@ -56,11 +59,14 @@ func (s *Settling) look(path string, info fs.FileInfo, now time.Time, mayOpen bo
 
 func (s *Settling) readyAfterChange(f *sighting, mod, now time.Time) time.Time {
 	quiet := now.Add(s.patience.Quiet)
-	if f.held.IsZero() && now.Sub(f.since) >= busyTime {
+	rested := now.Sub(f.since)
+	if rested >= busyTime {
 		f.saves = 0
 	}
-	if f.saves++; f.held.IsZero() && f.saves <= quickSaves {
-		return quiet
+	if f.held.IsZero() {
+		if f.saves++; rested >= min(s.patience.Rest, busyTime) && f.saves <= quickSaves {
+			return quiet
+		}
 	}
 	written := now
 	if mod.After(f.since) && mod.Before(now) {

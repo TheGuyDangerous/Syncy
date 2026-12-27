@@ -86,6 +86,8 @@ func TestFileSavedAFewTimesInAMinuteIsNotHeld(t *testing.T) {
 		w.want("ready", saved+11*time.Second, 6+int64(i), saved)
 	}
 	w.want("watched", 5*time.Minute, 20, 5*time.Minute)
+	w.want("ready", 5*time.Minute+3*time.Second, 20, 5*time.Minute)
+	w.want("held", 5*time.Minute+6*time.Second, 21, 5*time.Minute+6*time.Second)
 }
 
 func TestSlowWriterWithAnOldDateIsHeld(t *testing.T) {

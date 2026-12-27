@@ -1,0 +1,12 @@
+.history-reason {
+  white-space: normal;
+  overflow-wrap: anywhere;
+}
+
+.row:has(.history-reason) > svg {
+  color: var(--danger);
+}
+
+.row-sub:has(.history-reason) {
+  white-space: normal;
+}

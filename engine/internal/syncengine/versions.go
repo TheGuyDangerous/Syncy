@@ -69,5 +69,8 @@ func (e *Engine) RestoreVersion(folderID, relPath, stamp string) (kept string, e
 	if err != nil {
 		return "", err
 	}
-	return session.Restore(folder.Path, versionsOf(folder), relPath, stamp)
+	if kept, err = session.Restore(folder.Path, versionsOf(folder), relPath, stamp); err == nil {
+		e.activity.FileRestored(folderID, relPath)
+	}
+	return kept, err
 }

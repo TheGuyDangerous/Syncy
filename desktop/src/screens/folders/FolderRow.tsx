@@ -1,3 +1,4 @@
+import type { ReactNode } from "react";
 import { Badge } from "../../components/Badge";
 import { Icon } from "../../components/Icon";
 import { Row, RowConfirm } from "../../components/List";
@@ -11,12 +12,14 @@ export function FolderRow({
   removing,
   onAsk,
   onRemove,
+  children,
 }: {
   folder: Folder;
   asked: boolean;
   removing: boolean;
   onAsk: (id: string | null) => void;
   onRemove: () => void;
+  children: ReactNode;
 }) {
   const name = folder.label || folder.id;
   return (
@@ -27,18 +30,21 @@ export function FolderRow({
       detail={<PathText path={folder.path} />}
       meta={DIRECTIONS[folder.direction]?.label ?? folder.direction}
       actions={
-        <button
-          type="button"
-          className="icon-btn"
-          aria-label={`Remove ${name}`}
-          title="Remove"
-          aria-expanded={asked}
-          onClick={() => {
-            if (!removing) onAsk(asked ? null : folder.id);
-          }}
-        >
-          <Icon name="trash" />
-        </button>
+        <div className="folders-actions">
+          {children}
+          <button
+            type="button"
+            className="icon-btn"
+            aria-label={`Remove ${name}`}
+            title="Remove"
+            aria-expanded={asked}
+            onClick={() => {
+              if (!removing) onAsk(asked ? null : folder.id);
+            }}
+          >
+            <Icon name="trash" />
+          </button>
+        </div>
       }
       below={
         asked ? (

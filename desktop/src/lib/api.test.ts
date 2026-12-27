@@ -53,6 +53,16 @@ it("counts any answer as a running engine, also an error", async () => {
   expect(engineState()).toBe("offline");
 });
 
+it("sends only the changed settings of a folder", async () => {
+  vi.mocked(invoke).mockResolvedValue(info);
+  reply({ id: "my docs", paused: true });
+  expect(await api.editFolder("my docs", { paused: true })).toEqual({ id: "my docs", paused: true });
+  expect(fetch).toHaveBeenLastCalledWith(
+    "http://engine/folders/my%20docs",
+    expect.objectContaining({ method: "PATCH", body: '{"paused":true}' }),
+  );
+});
+
 it("walks through the folders for conflicts once for everyone who asks", async () => {
   vi.useFakeTimers();
   vi.mocked(invoke).mockResolvedValue(info);

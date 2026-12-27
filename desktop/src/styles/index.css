@@ -22,6 +22,8 @@
 @import "./components/empty-row.css";
 @import "./components/dialog.css";
 @import "./components/toast.css";
+@import "./components/answer.css";
+@import "./components/filter-bar.css";
 @import "./components/contrast.css";
 @import "./empty/state.css";
 @import "./empty/stage.css";
@@ -40,6 +42,8 @@
 @import "./screens/sharing.css";
 @import "./screens/conflicts.css";
 @import "./screens/versions.css";
+@import "./screens/history.css";
+@import "./screens/logs.css";
 @import "./screens/settings.css";
 @import "./screens/settings-profile.css";
 @import "./screens/settings-forms.css";

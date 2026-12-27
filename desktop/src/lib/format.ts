@@ -56,6 +56,18 @@ export function formatSyncTime(iso: string): string {
   return `today at ${new Intl.DateTimeFormat(undefined, { timeStyle: "short" }).format(when)}`;
 }
 
+export function formatDay(iso: string, now = new Date()): string {
+  const day = new Date(iso);
+  const yesterday = new Date(now.getFullYear(), now.getMonth(), now.getDate() - 1);
+  if (day.toDateString() === now.toDateString()) return "Today";
+  if (day.toDateString() === yesterday.toDateString()) return "Yesterday";
+  return new Intl.DateTimeFormat(undefined, { dateStyle: "long" }).format(day);
+}
+
+export function formatTime(iso: string, timeStyle: "short" | "medium" = "short"): string {
+  return new Intl.DateTimeFormat(undefined, { timeStyle }).format(new Date(iso));
+}
+
 export function splitPath(path: string): { head: string; tail: string } {
   const end = path.replace(/[\\/]+$/, "").length;
   const at = Math.max(path.lastIndexOf("/", end - 1), path.lastIndexOf("\\", end - 1));

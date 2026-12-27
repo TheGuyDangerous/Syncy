@@ -45,6 +45,8 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`, 
 | `embedded` | Starts the daemon inside another app, with the token and the device name the app gives it. |
 | `api` | The [control API](./docs/control-api.md) for the apps. |
 | `activity` | What the engine is doing right now: sync state, progress and live events. |
+| `history` | Turns these events into the entries of the history and the lines of the log. |
+| `logfile` | The log file `syncy.log`, with its size limit. |
 | `syncengine` | Folders, devices, friends, and one sync round for a folder. |
 | `session` | The two sides of a round: file list, file parts, checking and replacing. |
 | `scanner` | Reads a folder into an index. Can also compare two indexes. |
@@ -71,6 +73,7 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`, 
 | `files` | What the engine read last: the path, size, times, hash and parts of each file. Forgotten when the folder gets another path or another mark, and when it is removed. |
 | `friend_requests` | Requests that wait for an answer. |
 | `settings` | Settings of the engine. |
+| `history` | Received files, finished syncs, conflicts, restored files and errors, with the names of folder and device at that time. At most 90 days and 20,000 entries. |
 
 Each step that changes the database is one file in `engine/internal/metadata/migrations/`. The number at the start of its name is the version of the database after it. Take the next free number; a test fails when one is missing or used twice.
 
@@ -88,7 +91,7 @@ Disks with exFAT or FAT keep no time of the last change. There, an edit that kee
 6. It builds the file under a temporary name, checks the whole file, keeps the old one as an earlier version and then replaces it.
 7. It stores what is agreed now, also when the round broke off. The other device does the same in its own round.
 
-A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. A file that changes while it is read is not used and read again in the next round. The first three saves within a minute go out like that. If it changes again and again, or while it is watched, it has to rest for ten seconds. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes, if a second look at the part that was read shows the same content. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
+A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. A file that changes while it is read is not used and read again in the next round. If it changes again and again, or while it is watched, it has to rest for ten seconds. The first three saves in a row count as one each, if the file rested for ten seconds before. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes, if a second look at the part that was read shows the same content. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
 
 ### Between the rounds
 

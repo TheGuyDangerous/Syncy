@@ -36,14 +36,15 @@ func startConnected(t *testing.T, setUp func(*Daemon)) (a, b *folderDevice, stop
 
 func TestSavedFileArrivesWithinFiveSeconds(t *testing.T) {
 	a, b, _ := startConnected(t, asReleased)
-	for name, way := range map[string][2]*folderDevice{"from a.txt": {a, b}, "from b.txt": {b, a}} {
-		for _, text := range []string{"saved", "saved again"} {
-			saved := time.Now()
-			way[0].write(t, name, text)
-			eventually(t, name, way[1].has(name, text))
-			if took := time.Since(saved); took > 5*time.Second {
-				t.Errorf("%s: %q took %s", name, text, took)
-			}
+	for _, text := range []string{"saved", "saved again later"} {
+		time.Sleep(scanner.DefaultPatience().Rest)
+		saved := time.Now()
+		a.write(t, "from a.txt", text)
+		b.write(t, "from b.txt", text)
+		eventually(t, text+" on a", b.has("from a.txt", text))
+		eventually(t, text+" on b", a.has("from b.txt", text))
+		if took := time.Since(saved); took > 5*time.Second {
+			t.Errorf("%q took %s", text, took)
 		}
 	}
 }
@@ -81,6 +82,7 @@ func TestChangesFollowTheDirectionAndThePause(t *testing.T) {
 	b.expect(t, map[string]string{"own.txt": "only on a", "of b.txt": "for both", "later.txt": "only on b"})
 	a.share(t, core.SendReceive, false)
 	eventually(t, "resume sends at once", b.has("paused.txt", "not yet"))
+	eventually(t, "resume fetches at once", a.has("later.txt", "only on b"))
 }
 
 func TestOnlyDevicesThatMayReadTheFolderAreTold(t *testing.T) {

@@ -12,10 +12,13 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/ai"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/logfile"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/syncengine"
 )
 
 type Server struct {
+	Log *logfile.File
+
 	engine *syncengine.Engine
 	token  string
 	mux    *http.ServeMux
@@ -49,6 +52,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("POST /folders/{id}/sync", s.handleSync)
 	s.mux.HandleFunc("GET /folders", s.handleListFolders)
 	s.mux.HandleFunc("POST /folders", s.handleAddFolder)
+	s.mux.HandleFunc("PATCH /folders/{id}", s.handleEditFolder)
 	s.mux.HandleFunc("DELETE /folders/{id}", s.handleRemoveFolder)
 	s.mux.HandleFunc("POST /folders/{id}/confirm", s.handleConfirmFolder)
 	s.mux.HandleFunc("GET /folders/{id}/versions", s.handleVersions)
@@ -65,6 +69,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /settings/discovery", s.handleGetDiscovery)
 	s.mux.HandleFunc("PUT /settings/discovery", s.handlePutDiscovery)
 	s.mux.HandleFunc("GET /conflicts", s.handleConflicts)
+	s.mux.HandleFunc("GET /history", s.handleHistory)
+	s.mux.HandleFunc("GET /logs", s.handleLogs)
 	s.mux.HandleFunc("GET /ai", s.handleGetAI)
 	s.mux.HandleFunc("PUT /ai", s.handleSaveAI)
 	s.mux.HandleFunc("POST /ai/test", s.handleTestAI)
@@ -75,7 +81,7 @@ func (s *Server) routes() {
 func (s *Server) ServeHTTP(w http.ResponseWriter, r *http.Request) {
 	h := w.Header()
 	h.Set("Access-Control-Allow-Origin", "*")
-	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, DELETE, OPTIONS")
+	h.Set("Access-Control-Allow-Methods", "GET, POST, PUT, PATCH, DELETE, OPTIONS")
 	h.Set("Access-Control-Allow-Headers", "Authorization, Content-Type")
 	h.Set("Access-Control-Max-Age", "86400")
 	if r.Method == http.MethodOptions {

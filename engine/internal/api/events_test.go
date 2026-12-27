@@ -42,7 +42,7 @@ func expectEvent(t *testing.T, lines *bufio.Scanner, name, part string) {
 
 func TestEventsStartWithTheStateAndSurviveAReconnect(t *testing.T) {
 	s := newTestServer(t)
-	if err := s.engine.AddFolder(core.Folder{ID: "docs", Path: "/data/docs"}); err != nil {
+	if err := s.engine.AddFolder(core.Folder{ID: "docs", Path: t.TempDir()}); err != nil {
 		t.Fatalf("AddFolder: %v", err)
 	}
 	if err := s.engine.AddDevice(core.Device{ID: "laptop", Trusted: true}); err != nil {

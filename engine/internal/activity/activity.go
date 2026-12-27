@@ -55,6 +55,7 @@ type Tracker struct {
 	peers     map[core.DeviceID]Peer
 	port      Port
 	subs      map[chan Event]struct{}
+	record    func(Event)
 }
 
 func New() *Tracker {
@@ -64,6 +65,7 @@ func New() *Tracker {
 		unwatched: make(map[string]string),
 		peers:     make(map[core.DeviceID]Peer),
 		subs:      make(map[chan Event]struct{}),
+		record:    func(Event) {},
 	}
 }
 

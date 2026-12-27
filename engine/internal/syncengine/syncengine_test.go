@@ -134,7 +134,7 @@ func newEngine(t *testing.T) *Engine {
 
 func TestEngineFolderManagement(t *testing.T) {
 	e := newEngine(t)
-	if err := e.AddFolder(core.Folder{ID: "photos", Path: "/data/photos"}); err != nil {
+	if err := e.AddFolder(core.Folder{ID: "photos", Path: t.TempDir()}); err != nil {
 		t.Fatalf("AddFolder: %v", err)
 	}
 	folders, err := e.Folders()

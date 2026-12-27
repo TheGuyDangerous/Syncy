@@ -99,7 +99,7 @@ func TestStatus(t *testing.T) {
 func TestFolderLifecycle(t *testing.T) {
 	s := newTestServer(t)
 
-	rec := do(t, s, "POST", "/folders", `{"id":"photos","path":"/data/photos"}`, testToken)
+	rec := do(t, s, "POST", "/folders", folderBody(t, "photos", t.TempDir()), testToken)
 	if rec.Code != http.StatusCreated {
 		t.Fatalf("POST /folders code = %d, want 201 (%s)", rec.Code, rec.Body)
 	}

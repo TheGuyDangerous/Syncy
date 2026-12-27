@@ -31,7 +31,10 @@ func TestFileThatIsWrittenForAWhileIsSentOnce(t *testing.T) {
 		d.engine.SetPatience(scanner.Patience{Quiet: time.Second, Rest: 3 * time.Second, Hold: time.Hour, Open: time.Second})
 	})
 	a.write(t, "film.mov", "the good film")
-	eventually(t, "the good film", b.has("film.mov", "the good film"))
+	eventually(t, "the good film", func() bool {
+		agreed, err := a.store.Agreed("f", b.DeviceID())
+		return err == nil && len(agreed) == 1
+	})
 	arrived := b.countArrivals(t)
 
 	film, err := os.OpenFile(filepath.Join(a.dir, "film.mov"), os.O_APPEND|os.O_WRONLY, 0)

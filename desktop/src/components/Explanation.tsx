@@ -4,9 +4,11 @@ export type NumberedAnswer = Answer & { id: number };
 
 export function Explanation({
   answer,
+  failed,
   onOpenSettings,
 }: {
   answer: NumberedAnswer | null;
+  failed: string;
   onOpenSettings: () => void;
 }) {
   const said = answer && answer.kind !== "error" ? answer : null;
@@ -14,7 +16,7 @@ export function Explanation({
     <>
       <div role="status">
         {said ? (
-          <div key={said.id} className="conflicts-answer">
+          <div key={said.id} className="answer">
             {said.kind === "text" ? (
               said.text
             ) : (
@@ -29,9 +31,9 @@ export function Explanation({
         ) : null}
       </div>
       {answer?.kind === "error" ? (
-        <div key={answer.id} className="conflicts-answer" role="alert">
-          <p className="conflicts-failed">Couldn't explain this conflict</p>
-          <p className="conflicts-reason">{answer.text}</p>
+        <div key={answer.id} className="answer" role="alert">
+          <p className="answer-failed">{failed}</p>
+          <p className="answer-reason">{answer.text}</p>
         </div>
       ) : null}
     </>

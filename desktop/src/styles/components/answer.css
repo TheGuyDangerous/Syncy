@@ -1,0 +1,27 @@
+.answer {
+  padding: var(--s-3) 14px;
+  border-radius: var(--r-control);
+  background: var(--group);
+  white-space: pre-wrap;
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+  animation: fade-in var(--t-base) var(--ease);
+}
+
+.answer-failed {
+  font-weight: 500;
+  color: var(--danger);
+}
+
+.answer-reason {
+  font-size: 12px;
+  line-height: 16px;
+  color: var(--text-2);
+}
+
+@media (forced-colors: active) {
+  .answer {
+    border: 1px solid CanvasText;
+  }
+}

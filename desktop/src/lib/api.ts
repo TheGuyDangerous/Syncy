@@ -88,6 +88,29 @@ export interface FileVersion {
   size: number;
 }
 
+export type HistoryKind = "sync" | "received" | "conflict" | "restored" | "error";
+
+export interface HistoryEntry {
+  id: number;
+  time: string;
+  kind: HistoryKind;
+  folder_id?: string;
+  folder?: string;
+  device_id?: string;
+  device?: string;
+  path?: string;
+  files?: number;
+  error?: string;
+}
+
+export interface LogLine {
+  id: number;
+  time: string;
+  level: string;
+  message: string;
+  detail?: string;
+}
+
 export interface VersionedFile {
   path: string;
   versions: number;
@@ -99,7 +122,10 @@ export interface NewFolder {
   path: string;
   label?: string;
   direction?: Direction;
+  paused?: boolean;
 }
+
+export type FolderEdit = Partial<Pick<Folder, "label" | "direction" | "paused">>;
 
 export type AiKind =
   | "openai"
@@ -246,6 +272,11 @@ export const api = {
     await request<void>("/folders", { method: "POST", body: JSON.stringify(folder) });
     conflicts.forget();
   },
+  editFolder: (id: string, edit: FolderEdit) =>
+    request<Folder>(`/folders/${encodeURIComponent(id)}`, {
+      method: "PATCH",
+      body: JSON.stringify(edit),
+    }),
   removeFolder: async (id: string) => {
     await request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
     conflicts.forget();
@@ -280,6 +311,10 @@ export const api = {
         `/folders/${encodeURIComponent(folderId)}/versions?path=${encodeURIComponent(relPath)}`,
       )
     ).map(toVersion),
+  history: (kind: string, before = "") =>
+    requestList<HistoryEntry>(`/history?kind=${kind}&before=${before}`),
+  logs: (level: string, before = "") =>
+    requestList<LogLine>(`/logs?level=${level}&before=${before}`),
   versionedFiles: (folderId: string) =>
     requestList<VersionedFile>(`/folders/${encodeURIComponent(folderId)}/versions`),
   restoreVersion: (folderId: string, path: string, stamp: string) =>
@@ -297,6 +332,8 @@ export const api = {
       method: "POST",
       body: JSON.stringify(details),
     }),
+  analyzeLogs: (logs: string) =>
+    request<{ text: string }>("/ai/analyze-logs", { method: "POST", body: JSON.stringify({ logs }) }),
 };
 
 export function errorMessage(e: unknown): string {
