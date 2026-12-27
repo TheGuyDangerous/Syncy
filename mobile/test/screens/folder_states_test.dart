@@ -42,6 +42,14 @@ void main() {
     expect(find.text('Waiting'), findsOneWidget);
     expect(find.textContaining('film.mov is still being'), findsOneWidget);
 
+    await report({
+      'state': 'idle',
+      'last_success': now,
+      'last_error': 'session: folder is not shared by the other device',
+    });
+    expect(find.text('Up to date'), findsNothing);
+    expect(find.textContaining('Add this folder on the other'), findsOneWidget);
+
     await report({'state': 'failed', 'last_error': 'session: disk is full'});
     expect(find.text('Failed'), findsOneWidget);
     expect(find.textContaining('Disk is full.'), findsOneWidget);

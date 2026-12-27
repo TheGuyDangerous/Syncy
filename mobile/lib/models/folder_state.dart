@@ -30,7 +30,8 @@ class FolderState {
       final reason = '${waiting.waitingFor} is still being written';
       return FolderState(SyncStatus.pending, 'Waiting', reason);
     }
-    final times = [for (final sync in syncs) ?sync.lastSuccess]..sort();
+    final done = syncs.where((sync) => sync.state == 'up_to_date');
+    final times = [for (final sync in done) ?sync.lastSuccess]..sort();
     if (times.isNotEmpty) {
       final time = timeAgo(times.last);
       return FolderState(SyncStatus.synced, 'Up to date', 'Last sync $time');
