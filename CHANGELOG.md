@@ -186,6 +186,12 @@ reaches its first release.
   it leaves no conflict copies and does not push out earlier versions. Until it
   is complete the app says which file it waits for. A file that never rests,
   such as a log, is sent about every ten minutes.
+- **Good earlier versions stay.** A full disk, an engine that was stopped while it
+  saved a copy, or a file that could not be replaced left broken or repeated
+  copies, and they pushed out the good ones. A copy now counts only when it is
+  complete, and the same content is saved once. The ten copies saved last are
+  kept, also when the file has an old date. Broken copies from before are no
+  longer listed. They stay in the folder `.syncy-versions`.
 - Devices on the local network keep syncing. Before, a device was contacted only
   when it was first seen, so later edits waited for a restart. Friends now
   compare their folders every 30 seconds, with a longer pause while a device
