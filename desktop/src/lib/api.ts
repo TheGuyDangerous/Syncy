@@ -1,12 +1,16 @@
 import { invoke } from "@tauri-apps/api/core";
 import { fetch as tauriFetch } from "@tauri-apps/plugin-http";
 import { reportEngine } from "./engine";
+import type { Peer, Port, Sync } from "./feed";
 import { shareAnswer } from "./shareAnswer";
 
 export interface Status {
   device_id: string;
   folders: number;
   devices: number;
+  sync_port?: Port;
+  syncs?: Sync[];
+  peers?: Peer[];
 }
 
 export type Direction = "sendreceive" | "sendonly" | "receiveonly";
@@ -71,6 +75,12 @@ export interface FileVersion {
   path: string;
   mod_time: string;
   size: number;
+}
+
+export interface VersionedFile {
+  path: string;
+  versions: number;
+  missing: boolean;
 }
 
 export interface NewFolder {
@@ -187,6 +197,17 @@ async function request<T>(path: string, init?: RequestInit): Promise<T> {
   return (text ? JSON.parse(text) : undefined) as T;
 }
 
+export async function openEvents(signal: AbortSignal): Promise<ReadableStream<Uint8Array>> {
+  const { base_url, token } = await daemonInfo();
+  const res = await tauriFetch(`${base_url}/events`, {
+    headers: { Authorization: `Bearer ${token}` },
+    signal,
+  });
+  if (res.ok && res.body) return res.body;
+  await res.body?.cancel();
+  throw new ApiError(`The engine sends no events (${res.status}).`, res.status);
+}
+
 async function requestList<T>(path: string): Promise<T[]> {
   return (await request<T[] | null>(path)) ?? [];
 }
@@ -225,6 +246,8 @@ export const api = {
     await request<void>(`/folders/${encodeURIComponent(id)}`, { method: "DELETE" });
     conflicts.forget();
   },
+  confirmFolder: (id: string) =>
+    request<void>(`/folders/${encodeURIComponent(id)}/confirm`, { method: "POST" }),
   devices: () => requestList<Device>("/devices"),
   unpairDevice: (id: string) =>
     request<void>(`/devices/${encodeURIComponent(id)}`, { method: "DELETE" }),
@@ -253,6 +276,13 @@ export const api = {
         `/folders/${encodeURIComponent(folderId)}/versions?path=${encodeURIComponent(relPath)}`,
       )
     ).map(toVersion),
+  versionedFiles: (folderId: string) =>
+    requestList<VersionedFile>(`/folders/${encodeURIComponent(folderId)}/versions`),
+  restoreVersion: (folderId: string, path: string, stamp: string) =>
+    request<{ kept: string }>(`/folders/${encodeURIComponent(folderId)}/versions/restore`, {
+      method: "POST",
+      body: JSON.stringify({ path, stamp }),
+    }),
   aiConfig: () => request<AiConfigView>("/ai"),
   saveAiConfig: (cfg: AiConfigInput) =>
     request<AiConfigView>("/ai", { method: "PUT", body: JSON.stringify(cfg) }),

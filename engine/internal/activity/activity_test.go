@@ -56,6 +56,22 @@ func TestRunMovesThroughStates(t *testing.T) {
 	}
 }
 
+func TestUnfinishedFilesShowAsWaitingAndNotAsAnError(t *testing.T) {
+	tr := New()
+	run := tr.Start("docs", "laptop")
+	run.WaitsFor([]string{"film.mov", "song.wav"})
+	run.Finish(nil)
+	if s := only(t, tr); s.State != Waiting || s.FilesWaiting != 2 || s.WaitingFor != "film.mov" || s.LastError != "" {
+		t.Fatalf("with unfinished files = %+v, want waiting", s)
+	}
+	run = tr.Start("docs", "laptop")
+	run.WaitsFor(nil)
+	run.Finish(nil)
+	if s := only(t, tr); s.State != UpToDate || s.FilesWaiting != 0 || s.WaitingFor != "" {
+		t.Fatalf("after they were complete = %+v, want up to date", s)
+	}
+}
+
 func TestUnreadableFolderFailsWithoutAnyDevice(t *testing.T) {
 	tr := New()
 	tr.FolderRead("docs", errors.New("cannot read"))

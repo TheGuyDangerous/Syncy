@@ -5,39 +5,48 @@ import (
 	"errors"
 	"fmt"
 	"io/fs"
+	"maps"
 	"path/filepath"
+	"slices"
 	"strings"
 	"sync"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/activity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/versioning"
-)
-
-const (
-	versionsDir = ".syncy-versions"
-	maxVersions = 10
 )
 
 type Engine struct {
 	id       *identity.Identity
 	store    *metadata.Store
 	activity *activity.Tracker
+	name     string
 
 	folderMu sync.Mutex
 
 	epMu sync.RWMutex
 	eps  func() []string
+
+	discoveryChanged chan struct{}
+
+	patience scanner.Patience
+	settling sync.Map
+
+	markMu sync.Mutex
 }
 
 func New(id *identity.Identity, store *metadata.Store) *Engine {
-	return &Engine{id: id, store: store, activity: activity.New()}
+	return &Engine{
+		id:               id,
+		store:            store,
+		activity:         activity.New(),
+		discoveryChanged: make(chan struct{}, 1),
+		patience:         scanner.DefaultPatience(),
+	}
 }
 
 func (e *Engine) ID() core.DeviceID { return e.id.ID() }
@@ -100,8 +109,11 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	stats, err := e.pull(ctx, conn, folder, run)
 	if errors.Is(err, session.ErrNotOffered) || errors.Is(err, session.ErrNotPermitted) {
 		run.Skip(err)
-	} else {
+	} else if err != nil {
 		run.Finish(err)
+	} else {
+		run.WaitsFor(slices.Sorted(maps.Keys(stats.Waiting)))
+		run.Finish(stats.LeftOut())
 	}
 	return stats, err
 }
@@ -111,13 +123,13 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil {
 		return session.Stats{}, err
 	}
-	baseline, err := e.store.GetSyncedBaseline(folder.ID)
+	agreed, err := e.store.Agreed(folder.ID, conn.Peer())
 	if err != nil {
 		return session.Stats{}, err
 	}
-	versions := versioning.New(filepath.Join(folder.Path, versionsDir), maxVersions)
+	versions := versionsOf(folder)
 	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index,
-		session.WithBaseline(baseline),
+		session.WithAgreed(agreed),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
 		session.WithPermission(func() bool { return e.receives(folder.ID) }),
@@ -126,37 +138,8 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil && conn.Lost() {
 		err = fmt.Errorf("lost the connection to the device: %w", err)
 	}
-	if err != nil {
-		return stats, err
-	}
-
-	merged, err := e.ScanFolder(folder)
-	if err != nil {
-		return stats, err
-	}
-	agreed := agreedHashes(folder, merged.Index, baseline, stats.Seen)
-	if err := e.store.SetSyncedBaseline(folder.ID, agreed); err != nil {
-		return stats, err
-	}
-	return stats, nil
-}
-
-func (e *Engine) scan(dir string) (*scanner.Index, error) {
-	sc, err := scanner.New(nil, scanner.WithSkip(func(rel string, _ fs.DirEntry) bool {
-		return rel == versionsDir || strings.HasPrefix(rel, versionsDir+"/") || strings.HasSuffix(rel, ".syncy-tmp")
-	}))
-	if err != nil {
-		return nil, err
-	}
-	return sc.Scan(dir)
-}
-
-func indexHashes(idx *scanner.Index) map[string]hashing.Hash {
-	out := make(map[string]hashing.Hash, len(idx.Files))
-	for path, fi := range idx.Files {
-		out[path] = fi.Hash
-	}
-	return out
+	maps.DeleteFunc(stats.Agreed, func(path string, now core.Agreed) bool { return agreed[path] == now })
+	return stats, errors.Join(err, e.store.SaveAgreed(folder, conn.Peer(), stats.Agreed))
 }
 
 type Conflict struct {
@@ -189,13 +172,4 @@ func (e *Engine) Conflicts() ([]Conflict, error) {
 		}
 	}
 	return out, nil
-}
-
-func (e *Engine) FolderVersions(folderID, relPath string) ([]versioning.Version, error) {
-	folder, err := e.store.GetFolder(folderID)
-	if err != nil {
-		return nil, err
-	}
-	store := versioning.New(filepath.Join(folder.Path, versionsDir), maxVersions)
-	return store.Versions(relPath)
 }

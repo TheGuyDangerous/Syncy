@@ -1,18 +1,23 @@
 package versioning
 
 import (
+	"fmt"
 	"os"
 	"path/filepath"
+	"strings"
 	"testing"
 	"time"
 )
 
-var firstEdit = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+var (
+	firstEdit = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	lastYear  = time.Date(2025, 12, 31, 23, 59, 59, 0, time.UTC)
+)
 
 func archiveEdits(t *testing.T, s *Store, root, rel string, count int) {
 	t.Helper()
 	for i := range count {
-		writeAt(t, root, rel, []byte(rel), firstEdit.Add(time.Duration(i)*time.Minute))
+		writeAt(t, root, rel, fmt.Appendf(nil, "%s %d", rel, i), firstEdit.Add(time.Duration(i)*time.Minute))
 		if err := s.Archive(root, rel); err != nil {
 			t.Fatalf("Archive %s: %v", rel, err)
 		}
@@ -29,7 +34,7 @@ func wantOwnVersions(t *testing.T, s *Store, rel string, count int) {
 		t.Errorf("%s has %d versions, want %d", rel, len(versions), count)
 	}
 	for _, v := range versions {
-		if got := string(readFile(t, v.Path)); got != rel {
+		if got := string(readFile(t, v.Path)); !strings.HasPrefix(got, rel+" ") {
 			t.Errorf("versions of %s list a copy of %s", rel, got)
 		}
 	}
@@ -72,7 +77,7 @@ func TestVersionsReadsExistingCopies(t *testing.T) {
 	s, _ := newStore(t, 0)
 	counts := map[string]int{}
 	for file, owner := range copies {
-		writeAt(t, s.dir, file, []byte(owner), firstEdit)
+		writeAt(t, s.dir, file, []byte(owner+" copy"), lastYear)
 		counts[owner]++
 	}
 	for owner, count := range counts {

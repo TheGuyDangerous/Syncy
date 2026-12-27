@@ -77,7 +77,7 @@ func TestAMissingFolderStillCountsAsSynced(t *testing.T) {
 	if err := e.AddFolder(core.Folder{ID: "docs", Path: docs}); err != nil {
 		t.Fatalf("AddFolder: %v", err)
 	}
-	if err := os.Remove(docs); err != nil {
+	if err := os.RemoveAll(docs); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
 	expectRefused(t, e, filepath.Join(root, "drive"), `this folder contains "docs", which is already synced`)

@@ -1,24 +1,10 @@
-import { act, fireEvent, render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, expect, it, vi } from "vitest";
-import { api, type FileVersion, type Folder } from "../lib/api";
+import { api, type VersionedFile } from "../lib/api";
 import { clearApiCache } from "../lib/useApi";
 import Versions from "./Versions";
-
-const folder = (id: string, label: string): Folder => ({
-  id,
-  label,
-  path: `/Users/mira/${id}`,
-  direction: "sendreceive",
-  paused: false,
-  added_at: "",
-});
-const version = (stamp: string, mod_time: string, size: number): FileVersion => ({
-  stamp,
-  path: `/Users/mira/documents/.syncy-versions/plan~${stamp}.md`,
-  mod_time,
-  size,
-});
+import { file, folder } from "./versions/testData";
 
 beforeEach(() => {
   clearApiCache();
@@ -26,59 +12,58 @@ beforeEach(() => {
 });
 afterEach(() => vi.restoreAllMocks());
 
-const show = () => screen.getByRole<HTMLButtonElement>("button", { name: "Show versions" });
+const search = () => screen.getByRole<HTMLInputElement>("textbox", { name: "Search files" });
 
 async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole("button", { name: /^Folder/ }));
   await user.click(screen.getByRole("option", { name }));
 }
 
-it("asks for a folder and a file, then lists the newest version first", async () => {
+it("lists the files of a folder and searches them without asking for a path", async () => {
   const call = vi
-    .spyOn(api, "versions")
-    .mockResolvedValue([
-      version("20260301-070000", "2026-03-01T07:00:00Z", 512),
-      version("20260318-091500", "2026-03-18T09:15:00Z", 2048),
-    ]);
+    .spyOn(api, "versionedFiles")
+    .mockResolvedValue([file("notes/Plan.md", 3), file("report.txt", 1, true)]);
   render(<Versions />);
   const user = userEvent.setup();
   await screen.findByText("Choose a folder");
-  expect(show().disabled).toBe(true);
-  fireEvent.change(screen.getByLabelText("File path"), { target: { value: "  notes/plan.md " } });
-  expect(show().disabled).toBe(true);
+  expect(search().disabled).toBe(true);
   await choose(user, "Documents");
-  await user.type(screen.getByLabelText("File path"), "{Enter}");
+  expect(call).toHaveBeenCalledWith("documents");
+  expect(await screen.findByRole("heading", { name: "2 files" })).toBeTruthy();
+  const [plan, report] = screen.getAllByRole("listitem");
+  expect(plan.textContent).toContain("3 earlier versions");
+  expect(plan.textContent).not.toContain("Not in the folder now");
+  expect(report.textContent).toContain("Not in the folder now");
 
-  expect(call).toHaveBeenCalledWith("documents", "notes/plan.md");
-  expect(await screen.findByRole("heading", { name: "2 earlier versions" })).toBeTruthy();
-  const [first, second] = screen.getAllByRole("listitem");
-  expect(first.textContent).toContain("2.0 KB");
-  expect(second.textContent).toContain("512 B");
-  expect(screen.getByRole("status").textContent).toBe("2 earlier versions of plan.md");
+  await user.type(search(), "plan");
+  expect(screen.getAllByRole("listitem")).toHaveLength(1);
+  expect(screen.getByRole("status").textContent).toBe("1 file found");
+  await user.type(search(), "x");
+  expect(screen.getByText("No file found")).toBeTruthy();
+});
 
-  await choose(user, "music");
-  expect(screen.queryByRole("listitem")).toBeNull();
+it("shows a part of a long list", async () => {
+  const many = Array.from({ length: 201 }, (_, i) => file(`photo ${i}.jpg`));
+  vi.spyOn(api, "versionedFiles").mockResolvedValue(many);
+  vi.mocked(api.folders).mockResolvedValue([folder("photos", "Photos")]);
+  render(<Versions />);
+  expect(await screen.findByRole("heading", { name: "201 files" })).toBeTruthy();
+  expect(screen.getAllByRole("listitem")).toHaveLength(200);
+  expect(screen.getByText(/Search to find the others/)).toBeTruthy();
 });
 
 it("says when nothing is kept, and when looking fails", async () => {
-  const call = vi.spyOn(api, "versions").mockResolvedValue([]);
+  const call = vi.spyOn(api, "versionedFiles").mockResolvedValueOnce([]);
   render(<Versions />);
   const user = userEvent.setup();
   await screen.findByText("Choose a folder");
   await choose(user, "Documents");
-  fireEvent.change(screen.getByLabelText("File path"), { target: { value: "docs/report.txt" } });
-  await user.click(show());
-  expect(await screen.findByText("report.txt")).toBeTruthy();
-  expect(screen.getByRole("status").textContent).toBe("No earlier versions of report.txt");
+  expect(await screen.findByText("No earlier versions")).toBeTruthy();
 
-  call.mockRejectedValue(new Error("fsafe: unsafe path"));
-  await user.click(show());
-  const alert = await screen.findByRole("alert");
-  expect(alert.textContent).toContain("fsafe: unsafe path");
-  expect(screen.queryByText("report.txt")).toBeNull();
-
-  await user.click(show());
-  expect(await screen.findByRole("alert")).not.toBe(alert);
+  call.mockRejectedValueOnce(new Error("cannot read the folder"));
+  await choose(user, "music");
+  expect((await screen.findByRole("alert")).textContent).toContain("cannot read the folder");
+  expect(screen.queryByText("No earlier versions")).toBeNull();
 });
 
 it("leads to Folders when there are none, and says when they could not be loaded", async () => {
@@ -86,7 +71,7 @@ it("leads to Folders when there are none, and says when they could not be loaded
   const onNavigate = vi.fn();
   const { unmount } = render(<Versions onNavigate={onNavigate} />);
   expect(await screen.findByText("No folders yet")).toBeTruthy();
-  expect(screen.queryByLabelText("File path")).toBeNull();
+  expect(screen.queryByRole("textbox")).toBeNull();
   await userEvent.click(screen.getByRole("button", { name: "Go to Folders" }));
   expect(onNavigate).toHaveBeenCalledWith("folders");
   unmount();
@@ -101,15 +86,15 @@ it("leads to Folders when there are none, and says when they could not be loaded
 });
 
 it("drops the answer for a folder that is no longer chosen", async () => {
-  let answer = (_: FileVersion[]) => {};
-  vi.spyOn(api, "versions").mockReturnValue(new Promise((done) => (answer = done)));
+  let answer = (_: VersionedFile[]) => {};
+  vi.spyOn(api, "versionedFiles")
+    .mockReturnValueOnce(new Promise((done) => (answer = done)))
+    .mockResolvedValueOnce([]);
   render(<Versions />);
   const user = userEvent.setup();
   await screen.findByText("Choose a folder");
   await choose(user, "Documents");
-  await user.type(screen.getByLabelText("File path"), "plan.md{Enter}");
   await choose(user, "music");
-  expect(show().hasAttribute("aria-disabled")).toBe(false);
-  await act(async () => answer([version("20260318-091500", "2026-03-18T09:15:00Z", 2048)]));
+  await act(async () => answer([file("plan.md")]));
   expect(screen.queryByRole("listitem")).toBeNull();
 });

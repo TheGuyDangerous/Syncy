@@ -1,11 +1,8 @@
 package scanner
 
 import (
-	"errors"
-	"io"
 	"io/fs"
 	"os"
-	"path/filepath"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/chunker"
@@ -21,13 +18,10 @@ type FileInfo struct {
 	Blocks  []chunker.Chunk
 }
 
-type Index struct {
-	Files map[string]FileInfo
-}
-
 type Scanner struct {
-	chunker *chunker.Chunker
-	skip    func(relPath string, d fs.DirEntry) bool
+	chunker  *chunker.Chunker
+	skip     func(relPath string, d fs.DirEntry) bool
+	settling *Settling
 }
 
 type Option func(*Scanner)
@@ -50,26 +44,24 @@ func New(ch *chunker.Chunker, opts ...Option) (*Scanner, error) {
 	return s, nil
 }
 
-func (s *Scanner) Scan(root string) (*Index, error) {
-	info, err := os.Stat(root)
+func (s *Scanner) Scan(dir string) (*Index, error) {
+	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
 	}
-	if !info.IsDir() {
-		return nil, errors.New("scanner: root is not a directory")
-	}
+	defer root.Close()
 
-	idx := &Index{Files: make(map[string]FileInfo)}
-	walkErr := filepath.WalkDir(root, func(path string, d fs.DirEntry, err error) error {
-		if err != nil {
-			return err
-		}
-		rel, err := relPath(root, path)
-		if err != nil {
-			return err
-		}
+	idx := &Index{
+		Files:    map[string]FileInfo{},
+		Failed:   map[string]string{},
+		Skipped:  map[string]string{},
+		Waiting:  map[string]bool{},
+		settling: s.settling,
+	}
+	fresh := map[string]time.Time{}
+	walkErr := fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {
 		if rel == "." {
-			return nil
+			return err
 		}
 		if s.skip != nil && s.skip(rel, d) {
 			if d.IsDir() {
@@ -77,59 +69,36 @@ func (s *Scanner) Scan(root string) (*Index, error) {
 			}
 			return nil
 		}
-		if !d.Type().IsRegular() {
+		if err != nil {
+			idx.fail(rel, err)
+			return fs.SkipDir
+		}
+		if d.IsDir() {
 			return nil
 		}
-		fi, err := s.scanFile(path, rel)
+		if !d.Type().IsRegular() {
+			idx.Skipped[rel] = skipReason(d.Type())
+			return nil
+		}
+		fi, ready, err := s.scanFile(root, rel)
 		if err != nil {
-			return err
+			idx.fail(rel, err)
+			return nil
 		}
 		idx.Files[rel] = fi
+		if !ready.IsZero() {
+			fresh[rel] = ready
+		}
 		return nil
 	})
 	if walkErr != nil {
 		return nil, walkErr
 	}
+	if len(fresh) > 0 {
+		s.watch(root, idx, fresh)
+	}
+	if s.settling != nil {
+		s.settling.forgetMissing(idx)
+	}
 	return idx, nil
-}
-
-func (s *Scanner) scanFile(absPath, rel string) (FileInfo, error) {
-	f, err := os.Open(absPath)
-	if err != nil {
-		return FileInfo{}, err
-	}
-	defer f.Close()
-
-	stat, err := f.Stat()
-	if err != nil {
-		return FileInfo{}, err
-	}
-
-	hasher := hashing.NewHasher()
-	tee := io.TeeReader(f, hasher)
-
-	var blocks []chunker.Chunk
-	if err := s.chunker.Split(tee, func(c chunker.Chunk) error {
-		blocks = append(blocks, c)
-		return nil
-	}); err != nil {
-		return FileInfo{}, err
-	}
-
-	return FileInfo{
-		Path:    rel,
-		Size:    stat.Size(),
-		ModTime: stat.ModTime().UTC(),
-		Mode:    stat.Mode().Perm(),
-		Hash:    hasher.Sum(),
-		Blocks:  blocks,
-	}, nil
-}
-
-func relPath(root, target string) (string, error) {
-	rel, err := filepath.Rel(root, target)
-	if err != nil {
-		return "", err
-	}
-	return filepath.ToSlash(rel), nil
 }

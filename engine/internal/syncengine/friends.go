@@ -6,6 +6,7 @@ import (
 	"errors"
 	"net"
 	"os"
+	"slices"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
@@ -47,7 +48,12 @@ func (e *Engine) LocalEndpoints() []string {
 	return fn()
 }
 
+func (e *Engine) SetDeviceName(name string) { e.name = name }
+
 func (e *Engine) DeviceName() string {
+	if e.name != "" {
+		return e.name
+	}
 	name, err := os.Hostname()
 	if err != nil {
 		return ""
@@ -175,11 +181,7 @@ func (e *Engine) AcceptFriendRequest(ctx context.Context, from core.DeviceID) (c
 		return core.Device{}, false, err
 	}
 
-	resp := protocol.FriendResponse{
-		Accepted:  true,
-		Name:      e.DeviceName(),
-		Endpoints: e.LocalEndpoints(),
-	}
+	resp := e.Greeting()
 	notified := false
 	for _, ep := range dev.Endpoints {
 		if frame := e.sendFriendFrame(ctx, from, ep, protocol.TypeFriendResponse, resp); frame != nil {
@@ -228,21 +230,6 @@ func (e *Engine) ApplyFriendResponse(from core.DeviceID, name string, endpoints 
 	return e.store.PutDevice(dev) == nil
 }
 
-func (e *Engine) RefreshFriend(from core.DeviceID, name string, endpoints []string) {
-	dev, err := e.store.GetDevice(from)
-	if err != nil || !dev.Trusted {
-		return
-	}
-	if name != "" {
-		dev.Name = clampName(name)
-	}
-	if eps := clampEndpoints(endpoints); len(eps) > 0 {
-		dev.Endpoints = eps
-	}
-	dev.LastSeen = time.Now()
-	_ = e.store.PutDevice(dev)
-}
-
 func (e *Engine) DiscoverySettings() (core.DiscoverySettings, error) {
 	raw, err := e.store.GetSetting(discoveryKey)
 	if errors.Is(err, metadata.ErrNotFound) {
@@ -263,8 +250,17 @@ func (e *Engine) SetDiscoverySettings(s core.DiscoverySettings) error {
 	if err != nil {
 		return err
 	}
-	return e.store.SetSetting(discoveryKey, string(raw))
+	if err := e.store.SetSetting(discoveryKey, string(raw)); err != nil {
+		return err
+	}
+	select {
+	case e.discoveryChanged <- struct{}{}:
+	default:
+	}
+	return nil
 }
+
+func (e *Engine) DiscoveryChanged() <-chan struct{} { return e.discoveryChanged }
 
 func (e *Engine) sendFriendFrame(ctx context.Context, peer core.DeviceID, addr string, typ protocol.MessageType, msg any) *protocol.Frame {
 	dctx, cancel := context.WithTimeout(ctx, friendDialTimeout)
@@ -274,7 +270,11 @@ func (e *Engine) sendFriendFrame(ctx context.Context, peer core.DeviceID, addr s
 		return nil
 	}
 	defer conn.Close()
-	s, err := conn.OpenStream(dctx)
+	return askFriend(dctx, conn, typ, msg)
+}
+
+func askFriend(ctx context.Context, conn *transport.Conn, typ protocol.MessageType, msg any) *protocol.Frame {
+	s, err := conn.OpenStream(ctx)
 	if err != nil {
 		return nil
 	}
@@ -305,7 +305,7 @@ func clampEndpoints(eps []string) []string {
 		if len(out) == maxEndpoints {
 			break
 		}
-		if ep == "" || len(ep) > maxEndpointLen {
+		if ep == "" || len(ep) > maxEndpointLen || slices.Contains(out, ep) {
 			continue
 		}
 		if _, _, err := net.SplitHostPort(ep); err != nil {

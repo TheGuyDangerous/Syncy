@@ -1,7 +1,13 @@
 import { act, render, screen } from "@testing-library/react";
 import userEvent from "@testing-library/user-event";
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
+import { summarize } from "../lib/syncSummary";
+import { takeStatus, type Sync } from "../lib/feed";
+import { folder, status, sync } from "../test/engineFeed";
 import type { Shell } from "../shell/useShell";
+
+const inSync = (entry: Partial<Sync>) =>
+  summarize(takeStatus(null, status([sync(entry)])), [folder("Photos")]);
 
 const DEVICE = "2G7BC27KQ4WXVNMHJPL2S6ETY3RD8FAC";
 
@@ -72,6 +78,7 @@ describe("sidebar", () => {
           conflicts: 0,
           requests: 0,
           known: true,
+          sync: summarize(null, []),
           busy: false,
           retry,
           ...shell,
@@ -130,6 +137,13 @@ describe("sidebar", () => {
     [{ conflicts: 1 }, "1 conflict"],
     [{ requests: 2 }, "2 requests"],
     [{}, "Running"],
+    [{ sync: inSync({}) }, "Running"],
+    [{ sync: inSync({ state: "up_to_date" }) }, "Up to date"],
+    [{ sync: inSync({ state: "up_to_date" }), requests: 2 }, "2 requests"],
+    [{ sync: inSync({ state: "waiting", files_waiting: 2 }) }, "Waiting for 2 files"],
+    [{ sync: inSync({ state: "syncing", files_left: 12 }) }, "Syncing…"],
+    [{ sync: inSync({ state: "failed", last_error: "x" }), requests: 2 }, "1 folder didn't sync"],
+    [{ sync: inSync({ state: "failed", last_error: "x" }), conflicts: 1 }, "1 conflict"],
   ] as [Partial<Shell>, string][])("says the one thing that matters: %o", (shell, line) => {
     show(shell);
     expect(screen.getByRole("status").textContent).toBe(line);

@@ -11,6 +11,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
 
@@ -105,6 +106,7 @@ func newPeer(t *testing.T, ctx context.Context) (*Daemon, string) {
 	if err != nil {
 		t.Fatalf("New: %v", err)
 	}
+	d.engine.SetPatience(scanner.Patience{})
 	t.Cleanup(func() { _ = d.Close() })
 	return d, startPeer(t, ctx, d)
 }
@@ -144,8 +146,8 @@ func TestFriendHandshakeAndSync(t *testing.T) {
 		t.Fatalf("WriteFile: %v", err)
 	}
 	for d, dir := range map[*Daemon]string{a: dirA, b: dirB} {
-		if err := d.store.PutFolder(core.Folder{ID: "f", Path: dir}); err != nil {
-			t.Fatalf("PutFolder: %v", err)
+		if err := d.engine.AddFolder(core.Folder{ID: "f", Path: dir}); err != nil {
+			t.Fatalf("AddFolder: %v", err)
 		}
 	}
 
@@ -252,8 +254,8 @@ func TestFolderSharingWithFriend(t *testing.T) {
 	if err := os.WriteFile(filepath.Join(dirA, "pic.txt"), content, 0o644); err != nil {
 		t.Fatalf("WriteFile: %v", err)
 	}
-	if err := a.store.PutFolder(core.Folder{ID: "photos", Label: "Photos", Path: dirA}); err != nil {
-		t.Fatalf("PutFolder: %v", err)
+	if err := a.engine.AddFolder(core.Folder{ID: "photos", Label: "Photos", Path: dirA}); err != nil {
+		t.Fatalf("AddFolder: %v", err)
 	}
 
 	if frame := requestFolderList(t, ctx, b, a, addrA); frame.Type != protocol.TypeError {
@@ -282,8 +284,8 @@ func TestFolderSharingWithFriend(t *testing.T) {
 	}
 
 	dirB := t.TempDir()
-	if err := b.store.PutFolder(core.Folder{ID: "photos", Label: "Photos", Path: dirB}); err != nil {
-		t.Fatalf("PutFolder on B: %v", err)
+	if err := b.engine.AddFolder(core.Folder{ID: "photos", Label: "Photos", Path: dirB}); err != nil {
+		t.Fatalf("AddFolder on B: %v", err)
 	}
 	if !b.syncWithAddr(ctx, a.DeviceID(), addrA) {
 		t.Fatal("syncWithAddr should succeed between friends")

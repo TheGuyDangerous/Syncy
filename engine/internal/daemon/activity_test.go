@@ -54,7 +54,7 @@ func TestStatusNamesFolderDeviceAndTimeAfterSync(t *testing.T) {
 func TestUnreadableFolderShowsAsFailedOnBothSides(t *testing.T) {
 	devices := startDevices(t, 2)
 	reader, owner := devices[0], devices[1]
-	if err := os.Remove(owner.dir); err != nil {
+	if err := os.RemoveAll(owner.dir); err != nil {
 		t.Fatalf("Remove: %v", err)
 	}
 	for _, round := range []struct{ puller, from *device }{{reader, owner}, {owner, reader}} {

@@ -52,7 +52,7 @@ func Diff(oldIdx, newIdx *Index) []Change {
 		}
 	}
 	for path := range oldIdx.Files {
-		if _, ok := newIdx.Files[path]; !ok {
+		if _, ok := newIdx.Files[path]; !ok && !newIdx.Unknown(path) {
 			deletedPaths = append(deletedPaths, path)
 		}
 	}

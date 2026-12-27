@@ -16,7 +16,10 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /events` | The same as a live stream, see below. |
 | `GET /folders`, `POST /folders`, `DELETE /folders/{id}` | List, add and remove folders. Removing keeps the files. |
 | `PATCH /folders/{id}` | Change `label`, `direction` or `paused`. What is not sent stays as it is. Answers with the folder. |
-| `GET /folders/{id}/versions?path=` | Kept versions of a file. |
+| `POST /folders/{id}/confirm` | Say that the folder in this place is the right one, after it was emptied or replaced on purpose. See below. |
+| `GET /folders/{id}/versions` | Files that have kept versions, see below. |
+| `GET /folders/{id}/versions?path=` | Kept versions of a file, the one saved last comes first. |
+| `POST /folders/{id}/versions/restore` | Bring a version back, see below. |
 | `GET /devices`, `POST /devices`, `DELETE /devices/{id}` | List, add and remove devices. |
 | `GET /invite`, `POST /friends` | Own invite code, and adding a friend by code. |
 | `GET /friends/{id}/folders` | Folders that a friend offers. |
@@ -26,6 +29,14 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /ai`, `PUT /ai`, `POST /ai/test`, `POST /ai/explain-conflict`, `POST /ai/analyze-logs` | The AI assistant. |
 
 The path of a new folder has to be absolute and lead to a folder that exists and can be read. It cannot be a link, lie inside another synced folder or contain one. The error says which of these is wrong.
+
+## The mark of a folder
+
+Syncy puts a small file `.syncy-folder` into each folder it syncs, and remembers what is in it. The file is never sent. If it is missing or another one is there, for example because the drive is away and only its empty folder is left, nothing is sent or taken, and `last_error` in `GET /status` says so. When the right folder is back, sync goes on by itself.
+
+`POST /folders/{id}/confirm` marks the folder that is there now. It forgets what was agreed with other devices, so this device keeps both versions of a file that differs. The other devices take the files of the folder as new edits and keep their own as earlier versions.
+
+A folder from an older version gets its mark at the first start. If it is empty then, it has to be confirmed, because its drive could be away. A folder that cannot be written, but has files, goes on without a mark.
 
 ## GET /status
 
@@ -61,16 +72,28 @@ The path of a new folder has to be absolute and lead to a folder that exists and
 | `idle` | No round since the engine started or the folder was changed, or the other device does not offer the folder. In the second case `last_error` says so. |
 | `syncing` | A round is running. |
 | `up_to_date` | The last round ended without an error. |
-| `failed` | The last round stopped, or the folder cannot be read. `last_error` has the reason. |
+| `waiting` | The last round ended without an error, but some files are still being written on one of the two devices. Everything else is up to date. |
+| `failed` | The last round stopped or left files out, or the folder cannot be read. `last_error` has the reason. |
 
 A device with version 0.0.12 or older does not say that it does not offer a folder. It sends no file list, and the folder shows as `failed` with that reason.
 
 - `last_success` is the end of the last good round. It is missing if there was none since the engine started or the folder was changed.
-- `last_error` stays until a round succeeds.
+- `last_error` stays until a round succeeds. If files were left out, it has their number and the name and reason of the first one. All others arrive.
+- `files_waiting` is the number of files that are still being written, and `waiting_for` the name of the first one. Both are missing if there are none. They are from the last round that ended without an error.
 - `bytes_left` counts what has to come over the network. Parts that this device already has are not in it.
 - `bytes_per_second` is the average of the running round.
 
 `peers` has one entry for each trusted device: when a connection last worked, and in `last_error` why the last try to connect failed. A device that is switched off is not a failed sync.
+
+## Earlier versions
+
+`GET /folders/{id}/versions` without a path answers with one entry for each file, sorted by path. `missing` says that the file is not in the folder now.
+
+```json
+[{ "path": "notes/plan.md", "versions": 3, "missing": false }]
+```
+
+`POST /folders/{id}/versions/restore` takes `{"path": "notes/plan.md", "stamp": "20260318-091500-01"}`. The stamp is the `Stamp` of an entry in the list for that file. The current content is kept as a version first, and `kept` in the answer is its stamp: restoring that one undoes the step. `kept` is empty if there was no file, or if it already had this content. The restored file counts as a new edit and goes to the other devices. If anything fails, such as a full disk, the current file stays as it is.
 
 ## GET /events
 

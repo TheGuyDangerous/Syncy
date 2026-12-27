@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/TheGuyDangerous/Syncy/engine/internal/netif"
 	"github.com/huin/goupnp/dcps/internetgateway1"
 	"github.com/huin/goupnp/dcps/internetgateway2"
 	"github.com/jackpal/gateway"
@@ -23,7 +24,13 @@ var ErrNoMapping = errors.New("nat: router offers no usable port mapping")
 type igd interface {
 	GetExternalIPAddressCtx(ctx context.Context) (string, error)
 	AddPortMappingCtx(ctx context.Context, remoteHost string, externalPort uint16, protocol string, internalPort uint16, internalClient string, enabled bool, description string, lease uint32) error
+	DeletePortMappingCtx(ctx context.Context, remoteHost string, externalPort uint16, protocol string) error
 	LocalAddr() net.IP
+}
+
+type Mapping struct {
+	Endpoint string
+	Remove   func(ctx context.Context) error
 }
 
 type pmp interface {
@@ -63,14 +70,14 @@ func appendClients[T igd](out []igd, clients []T) []igd {
 	return out
 }
 
-func ExternalEndpoint(ctx context.Context, localPort int) (string, error) {
-	if ep, err := upnpEndpoint(ctx, localPort); err == nil {
-		return ep, nil
+func Map(ctx context.Context, localPort int) (Mapping, error) {
+	if m, err := mapUPnP(ctx, localPort); err == nil {
+		return m, nil
 	}
-	return pmpEndpoint(localPort)
+	return mapPMP(localPort)
 }
 
-func upnpEndpoint(ctx context.Context, localPort int) (string, error) {
+func mapUPnP(ctx context.Context, localPort int) (Mapping, error) {
 	for _, c := range discoverIGD(ctx) {
 		ext, err := c.GetExternalIPAddressCtx(ctx)
 		if err != nil {
@@ -88,29 +95,40 @@ func upnpEndpoint(ctx context.Context, localPort int) (string, error) {
 		if err != nil {
 			continue
 		}
-		return Endpoint(ip.String(), localPort), nil
+		return Mapping{
+			Endpoint: Endpoint(ip.String(), localPort),
+			Remove: func(ctx context.Context) error {
+				return c.DeletePortMappingCtx(ctx, "", uint16(localPort), "UDP")
+			},
+		}, nil
 	}
-	return "", ErrNoMapping
+	return Mapping{}, ErrNoMapping
 }
 
-func pmpEndpoint(localPort int) (string, error) {
+func mapPMP(localPort int) (Mapping, error) {
 	c, err := discoverPMP()
 	if err != nil {
-		return "", ErrNoMapping
+		return Mapping{}, ErrNoMapping
 	}
 	addr, err := c.GetExternalAddress()
 	if err != nil {
-		return "", ErrNoMapping
+		return Mapping{}, ErrNoMapping
 	}
 	ip := net.IP(addr.ExternalIPAddress[:])
 	if !publicIP(ip) {
-		return "", ErrNoMapping
+		return Mapping{}, ErrNoMapping
 	}
 	res, err := c.AddPortMapping("udp", localPort, localPort, LeaseSeconds)
 	if err != nil {
-		return "", ErrNoMapping
+		return Mapping{}, ErrNoMapping
 	}
-	return Endpoint(ip.String(), int(res.MappedExternalPort)), nil
+	return Mapping{
+		Endpoint: Endpoint(ip.String(), int(res.MappedExternalPort)),
+		Remove: func(context.Context) error {
+			_, err := c.AddPortMapping("udp", localPort, 0, 0)
+			return err
+		},
+	}, nil
 }
 
 func Endpoint(host string, port int) string {
@@ -118,7 +136,7 @@ func Endpoint(host string, port int) string {
 }
 
 func LANIPs() ([]string, error) {
-	addrs, err := net.InterfaceAddrs()
+	addrs, err := netif.Addrs()
 	if err != nil {
 		return nil, err
 	}

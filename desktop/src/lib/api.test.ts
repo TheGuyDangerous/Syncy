@@ -21,6 +21,23 @@ it("takes versions in both spellings of the engine", async () => {
   expect(await api.versions("docs", "a.txt")).toEqual([version]);
 });
 
+it("asks for the files with versions, and to restore one", async () => {
+  vi.mocked(invoke).mockResolvedValue(info);
+  const files = [{ path: "docs/a.txt", versions: 2, missing: false }];
+  reply(files);
+  expect(await api.versionedFiles("my docs")).toEqual(files);
+  expect(vi.mocked(fetch)).toHaveBeenLastCalledWith(
+    "http://engine/folders/my%20docs/versions",
+    expect.anything(),
+  );
+  reply({ kept: "2" });
+  expect(await api.restoreVersion("my docs", "docs/a.txt", "1")).toEqual({ kept: "2" });
+  expect(vi.mocked(fetch)).toHaveBeenLastCalledWith(
+    "http://engine/folders/my%20docs/versions/restore",
+    expect.objectContaining({ method: "POST", body: '{"path":"docs/a.txt","stamp":"1"}' }),
+  );
+});
+
 it("counts any answer as a running engine, also an error", async () => {
   vi.mocked(invoke).mockResolvedValue(info);
   reply({ error: "metadata: not found" }, 404);

@@ -21,15 +21,23 @@ func (e *Engine) AddFolder(f core.Folder) error {
 	if f.Direction == "" {
 		f.Direction = core.SendReceive
 	}
+	moved := true
 	for _, before := range folders {
 		if before.ID == f.ID {
+			moved = before.Path != f.Path
 			if err := e.keepBothAfterSendOnly(before, f); err != nil {
 				return err
 			}
 		}
 	}
 	defer e.activity.ForgetFolder(f.ID)
-	return e.store.PutFolder(f)
+	if err := e.store.PutFolder(f); err != nil {
+		return err
+	}
+	if moved {
+		_ = e.ConfirmFolder(f.ID)
+	}
+	return nil
 }
 
 func (e *Engine) EditFolder(id string, edit FolderEdit) (core.Folder, error) {
@@ -72,5 +80,5 @@ func (e *Engine) keepBothAfterSendOnly(before, after core.Folder) error {
 	if before.Direction != core.SendOnly || after.Direction == core.SendOnly {
 		return nil
 	}
-	return e.store.SetSyncedBaseline(before.ID, nil)
+	return e.store.ForgetAgreed(before.ID)
 }

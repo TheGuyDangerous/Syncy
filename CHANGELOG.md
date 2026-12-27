@@ -8,6 +8,12 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- **The Android app syncs.** It carries the engine, pairs by invite code or QR code
+  and keeps the folders you choose in sync while it is open.
+- The desktop app shows whether your files are up to date. The Dashboard counts
+  down the files and the size that are left, says when the last sync was, and
+  names the folder and the reason when a sync fails. The line below your name
+  says the same on every screen, and each device shows its last sync.
 - Each folder in the desktop app has buttons to pause and resume it, to edit its
   name and direction, and to show it in Finder, File Explorer or the file manager.
   The engine has `PATCH /folders/{id}` for the same changes.
@@ -178,10 +184,59 @@ reaches its first release.
   system's height, scroll bars show up only while you scroll, and high contrast
   covers the window buttons, links and pictures. The installer has the Syncy
   icon and picture.
+- **Earlier versions can be restored in the app.** Versions lists the files of a
+  folder that have earlier copies, with a search, so no path has to be typed.
+  Restore brings a copy back, also when the file is gone. The content before is
+  kept first, so Undo works, and the restored file syncs like any other edit.
 - The Android app moved from its own branch into `mobile/` and builds with the
   current Flutter.
 
 ### Fixed
+- **A file is sent when it is complete.** A copy from a camera, an export or a
+  recording that takes longer than one round is no longer sent half-written, so
+  it leaves no conflict copies and does not push out earlier versions. Until it
+  is complete the app says which file it waits for. A file that never rests,
+  such as a log, is sent about every ten minutes.
+- **A drive that was away no longer brings old files back.** Each folder gets a small
+  hidden file, `.syncy-folder`. If it is missing, because only the empty folder of
+  the drive is left or another drive is in its place, nothing is sent or taken and
+  the app says why. Sync goes on by itself when the drive is back. If you emptied
+  or replaced the folder on purpose, press "This is the right folder" on the
+  Dashboard. Existing folders with files get the hidden file at the first start.
+- **Good earlier versions stay.** A full disk, an engine that was stopped while it
+  saved a copy, or a file that could not be replaced left broken or repeated
+  copies, and they pushed out the good ones. A copy now counts only when it is
+  complete, and the same content is saved once. The ten copies saved last are
+  kept, also when the file has an old date. Broken copies from before are no
+  longer listed. They stay in the folder `.syncy-versions`.
+- Devices on the local network keep syncing. Before, a device was contacted only
+  when it was first seen, so later edits waited for a restart. Friends now
+  compare their folders every 30 seconds, with a longer pause while a device
+  cannot be reached.
+- A friend with a new address is found again, and friends show as online while
+  they are connected.
+- The Local network switch works without a restart. The port that the router
+  opened is closed when Syncy quits or the Internet switch is turned off, and
+  macOS says why Syncy asks for access to the local network.
+- **An old version no longer replaces a newer edit.** Syncy now remembers for each
+  device and file what both had last. An edit, a new file or an undone change
+  stays until the other device has fetched it, also when that device is paused,
+  full or gone. When it is not clear which side is newer, both are kept. After
+  the update, files that differ between devices are kept in both versions once.
+- **Folders of any size sync to the end.** A round stopped after 99 files and
+  went on only after a restart, and a folder with tens of thousands of files
+  sent nothing while it counted as synced. The file list now goes out in parts.
+- One file that cannot be read, stored or sent no longer stops its folder. The
+  others arrive, and the sync state says how many files were left out and why.
+- A device that stops answering ends a request after a minute instead of
+  blocking the sync for good. A long scan on the other side does not count.
+- Two transfers of the same file at once no longer share an unfinished file. Each
+  one is written on its own, flushed to disk and then put in place, and file names
+  of up to 255 letters fit.
+- A file that you change or add while a new version of it arrives is not
+  overwritten.
+- Links inside a shared folder are left alone and listed as skipped. A shared
+  folder that is itself reached through a link is no longer seen as empty.
 - A new folder with a wrong path is no longer accepted. The message says whether
   the path is not absolute, does not exist, is a file or a link, cannot be read,
   or overlaps with a folder that is already synced.
@@ -239,6 +294,9 @@ reaches its first release.
 - The dashboard retries the connection every 1.5s while the engine is still
   starting, so the first launch settles on its own instead of stalling on
   "Engine offline".
+- The app, the engine and the Android app show the version of the release they
+  come from. Before, they said 0.1.0, 0.0.0-dev and 1.0.0 in every release.
+- A release no longer carries an Android app from an older release.
 
 ### Security
 - The desktop page has a content security policy, and only the permissions that it
@@ -263,11 +321,9 @@ reaches its first release.
 - Release builds now set up Go and produce a universal macOS engine sidecar
   (`aarch64` + `x86_64` via `lipo`), so tagged installer builds no longer fail
   on the sidecar step.
-- **Unified releases:** every pre-release now carries both the desktop
-  installers and the Android APKs. Each side is versioned independently and
-  built only when it changes — the other side's artifacts are carried over from
-  the previous release, so a desktop release never rebuilds the mobile app and
-  vice versa. See `RELEASING.md`.
+- **One release from one tag:** the installers, the engine alone and the Android
+  app are built together from the tagged commit and carry the version of the tag.
+  Every release has a `SHA256SUMS.txt`. See `RELEASING.md`.
 - CI gained a desktop job that builds the engine sidecar, compiles the frontend,
   and type-checks the Tauri shell on every push and pull request.
 - `ai` package: an optional, bring-your-own-key assistant that can explain a

@@ -3,6 +3,8 @@ plugins {
     id "dev.flutter.flutter-gradle-plugin"
 }
 
+def engineLibs = layout.buildDirectory.dir("engine").get().asFile
+
 android {
     namespace = "com.sannidhya.syncy"
     compileSdk = flutter.compileSdkVersion
@@ -21,6 +23,10 @@ android {
         versionName = flutter.versionName
     }
 
+    sourceSets {
+        main.jniLibs.srcDir engineLibs
+    }
+
     buildTypes {
         release {
             signingConfig = signingConfigs.debug
@@ -36,4 +42,16 @@ kotlin {
 
 flutter {
     source = "../.."
+}
+
+dependencies {
+    implementation "com.journeyapps:zxing-android-embedded:4.3.0"
+}
+
+tasks.register("buildEngine", Exec) {
+    commandLine "../engine.sh", android.ndkDirectory, engineLibs, android.defaultConfig.minSdk
+}
+
+tasks.named("preBuild") {
+    dependsOn "buildEngine"
 }

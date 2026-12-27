@@ -2,17 +2,14 @@ package versioning
 
 import (
 	"errors"
-	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
-	"sort"
-	"strconv"
+	"slices"
 	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 )
-
-const stampLayout = "20060102-150405"
 
 type Store struct {
 	dir  string
@@ -43,15 +40,26 @@ func (s *Store) Archive(root, relPath string) error {
 		return errors.New("versioning: cannot archive a directory")
 	}
 
-	stamp := info.ModTime().UTC().Format(stampLayout)
-	dst := s.uniquePath(relPath, stamp)
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
+	versions, err := s.Versions(relPath)
+	if err != nil {
 		return err
 	}
-	if err := copyFile(src, dst); err != nil {
+	saved := sameContent(versions, src, info.Size())
+	if saved == 0 {
+		return nil
+	}
+	dst := s.freePath(relPath, saveStamp(time.Now(), versions))
+	if saved > 0 && os.Rename(versions[saved].Path, dst) == nil {
+		return nil
+	}
+	dir := filepath.Dir(dst)
+	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
 	}
-	_ = os.Chtimes(dst, info.ModTime(), info.ModTime())
+	sweep(dir)
+	if err := saveCopy(src, dst, info); err != nil {
+		return err
+	}
 	return s.prune(relPath)
 }
 
@@ -73,44 +81,41 @@ func (s *Store) Versions(relPath string) ([]Version, error) {
 
 	var versions []Version
 	for _, e := range entries {
-		if e.IsDir() {
+		if of, _, ok := splitCopy(e.Name()); !ok || of != base {
 			continue
 		}
-		name := e.Name()
-		stamp, ok := stampOf(name, base)
-		if !ok {
-			continue
-		}
-		info, err := e.Info()
+		v, ok, err := readVersion(dir, e)
 		if err != nil {
 			return nil, err
 		}
-		versions = append(versions, Version{
-			Stamp:   stamp,
-			Path:    filepath.Join(dir, name),
-			ModTime: info.ModTime(),
-			Size:    info.Size(),
-		})
+		if ok {
+			versions = append(versions, v)
+		}
 	}
-	sort.Slice(versions, func(i, j int) bool { return versions[i].Stamp > versions[j].Stamp })
+	slices.SortFunc(versions, func(a, b Version) int {
+		return parseStamp(b.Stamp).compare(parseStamp(a.Stamp))
+	})
 	return versions, nil
 }
 
-func (s *Store) Restore(root, relPath, stamp string) error {
-	if !fsafe.Local(relPath) {
-		return fsafe.ErrUnsafePath
+func readVersion(dir string, e fs.DirEntry) (Version, bool, error) {
+	_, stamp, ok := splitCopy(e.Name())
+	if !ok || !e.Type().IsRegular() {
+		return Version{}, false, nil
 	}
-	rel := filepath.FromSlash(relPath)
-	prefix, ext := splitName(filepath.Base(rel))
-	archived := filepath.Join(s.dir, filepath.Dir(rel), prefix+"~"+stamp+ext)
-	if _, err := os.Stat(archived); err != nil {
-		return err
+	info, err := e.Info()
+	if errors.Is(err, fs.ErrNotExist) {
+		return Version{}, false, nil
 	}
-	dst := filepath.Join(root, rel)
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return err
+	if err != nil {
+		return Version{}, false, err
 	}
-	return copyFile(archived, dst)
+	return Version{
+		Stamp:   stamp,
+		Path:    filepath.Join(dir, e.Name()),
+		ModTime: info.ModTime(),
+		Size:    info.Size(),
+	}, !parseStamp(stamp).cutOff(info.ModTime()), nil
 }
 
 func (s *Store) prune(relPath string) error {
@@ -129,35 +134,15 @@ func (s *Store) prune(relPath string) error {
 	return nil
 }
 
-func (s *Store) uniquePath(relPath, stamp string) string {
+func (s *Store) freePath(relPath string, next stamp) string {
 	rel := filepath.FromSlash(relPath)
 	dir := filepath.Join(s.dir, filepath.Dir(rel))
 	prefix, ext := splitName(filepath.Base(rel))
-	for i := 0; ; i++ {
-		tag := stamp
-		if i > 0 {
-			tag = stamp + "-" + strconv.Itoa(i)
-		}
-		candidate := filepath.Join(dir, prefix+"~"+tag+ext)
-		if _, err := os.Stat(candidate); errors.Is(err, os.ErrNotExist) {
+	for {
+		candidate := filepath.Join(dir, prefix+"~"+next.String()+ext)
+		if _, err := os.Lstat(candidate); err != nil {
 			return candidate
 		}
+		next.number++
 	}
-}
-
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
-		return err
-	}
-	return out.Close()
 }

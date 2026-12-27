@@ -41,6 +41,21 @@ func TestLeavingSendOnlyKeepsTheLatestOwnFile(t *testing.T) {
 	a.expectBoth(t, "doc.txt", "one", "two")
 }
 
+func TestLeavingSendOnlyKeepsAnUnchangedOwnFile(t *testing.T) {
+	ctx := testContext(t)
+	a, b := newFolderPair(t, ctx)
+	a.write(t, "doc.txt", "one")
+	rounds(t, ctx, 2, a, b)
+	a.turn(t, core.SendOnly)
+	b.write(t, "doc.txt", "two")
+	rounds(t, ctx, 1, a, b)
+	a.expect(t, map[string]string{"doc.txt": "one"})
+
+	a.turn(t, core.SendReceive)
+	a.syncWithAddr(ctx, b.DeviceID(), b.addr)
+	a.expectBoth(t, "doc.txt", "one", "two")
+}
+
 func TestLeavingReceiveOnlyStillTakesPlainUpdates(t *testing.T) {
 	ctx := testContext(t)
 	a, b := newFolderPair(t, ctx)

@@ -13,6 +13,7 @@ const (
 	Idle     State = "idle"
 	Syncing  State = "syncing"
 	UpToDate State = "up_to_date"
+	Waiting  State = "waiting"
 	Failed   State = "failed"
 )
 
@@ -24,6 +25,8 @@ type Sync struct {
 	FilesLeft      int           `json:"files_left"`
 	BytesLeft      int64         `json:"bytes_left"`
 	BytesPerSecond int64         `json:"bytes_per_second"`
+	FilesWaiting   int           `json:"files_waiting,omitempty"`
+	WaitingFor     string        `json:"waiting_for,omitempty"`
 	LastError      string        `json:"last_error,omitempty"`
 }
 

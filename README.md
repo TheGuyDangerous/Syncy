@@ -42,14 +42,15 @@ No cloud, no account, no subscription. Open source.
 | Pair devices with an invite code | Works | |
 | Encrypted connection, fixed identity per device | Works | |
 | Send only the changed parts of a file | Works | |
-| Two-way sync | In progress: new files and edits arrive, but a round stops after 99 files | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85), [#91](https://github.com/TheGuyDangerous/Syncy/issues/91) |
-| Check every file after the transfer | In progress: files are checked, two transfers of one file at once can clash | [#85](https://github.com/TheGuyDangerous/Syncy/issues/85) |
-| Find devices on the local network | In progress: a device is contacted once, not again | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
-| Sync over the internet | In progress: needs an open port or a router that opens one, off by default | [#92](https://github.com/TheGuyDangerous/Syncy/issues/92) |
+| Two-way sync | Works for new and edited files | |
+| Check every file after the transfer | Works | |
+| Find devices on the local network | Works: folders are compared every 30 seconds | |
+| Sync over the internet | In progress: needs an open port or a router that opens one, off by default | |
 | Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | More than two devices | In progress: an old device can bring old files back | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
 | Send only and Receive only folders | Works | |
 | Pause, rename and change the direction of a folder | Works | |
+| A folder on a drive that is sometimes away | Works: sync stops until the right drive is back | |
 | Sync at the moment a file changes, and Sync now | Planned | [#97](https://github.com/TheGuyDangerous/Syncy/issues/97) |
 | Deleted and renamed files | Planned: deleted files come back | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |
 | Continue a broken transfer | Planned: it starts again | [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) |
@@ -67,13 +68,13 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | Desktop app with tray, light and dark themes | Works | |
 | AI assistant with your own key: explain a conflict | Works, off by default | [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | AI assistant: look through the logs | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
-| Earlier versions of a file | In progress: kept and listed, not yet restored from the app | [#98](https://github.com/TheGuyDangerous/Syncy/issues/98) |
-| Sync state, progress and errors | In progress: the engine reports them, the app does not show them yet | [#94](https://github.com/TheGuyDangerous/Syncy/issues/94) |
+| Earlier versions of a file | Works: the last ten are kept and can be restored in the app | |
+| Sync state, progress and errors | Works | |
 | History and Logs screens | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
 | Live picture of devices and transfers | Planned | [#109](https://github.com/TheGuyDangerous/Syncy/issues/109) |
 | Engine without a window (`syncyd`) | Works | |
 | Command line, service files, Docker image | Planned | [#104](https://github.com/TheGuyDangerous/Syncy/issues/104) |
-| Android app | In progress: screens exist, it does not sync yet | [#100](https://github.com/TheGuyDangerous/Syncy/issues/100), [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) |
+| Android app | In progress: syncs while it is open, not in the background | [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) |
 
 ### Platforms
 
@@ -82,7 +83,7 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | Windows, 64-bit | Works | Works | `.exe` and `.msi`, not signed |
 | macOS, Apple silicon and Intel | Works | Works | `.dmg`, not signed |
 | Linux, x86-64 | Works | Works | `.AppImage`, `.deb`, `.rpm` |
-| Android | Planned ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | In progress ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | `.apk`, not usable yet |
+| Android 7 or newer | Works while the app is open | Works | `.apk`, signed with a test key |
 
 The engine and the desktop app are built and tested on Windows, macOS and Linux for every change, the Android app whenever it changes. There are no installers for ARM on Windows and Linux.
 
@@ -90,11 +91,11 @@ The engine and the desktop app are built and tested on Windows, macOS and Linux 
 
 Download the file for your system from the [Releases](https://github.com/TheGuyDangerous/Syncy/releases) page. All releases are test versions. The newest one, v0.0.12-alpha, is older than the design in the picture above. To get that, [build it yourself](#build-it-yourself).
 
-The installers are not signed yet ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)), so Windows and macOS warn you. Only go on when the file comes from the Releases page of this repository.
+The installers are not signed yet ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)), so Windows and macOS warn you. Only go on when the file comes from the Releases page of this repository. Releases after v0.0.12 come with a `SHA256SUMS.txt` to [check it](./RELEASING.md#what-to-know), and with the engine alone (`syncyd`).
 
 **Windows**
 
-1. Run `Syncy_0.1.0_x64-setup.exe`.
+1. Run the file that ends in `x64-setup.exe`.
 2. When Windows shows "Windows protected your PC", choose **More info**, then **Run anyway**.
 
 **macOS**
@@ -109,23 +110,26 @@ The installers are not signed yet ([#113](https://github.com/TheGuyDangerous/Syn
 **Linux**
 
 ```bash
-chmod +x Syncy_0.1.0_amd64.AppImage && ./Syncy_0.1.0_amd64.AppImage
-sudo apt install ./Syncy_0.1.0_amd64.deb
-sudo dnf install ./Syncy-0.1.0-1.x86_64.rpm
+chmod +x Syncy_*_amd64.AppImage && ./Syncy_*_amd64.AppImage
+sudo apt install ./Syncy_*_amd64.deb
+sudo dnf install ./Syncy-*.x86_64.rpm
 ```
 
 One of the three is enough: the AppImage runs anywhere, the others are for Debian or Ubuntu and for Fedora.
 
 **Android**
 
-Do not install the `.apk` yet. It cannot connect to anything. See [#100](https://github.com/TheGuyDangerous/Syncy/issues/100).
+The `.apk` of v0.0.12 cannot connect to anything. The next release brings the app that syncs. Take the file for your processor, `arm64-v8a` on nearly every phone. An update needs a new installation until the app has its own key ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)).
+
+On the first start the app asks for access to all files, because it syncs ordinary folders of the phone. It syncs while it is open.
 
 ### First sync
 
 1. On the first device open **Devices** and copy the invite code.
 2. On the second device choose **Add a friend** and paste the code. Accept the request on the first one.
 3. On the first device add a folder under **Folders**. On the second one it shows up under **Sharing** (**Transfers** in v0.0.12), where you choose a place for it.
-4. For now, turn on **Settings, Network, Internet** on both devices. They then compare their folders every 30 seconds, also at home. This asks your router to open a port. Without it, devices only sync once after the start ([#92](https://github.com/TheGuyDangerous/Syncy/issues/92)).
+   On a phone, tap the device under **Devices** to see its folders.
+4. Devices on the same network now compare their folders every 30 seconds. For a device somewhere else, turn on **Settings, Network, Internet** on both. This asks your router to open a port. v0.0.12 needs it at home too.
 
 How this works over the internet and where it does not: [docs/remote-sync.md](./docs/remote-sync.md).
 
@@ -155,9 +159,9 @@ It is controlled over HTTP on `127.0.0.1:22068` with the token from `data/api-to
 ## How it is built
 
 ```
-Desktop app (Tauri, React)          Android app (Flutter, in progress)
+Desktop app (Tauri, React)          Android app (Flutter)
             |
-            |  HTTP with a token, on this computer only
+            |  HTTP with a token, on this device only
             v
 Engine (Go)
   folders -> index of file parts -> compare with the other device -> fetch parts -> check -> replace

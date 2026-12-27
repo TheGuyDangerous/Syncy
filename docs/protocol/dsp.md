@@ -3,7 +3,7 @@
 > Status: **draft of the target design**. Not all of it is in the code.
 >
 > In the code today: device identity and trust, the framing, `FolderSummary`,
-> `IndexUpdate` with the full file list, `BlockRequest`, `BlockData`, `Error`,
+> `IndexUpdate` with the full file list in one or more parts, `BlockRequest`, `BlockData`, `Error`,
 > the friend messages, and checking of parts and whole files.
 >
 > Not in the code yet: `Hello` and versions ([#101](https://github.com/TheGuyDangerous/Syncy/issues/101)), short digests and lists of
@@ -73,6 +73,14 @@ The decoder enforces a maximum frame length and validates every field before
 allocating or acting on it. Unknown message types are ignored (forward
 compatibility); malformed frames terminate the stream.
 
+An index is sent as several `IndexUpdate`s, the last one with `final` set. A part
+without files only says that the other side is still scanning. A list that ends
+without `final` is an error, never an empty folder. `unsent` names files that the
+sender has but could not read. `waiting` names files that are still being written:
+the other side keeps what it has. A request that cannot be answered gets an `Error`
+frame with the code `not-offered` (the folder) or `failed` (this request); the
+connection stays open. Each side gives up when nothing moves for a minute.
+
 ## Message types (initial set)
 
 | Type            | Direction | Purpose |
@@ -86,7 +94,7 @@ compatibility); malformed frames terminate the stream.
 | `Ping`/`Pong`   | both      | Liveness and latency measurement. |
 | `Error`         | both      | Structured, non‑fatal error notification. |
 | `FriendRequest` | A → B     | Ask an identity‑verified peer to establish mutual trust; carries the sender's ID, name and endpoints. |
-| `FriendResponse`| B → A     | Answer a friend request; `accepted` plus the responder's name and endpoints. |
+| `FriendResponse`| B → A     | Answer a friend request; `accepted` plus the responder's name and endpoints. Between trusted peers either side sends it to share its current endpoints, and gets one back. |
 | `FolderListRequest` | A → B | Ask a **trusted** peer which folders it shares. Empty payload. Untrusted peers are answered with `Error`. |
 | `FolderListResponse`| B → A | The peer's shared folders as `{folders: [{id, label}]}`. A friend accepts one by configuring a local folder with the same `id`; the matching ids pair the folders for sync. |
 
