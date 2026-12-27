@@ -210,6 +210,11 @@ jobs:
           flutter-version: 3.50.4
           channel: stable
 
+      - uses: actions/setup-go@v7
+        with:
+          go-version-file: engine/go.mod
+          cache: false
+
       - run: flutter pub get --enforce-lockfile
 
       - run: |
@@ -225,6 +230,7 @@ jobs:
             cp "build/app/outputs/flutter-apk/app-$abi-release.apk" "$apk"
             "$aapt2" dump badging "$apk" > badging.txt
             grep -E "versionCode='[0-9]+${BUILD: -3}' versionName='$VERSION'" badging.txt
+            unzip -l "$apk" "lib/$abi/libsyncy.so"
             unzip -p "$apk" "lib/$abi/libapp.so" | LC_ALL=C grep -acF "Version $VERSION"
           done
 

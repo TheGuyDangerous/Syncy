@@ -7,6 +7,7 @@ import (
 	"strconv"
 	"time"
 
+	"github.com/TheGuyDangerous/Syncy/engine/internal/netif"
 	"github.com/huin/goupnp/dcps/internetgateway1"
 	"github.com/huin/goupnp/dcps/internetgateway2"
 	"github.com/jackpal/gateway"
@@ -135,7 +136,7 @@ func Endpoint(host string, port int) string {
 }
 
 func LANIPs() ([]string, error) {
-	addrs, err := net.InterfaceAddrs()
+	addrs, err := netif.Addrs()
 	if err != nil {
 		return nil, err
 	}

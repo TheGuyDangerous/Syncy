@@ -74,7 +74,7 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | Live picture of devices and transfers | Planned | [#109](https://github.com/TheGuyDangerous/Syncy/issues/109) |
 | Engine without a window (`syncyd`) | Works | |
 | Command line, service files, Docker image | Planned | [#104](https://github.com/TheGuyDangerous/Syncy/issues/104) |
-| Android app | In progress: screens exist, it does not sync yet | [#100](https://github.com/TheGuyDangerous/Syncy/issues/100), [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) |
+| Android app | In progress: syncs while it is open, not in the background | [#103](https://github.com/TheGuyDangerous/Syncy/issues/103) |
 
 ### Platforms
 
@@ -83,7 +83,7 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | Windows, 64-bit | Works | Works | `.exe` and `.msi`, not signed |
 | macOS, Apple silicon and Intel | Works | Works | `.dmg`, not signed |
 | Linux, x86-64 | Works | Works | `.AppImage`, `.deb`, `.rpm` |
-| Android | Planned ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | In progress ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)) | `.apk`, not usable yet |
+| Android 7 or newer | Works while the app is open | Works | `.apk`, signed with a test key |
 
 The engine and the desktop app are built and tested on Windows, macOS and Linux for every change, the Android app whenever it changes. There are no installers for ARM on Windows and Linux.
 
@@ -119,13 +119,16 @@ One of the three is enough: the AppImage runs anywhere, the others are for Debia
 
 **Android**
 
-Do not install the `.apk` yet. It cannot connect to anything. See [#100](https://github.com/TheGuyDangerous/Syncy/issues/100).
+The `.apk` of v0.0.12 cannot connect to anything. The next release brings the app that syncs. Take the file for your processor, `arm64-v8a` on nearly every phone. An update needs a new installation until the app has its own key ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)).
+
+On the first start the app asks for access to all files, because it syncs ordinary folders of the phone. It syncs while it is open.
 
 ### First sync
 
 1. On the first device open **Devices** and copy the invite code.
 2. On the second device choose **Add a friend** and paste the code. Accept the request on the first one.
 3. On the first device add a folder under **Folders**. On the second one it shows up under **Sharing** (**Transfers** in v0.0.12), where you choose a place for it.
+   On a phone, tap the device under **Devices** to see its folders.
 4. Devices on the same network now compare their folders every 30 seconds. For a device somewhere else, turn on **Settings, Network, Internet** on both. This asks your router to open a port. v0.0.12 needs it at home too.
 
 How this works over the internet and where it does not: [docs/remote-sync.md](./docs/remote-sync.md).
@@ -156,9 +159,9 @@ It is controlled over HTTP on `127.0.0.1:22068` with the token from `data/api-to
 ## How it is built
 
 ```
-Desktop app (Tauri, React)          Android app (Flutter, in progress)
+Desktop app (Tauri, React)          Android app (Flutter)
             |
-            |  HTTP with a token, on this computer only
+            |  HTTP with a token, on this device only
             v
 Engine (Go)
   folders -> index of file parts -> compare with the other device -> fetch parts -> check -> replace

@@ -44,7 +44,9 @@ func (c *Conn) Close() error {
 }
 
 type Listener struct {
-	ln *quic.Listener
+	ln     *quic.Listener
+	quic   *quic.Transport
+	socket *net.UDPConn
 }
 
 func Listen(id *identity.Identity, addr string, auth identity.PeerAuthenticator) (*Listener, error) {
@@ -52,11 +54,21 @@ func Listen(id *identity.Identity, addr string, auth identity.PeerAuthenticator)
 	if err != nil {
 		return nil, err
 	}
-	ln, err := quic.ListenAddr(addr, tlsConf, quicConfig())
+	at, err := net.ResolveUDPAddr("udp", addr)
 	if err != nil {
 		return nil, err
 	}
-	return &Listener{ln: ln}, nil
+	socket, err := net.ListenUDP("udp", at)
+	if err != nil {
+		return nil, err
+	}
+	tr := &quic.Transport{Conn: socket}
+	ln, err := tr.Listen(tlsConf, quicConfig())
+	if err != nil {
+		_ = socket.Close()
+		return nil, err
+	}
+	return &Listener{ln: ln, quic: tr, socket: socket}, nil
 }
 
 func (l *Listener) Addr() net.Addr { return l.ln.Addr() }
@@ -69,7 +81,9 @@ func (l *Listener) Accept(ctx context.Context) (*Conn, error) {
 	return wrap(qc)
 }
 
-func (l *Listener) Close() error { return l.ln.Close() }
+func (l *Listener) Close() error {
+	return errors.Join(l.ln.Close(), l.quic.Close(), l.socket.Close())
+}
 
 func Dial(ctx context.Context, id *identity.Identity, addr string, auth identity.PeerAuthenticator) (*Conn, error) {
 	tlsConf, err := id.ClientTLSConfig(auth)

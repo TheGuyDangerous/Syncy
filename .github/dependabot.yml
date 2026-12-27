@@ -8,6 +8,8 @@ updates:
     groups:
       go-dependencies:
         patterns: ["*"]
+    ignore:
+      - dependency-name: modernc.org/libc
 
   - package-ecosystem: npm
     directory: /desktop

@@ -8,6 +8,8 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- **The Android app syncs.** It carries the engine, pairs by invite code or QR code
+  and keeps the folders you choose in sync while it is open.
 - The desktop app shows whether your files are up to date. The Dashboard counts
   down the files and the size that are left, says when the last sync was, and
   names the folder and the reason when a sync fails. The line below your name

@@ -29,7 +29,7 @@ When a build or a check fails, nothing is published. Repeat the failed jobs, or 
 - **Tag.** `v0.2.0`, `v0.2.0-alpha` or `v0.2.0-alpha.1`, on a commit of `main`. With a `-` in it the release is marked as a pre-release.
 - **Version.** It comes from the tag and is the same in all file names, the desktop app, the engine and the Android app. The numbers in `tauri.conf.json`, `Cargo.toml`, `package.json` and `pubspec.yaml` only count for builds without a tag.
 - **First number.** All installers up to v0.0.12 call themselves 0.1.0, so the next tag has to be higher than that. Otherwise the update looks like a step back.
-- **Android.** The version code counts the commits on `main` and so rises with every release. The APKs have no permanent key yet, so an update needs a new installation ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)).
+- **Android.** Each APK holds the engine for its processor. The version code counts the commits on `main` and so rises with every release. The APKs have no permanent key yet, so an update needs a new installation ([#112](https://github.com/TheGuyDangerous/Syncy/issues/112)).
 - **Checksums.** `SHA256SUMS.txt` lists all files. Check a download with `shasum -a 256 -c --ignore-missing SHA256SUMS.txt`.
 - **Not there yet.** Signed installers ([#113](https://github.com/TheGuyDangerous/Syncy/issues/113)).
 

@@ -1,6 +1,7 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/syncy_colors.dart';
+import '../theme/syncy_text.dart';
 
 class EmptyState extends StatelessWidget {
   const EmptyState({
