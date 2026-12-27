@@ -19,7 +19,7 @@ export function AssistantSection({ assistant }: { assistant: Assistant }) {
       <Group>
         <SettingRow
           title="AI assistant"
-          hint="Bring your own provider to explain conflicts. Off by default. Your key stays on this device and is used only when this is on."
+          hint="Bring your own provider to explain conflicts and logs. Off by default. Your key stays on this device and is used only when this is on."
           hintId={hintId}
           control={
             <Switch

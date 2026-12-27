@@ -1,0 +1,45 @@
+.log-line {
+  display: grid;
+  grid-template-columns: minmax(80px, auto) minmax(0, 1fr);
+  column-gap: var(--s-4);
+  padding: var(--s-2) var(--s-4);
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.log-line + .log-line {
+  border-top: 1px solid var(--line);
+}
+
+.log-line time {
+  color: var(--text-3);
+  font-variant-numeric: tabular-nums;
+}
+
+.log-text {
+  overflow-wrap: anywhere;
+  -webkit-user-select: text;
+  user-select: text;
+}
+
+.log-message {
+  font-weight: 500;
+}
+
+.log-level {
+  margin-right: var(--s-2);
+  color: var(--text-2);
+}
+
+.log-level--error {
+  color: var(--danger);
+}
+
+.log-detail {
+  font-family: var(--mono);
+  color: var(--text-2);
+}
+
+.logs-explain {
+  min-width: 164px;
+}

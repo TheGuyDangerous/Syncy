@@ -1,10 +1,10 @@
-import { useState } from "react";
+import { Explanation } from "../../components/Explanation";
 import { Icon } from "../../components/Icon";
 import { Row } from "../../components/List";
 import { PathText } from "../../components/PathText";
-import { api, errorMessage, type Conflict, type Folder } from "../../lib/api";
+import { api, type Conflict, type Folder } from "../../lib/api";
+import { useAnswer } from "../../lib/useAnswer";
 import { describe } from "./describe";
-import { Explanation, type Answer, type NumberedAnswer } from "./Explanation";
 
 export function ConflictRow({
   conflict,
@@ -15,27 +15,10 @@ export function ConflictRow({
   folder?: Folder;
   onOpenSettings: () => void;
 }) {
-  const [busy, setBusy] = useState(false);
-  const [answer, setAnswer] = useState<NumberedAnswer | null>(null);
+  const { busy, answer, ask } = useAnswer(() =>
+    api.explainConflict({ folder: conflict.folder_id, path: conflict.path }),
+  );
   const about = describe(conflict, folder);
-
-  async function explain() {
-    if (busy) return;
-    setBusy(true);
-    const show = (next: Answer) => setAnswer((old) => ({ ...next, id: (old?.id ?? 0) + 1 }));
-    try {
-      const { text } = await api.explainConflict({
-        folder: conflict.folder_id,
-        path: conflict.path,
-      });
-      show({ kind: "text", text });
-    } catch (e) {
-      const text = errorMessage(e);
-      show(text.includes("disabled") ? { kind: "off" } : { kind: "error", text });
-    } finally {
-      setBusy(false);
-    }
-  }
 
   return (
     <Row
@@ -63,7 +46,7 @@ export function ConflictRow({
         <button
           type="button"
           className="btn btn--sm conflicts-explain"
-          onClick={() => void explain()}
+          onClick={() => void ask()}
           aria-disabled={busy || undefined}
           aria-label={`${busy ? "Explaining…" : "Explain"} ${about.name}`}
         >
@@ -71,7 +54,13 @@ export function ConflictRow({
           {busy ? "Explaining…" : "Explain"}
         </button>
       }
-      below={<Explanation answer={answer} onOpenSettings={onOpenSettings} />}
+      below={
+        <Explanation
+          answer={answer}
+          failed="Couldn't explain this conflict"
+          onOpenSettings={onOpenSettings}
+        />
+      }
     />
   );
 }
