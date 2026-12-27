@@ -7,7 +7,6 @@ import (
 	"strings"
 	"testing"
 
-	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/logfile"
 )
 
@@ -26,8 +25,7 @@ func TestLogHasTheReasonOfAFailedSyncAndNothingSecret(t *testing.T) {
 	a.write(t, "notes.txt", "private words here")
 	b.write(t, "notes.txt", "private words there")
 	a.pull(t, b)
-	a.dir = filepath.Join(t.TempDir(), "gone")
-	a.setFolder(t, core.SendReceive, false)
+	a.loseFolder(t)
 	a.pull(t, b)
 	a.record.Flush()
 
