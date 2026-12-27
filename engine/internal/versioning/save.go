@@ -15,7 +15,9 @@ import (
 
 const leftoverAge = time.Hour
 
-func saveCopy(src, dst string, modTime time.Time) (err error) {
+var errChanged = errors.New("the file changed while its earlier version was saved")
+
+func saveCopy(src, dst string, before os.FileInfo) (err error) {
 	in, err := os.Open(src)
 	if err != nil {
 		return err
@@ -36,13 +38,20 @@ func saveCopy(src, dst string, modTime time.Time) (err error) {
 	if _, err := io.Copy(tmp, in); err != nil {
 		return err
 	}
+	after, err := in.Stat()
+	if err != nil {
+		return err
+	}
+	if after.Size() != before.Size() || !after.ModTime().Equal(before.ModTime()) {
+		return errChanged
+	}
 	if err := tmp.Sync(); err != nil {
 		return err
 	}
 	if err := tmp.Close(); err != nil {
 		return err
 	}
-	_ = os.Chtimes(tmpName, modTime, modTime)
+	_ = os.Chtimes(tmpName, before.ModTime(), before.ModTime())
 	return os.Rename(tmpName, dst)
 }
 

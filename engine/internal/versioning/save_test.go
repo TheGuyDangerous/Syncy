@@ -1,7 +1,9 @@
 package versioning
 
 import (
+	"errors"
 	"os"
+	"path/filepath"
 	"strings"
 	"testing"
 	"time"
@@ -78,5 +80,22 @@ func TestTooLongNameIsReported(t *testing.T) {
 	}
 	if got := names(t, s.dir); len(got) != 1 {
 		t.Errorf("files in the versions folder: %v", got)
+	}
+}
+
+func TestFileChangedWhileSavingLeavesNoCopy(t *testing.T) {
+	_, root := newStore(t, 0)
+	src := filepath.Join(root, "a.txt")
+	writeAt(t, root, "a.txt", []byte("before"), firstEdit)
+	before, err := os.Stat(src)
+	if err != nil {
+		t.Fatalf("Stat: %v", err)
+	}
+	writeAt(t, root, "a.txt", []byte("after!"), firstEdit.Add(time.Second))
+	if err := saveCopy(src, filepath.Join(root, "copy.txt"), before); !errors.Is(err, errChanged) {
+		t.Errorf("got %v, want %v", err, errChanged)
+	}
+	if got := names(t, root); len(got) != 1 {
+		t.Errorf("files in the folder: %v", got)
 	}
 }

@@ -53,7 +53,7 @@ func (s *Store) Archive(root, relPath string) error {
 		return err
 	}
 	sweep(dir)
-	if err := saveCopy(src, dst, info.ModTime()); err != nil {
+	if err := saveCopy(src, dst, info); err != nil {
 		return err
 	}
 	return s.prune(relPath)
