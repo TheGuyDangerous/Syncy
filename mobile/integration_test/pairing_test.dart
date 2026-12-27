@@ -51,6 +51,13 @@ void main() {
     expect(arrived.readAsStringSync().trim(), 'from the desktop');
     await waitForText(tester, 'Up to date');
     await waitFor(tester, desktopIsUpToDate);
+
+    File('${notes.path}/seen.txt').writeAsStringSync('edit it now');
+    await waitFor(tester, () async {
+      return arrived.readAsStringSync().trim() == 'edited on the desktop';
+    });
+    final kept = Directory('${notes.path}/.syncy-versions').listSync().single;
+    expect(File(kept.path).readAsStringSync().trim(), 'from the desktop');
   }, timeout: const Timeout(Duration(minutes: 10)));
 
   testWidgets('the access token stays and is stored sealed', (tester) async {

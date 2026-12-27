@@ -24,6 +24,11 @@ until adb shell appops get "$app" MANAGE_EXTERNAL_STORAGE 2> /dev/null | grep -q
   sleep 2
 done &
 
+{
+  until [ -e "$work/notes/seen.txt" ]; do sleep 1; done
+  echo "edited on the desktop" > "$work/notes/from desktop.txt"
+} &
+
 flutter test integration_test \
   --dart-define "DESKTOP_TOKEN=$(cat "$work/data/api-token")" \
   --dart-define "DESKTOP_FOLDER=$work/notes" || {
