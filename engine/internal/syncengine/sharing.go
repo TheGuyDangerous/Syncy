@@ -12,6 +12,9 @@ var ErrNotReceiving = errors.New("syncengine: this folder does not take changes 
 
 func (e *Engine) ScanFolder(f core.Folder) (session.Folder, error) {
 	idx, err := e.scan(f.Path)
+	if err == nil {
+		err = e.checkMark(f)
+	}
 	if err != nil {
 		err = fmt.Errorf("cannot read the folder: %w", err)
 	}
@@ -24,5 +27,5 @@ func (e *Engine) ScanFolder(f core.Folder) (session.Folder, error) {
 
 func (e *Engine) receives(folderID string) bool {
 	f, err := e.store.GetFolder(folderID)
-	return err == nil && f.Receives()
+	return err == nil && f.Receives() && e.checkMark(f) == nil
 }

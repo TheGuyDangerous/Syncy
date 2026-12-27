@@ -19,14 +19,14 @@ func TestLocal(t *testing.T) {
 }
 
 func TestSyncable(t *testing.T) {
-	for _, p := range []string{"a.txt", "sub/.syncy-versions/a", ".syncy-versions-notes.txt", "a/..b"} {
+	for _, p := range []string{"a.txt", "sub/.syncy-versions/a", ".syncy-versions-notes.txt", "my.syncy-folder", ".syncy-folder.txt", "a/..b"} {
 		if !Syncable(p) {
 			t.Errorf("Syncable(%q) = false, want true", p)
 		}
 	}
 	for _, p := range []string{
 		"", ".", "../a", "/a", "a//b", "./a", "a/../.syncy-versions/x",
-		".syncy-versions", ".syncy-versions/a", ".SYNCY-Versions/a", ".syncy-versions./a",
+		".syncy-folder", "sub/.syncy-folder", ".Syncy-Folder. ", ".syncy-versions", ".syncy-versions/a", ".SYNCY-Versions/a", ".syncy-versions./a",
 		"doc.txt.syncy-tmp", "sub/.syncy-1.Syncy-Tmp", "x.syncy-tmp/a",
 	} {
 		if Syncable(p) {
