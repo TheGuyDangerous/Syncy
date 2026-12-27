@@ -36,7 +36,7 @@ func TestLogHasTheReasonOfAFailedSyncAndNothingSecret(t *testing.T) {
 		t.Fatal(err)
 	}
 	text := string(raw)
-	for _, want := range []string{"device connected", "both versions of a file were kept", "sync finished", "folder cannot be synced", a.dir} {
+	for _, want := range []string{"device connected", "both versions of a file were kept", "sync finished", "folder cannot be synced", "cannot read the folder", "gone"} {
 		if !strings.Contains(text, want) {
 			t.Errorf("log has no %q:\n%s", want, text)
 		}
