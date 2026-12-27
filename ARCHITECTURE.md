@@ -64,8 +64,8 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | Table | Content |
 | --- | --- |
 | `devices` | Known devices: ID, name, trusted or not, addresses, last seen. |
-| `folders` | Shared folders: ID, name, path, direction, paused. |
-| `agreed` | For each file and each other device: the hash of the version last seen there, and the time of the file here and there. The time here is set only when this device had the same content. Forgotten when the folder gets another path and when the folder or the device is removed. |
+| `folders` | Shared folders: ID, name, path, direction, paused, and the mark that the folder on the disk must have. |
+| `agreed` | For each file and each other device: the hash of the version last seen there, and the time of the file here and there. The time here is set only when this device had the same content. Forgotten when the folder gets another path or another mark, and when the folder or the device is removed. |
 | `friend_requests` | Requests that wait for an answer. |
 | `settings` | Settings of the engine. |
 | `queue` | Not used. It will be removed ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)). |
@@ -77,7 +77,7 @@ There is no table for the files yet. The engine reads and hashes the folder in e
 ## One sync round
 
 1. The daemon connects to each trusted device every 30 seconds, and at once when it shows up on the local network. After failures it waits up to four minutes. It uses the addresses found with mDNS and the saved ones. Saved addresses outside its own networks need the Internet setting. Both devices then tell each other their current addresses.
-2. Both devices read their folder and build the list of files with the hash of each part. A file that is still being written is only named as waiting, see below.
+2. Both devices read their folder and build the list of files with the hash of each part. A file that is still being written is only named as waiting, see below. If the folder does not have its mark (`.syncy-folder`), it is not the one that was added, for example because its drive is away. Then the round stops for this folder.
 3. The device that connected asks for the list of the other one and compares.
 4. A file that differs is compared with what was agreed with this device before. The hash and the time must both be the same to count as unchanged. Unchanged there: keep the own file. Unchanged here: take the other one. Changed on both sides, or nothing agreed yet: store the other version as a conflict copy.
 5. It fetches the parts it does not have, one file after the other, and checks each part.

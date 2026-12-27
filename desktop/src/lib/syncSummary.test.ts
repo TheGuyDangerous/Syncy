@@ -40,7 +40,7 @@ it("says once what went wrong for the same reason", () => {
   const failed = { state: "failed", last_error: "lost" } as const;
   const all = [sync(failed), sync({ ...failed, device_id: "PC" }), sync({ ...failed, folder_id: "Music" })];
   expect(sum(all).failures).toEqual([
-    { error: "lost", folders: ["Photos", "Music"], devices: ["NAS", "PC"] },
+    { error: "lost", ids: ["Photos", "Music"], folders: ["Photos", "Music"], devices: ["NAS", "PC"] },
   ]);
 });
 

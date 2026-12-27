@@ -186,6 +186,12 @@ reaches its first release.
   it leaves no conflict copies and does not push out earlier versions. Until it
   is complete the app says which file it waits for. A file that never rests,
   such as a log, is sent about every ten minutes.
+- **A drive that was away no longer brings old files back.** Each folder gets a small
+  hidden file, `.syncy-folder`. If it is missing, because only the empty folder of
+  the drive is left or another drive is in its place, nothing is sent or taken and
+  the app says why. Sync goes on by itself when the drive is back. If you emptied
+  or replaced the folder on purpose, press "This is the right folder" on the
+  Dashboard. Existing folders with files get the hidden file at the first start.
 - **Good earlier versions stay.** A full disk, an engine that was stopped while it
   saved a copy, or a file that could not be replaced left broken or repeated
   copies, and they pushed out the good ones. A copy now counts only when it is

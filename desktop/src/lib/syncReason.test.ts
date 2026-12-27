@@ -14,6 +14,10 @@ it.each([
     "cannot read the folder: open /a/b: permission denied",
     "Syncy isn't allowed to read everything in this folder.",
   ],
+  [
+    "cannot read the folder: /Volumes/Photos is not the folder that was added, it is empty or was replaced",
+    "This is not the folder you added, or it was emptied. If its drive is away, connect it and Syncy goes on by itself.",
+  ],
   ["lost the connection to the device: timeout: no recent network activity", "The connection was lost."],
   ["write /a/.part: no space left on device", "The disk is full."],
   [
