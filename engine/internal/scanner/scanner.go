@@ -22,6 +22,7 @@ type Scanner struct {
 	chunker  *chunker.Chunker
 	skip     func(relPath string, d fs.DirEntry) bool
 	settling *Settling
+	memory   Memory
 }
 
 type Option func(*Scanner)
