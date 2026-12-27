@@ -7,6 +7,26 @@ reaches its first release.
 
 ## [Unreleased]
 
+## [0.2.0-alpha] - 2026-12-27
+
+An early version for trying out. **Keep another copy of your files.**
+
+**New since 0.0.12**
+- A saved file is on your other devices after a few seconds
+- The Dashboard shows what is syncing, what is left and what went wrong
+- Earlier versions of a file can be restored in the app
+- Pause, rename and change the direction of a folder
+- History and Logs are filled
+- The Android app syncs while it is open
+- Many faults that could bring back an old file or stop a sync are fixed
+
+**Good to know**
+- Install it on all your devices. Older versions work with it, but slowly, and they keep their old faults.
+- Files that you delete or rename come back from the other device (#105).
+- With three or more devices, one that was away for long can bring back old files (#101).
+- The Mac and Windows apps are not signed yet, so the system warns you at the first start (#113).
+- If Android refuses the update, remove the old app first (#112).
+
 ### Added
 - **Files sync when they are saved.** Folders are watched, and a saved file is on the
   other devices of the network after a few seconds instead of up to 30. The regular
