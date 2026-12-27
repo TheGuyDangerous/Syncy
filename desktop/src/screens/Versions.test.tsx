@@ -33,12 +33,12 @@ async function choose(user: ReturnType<typeof userEvent.setup>, name: string) {
   await user.click(screen.getByRole("option", { name }));
 }
 
-it("asks for a folder and a file, then lists the newest version first", async () => {
+it("asks for a folder and a file, then lists the versions in the order of the engine", async () => {
   const call = vi
     .spyOn(api, "versions")
     .mockResolvedValue([
-      version("20260301-070000", "2026-03-01T07:00:00Z", 512),
-      version("20260318-091500", "2026-03-18T09:15:00Z", 2048),
+      version("20260318-091500-010", "2026-03-01T07:00:00Z", 2048),
+      version("20260318-091500-02", "2026-03-18T09:15:00Z", 512),
     ]);
   render(<Versions />);
   const user = userEvent.setup();
