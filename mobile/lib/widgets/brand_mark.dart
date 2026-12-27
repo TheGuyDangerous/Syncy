@@ -1,6 +1,6 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/syncy_colors.dart';
 
 class BrandMark extends StatelessWidget {
   const BrandMark({super.key, this.size = 40});

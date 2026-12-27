@@ -1,8 +1,8 @@
 # Remote sync — friends over the internet
 
 > Status: **experimental (alpha)**. In the engine and in the desktop app: invite
-> codes under Devices, the switch under Settings, Network. The Android app does
-> not have it.
+> codes under Devices, the switch under Settings, Network. The Android app
+> pairs by invite code, but has no switch for the internet yet.
 
 Syncy devices have always found each other on the local network via mDNS. Remote
 sync extends this so two devices on *different* networks can pair and sync —

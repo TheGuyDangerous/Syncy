@@ -28,7 +28,7 @@ Branch from `main`, open a pull request into `main`.
 | --- | --- |
 | `engine/` | Go 1.26.2 or newer |
 | `desktop/` | Go as above, Rust (stable), Node 22.22.2+, 24.15+ or 26+, and the [Tauri packages for your system](https://tauri.app/start/prerequisites/) |
-| `mobile/` | Flutter 3.50.4, Java 17 and the Android SDK |
+| `mobile/` | Go as above, Flutter 3.50.4, Java 17 and the Android SDK with the NDK |
 
 ## Engine
 
@@ -71,7 +71,7 @@ flutter test
 flutter build apk --release --split-per-abi
 ```
 
-CI runs the same steps when something in `mobile/` changes.
+CI runs the same steps when something in `mobile/` or `engine/` changes. It also starts an emulator and lets the app pair and sync with a real engine: `mobile/integration_test/run.sh`. That script changes network settings of the computer, so run it on a throwaway Linux machine only.
 
 ## Commits
 

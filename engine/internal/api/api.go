@@ -50,6 +50,7 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("DELETE /folders/{id}", s.handleRemoveFolder)
 	s.mux.HandleFunc("POST /folders/{id}/confirm", s.handleConfirmFolder)
 	s.mux.HandleFunc("GET /folders/{id}/versions", s.handleVersions)
+	s.mux.HandleFunc("POST /folders/{id}/versions/restore", s.handleRestoreVersion)
 	s.mux.HandleFunc("GET /devices", s.handleListDevices)
 	s.mux.HandleFunc("POST /devices", s.handleAddDevice)
 	s.mux.HandleFunc("DELETE /devices/{id}", s.handleRemoveDevice)
@@ -123,15 +124,6 @@ func (s *Server) handleRemoveFolder(w http.ResponseWriter, r *http.Request) {
 		return
 	}
 	w.WriteHeader(http.StatusNoContent)
-}
-
-func (s *Server) handleVersions(w http.ResponseWriter, r *http.Request) {
-	versions, err := s.engine.FolderVersions(r.PathValue("id"), r.URL.Query().Get("path"))
-	if err != nil {
-		writeError(w, http.StatusNotFound, err.Error())
-		return
-	}
-	writeJSON(w, http.StatusOK, versions)
 }
 
 func (s *Server) handleListDevices(w http.ResponseWriter, _ *http.Request) {

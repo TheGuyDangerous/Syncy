@@ -36,6 +36,9 @@ type Config struct {
 	DataDir    string
 	ListenAddr string
 	APIAddr    string
+	Token      string
+	DeviceName string
+	Ready      func(api net.Addr)
 }
 
 type Daemon struct {
@@ -85,17 +88,21 @@ func New(cfg Config) (*Daemon, error) {
 	if err != nil {
 		return nil, err
 	}
-	token, err := loadOrCreateToken(filepath.Join(cfg.DataDir, "api-token"))
-	if err != nil {
-		_ = store.Close()
-		return nil, err
+	token := cfg.Token
+	if token == "" {
+		if token, err = loadOrCreateToken(filepath.Join(cfg.DataDir, "api-token")); err != nil {
+			_ = store.Close()
+			return nil, err
+		}
 	}
+	engine := syncengine.New(id, store)
+	engine.SetDeviceName(cfg.DeviceName)
 
 	return &Daemon{
 		cfg:    cfg,
 		id:     id,
 		store:  store,
-		engine: syncengine.New(id, store),
+		engine: engine,
 		token:  token,
 
 		strangerLimit: untrustedIdleTimeout,
@@ -128,6 +135,9 @@ func (d *Daemon) Run(ctx context.Context) error {
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	go func() { _ = httpSrv.Serve(apiLn) }()
+	if d.cfg.Ready != nil {
+		d.cfg.Ready(apiLn.Addr())
+	}
 	defer func() {
 		shutdownCtx, cancel := context.WithTimeout(context.Background(), 5*time.Second)
 		defer cancel()
@@ -141,11 +151,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 		return nil
 	}
 	defer ln.Close()
-
 	d.setListenAddr(ln.Addr())
-	go d.acceptLoop(ctx, ln)
 
 	var running sync.WaitGroup
+	running.Go(func() { d.acceptLoop(ctx, ln) })
 	running.Go(d.engine.MarkFolders)
 	running.Go(func() { d.keepPortMapped(ctx) })
 	running.Go(func() { (&contacts{Daemon: d}).run(ctx) })
@@ -180,6 +189,8 @@ func (d *Daemon) trusted(id core.DeviceID) bool {
 }
 
 func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
+	var open sync.WaitGroup
+	defer open.Wait()
 	for {
 		conn, err := ln.Accept(ctx)
 		if err != nil {
@@ -188,12 +199,13 @@ func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
 			}
 			return
 		}
-		go d.serveConn(ctx, conn)
+		open.Go(func() { d.serveConn(ctx, conn) })
 	}
 }
 
 func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 	defer conn.Close()
+	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
 	if d.trusted(conn.Peer()) {
 		d.peers.reached(conn.Peer())
 		d.serveTrusted(ctx, conn)

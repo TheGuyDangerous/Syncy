@@ -31,11 +31,6 @@ func (p *puller) install(tmpName, target string, want hashing.Hash, known *scann
 	if err := p.check(target, want, known); err != nil {
 		return err
 	}
-	if known != nil {
-		if err := p.unchanged(target, known.Hash); err != nil {
-			return err
-		}
-	}
 	if p.versions != nil && known != nil {
 		if err := p.versions.Archive(p.root.Name(), target); err != nil {
 			return err
@@ -70,9 +65,12 @@ func (p *puller) check(target string, want hashing.Hash, known *scanner.FileInfo
 	return errChanged
 }
 
-func (p *puller) unchanged(target string, known hashing.Hash) error {
+func (p *puller) unchanged(target string, known *scanner.FileInfo) error {
+	if known == nil {
+		return nil
+	}
 	sum, err := p.contentOf(target)
-	if err == nil && sum != known {
+	if err == nil && sum != known.Hash {
 		p.local.Outdated(target)
 		return errChanged
 	}

@@ -6,8 +6,10 @@ Work goes in waves. Issues of one wave touch different files and can be built si
 
 ## Already there
 
-- Engine: pairing by invite code, encrypted direct connection, sending only changed parts, checked files, kept old versions, conflict copies, local control API, background service.
+- Engine: pairing by invite code, encrypted direct connection, sending only changed parts, checked files, conflict copies, local control API, background service.
 - Devices on the same network are found by themselves and compare their folders every 30 seconds.
+- Android app that carries the engine and syncs while it is open.
+- Earlier versions of a file are kept and can be restored in the desktop app.
 - Desktop app for Windows, macOS and Linux with a tray and light and dark themes. Quit also stops the engine.
 - AI assistant with your own key that explains conflicts.
 - Builds and tests on three systems. One tag builds the installers, the engine alone and the Android app, with version numbers and checksums.

@@ -1,8 +1,14 @@
 import 'package:material_ui/material_ui.dart';
 
-import '../theme/app_theme.dart';
+import '../theme/syncy_colors.dart';
+import 'brand_button_label.dart';
 
 class BrandButton extends StatelessWidget {
+  final String label;
+  final VoidCallback? onPressed;
+  final bool loading;
+  final IconData? icon;
+
   const BrandButton({
     super.key,
     required this.label,
@@ -11,62 +17,29 @@ class BrandButton extends StatelessWidget {
     this.icon,
   });
 
-  final String label;
-  final VoidCallback? onPressed;
-  final bool loading;
-  final IconData? icon;
-
   @override
   Widget build(BuildContext context) {
-    final enabled = onPressed != null && !loading;
+    final isEnabled = onPressed != null && !loading;
+
     return Opacity(
-      opacity: enabled ? 1 : 0.55,
+      opacity: isEnabled ? 1 : 0.55,
       child: Material(
         color: Colors.transparent,
         child: InkWell(
-          onTap: enabled ? onPressed : null,
+          onTap: isEnabled ? onPressed : null,
           borderRadius: BorderRadius.circular(14),
           child: Ink(
+            height: 54,
             decoration: BoxDecoration(
               gradient: SyncyColors.brandGradient,
               borderRadius: BorderRadius.circular(14),
-              boxShadow: const [
-                BoxShadow(
-                  color: SyncyColors.accentGlow,
-                  blurRadius: 20,
-                  offset: Offset(0, 8),
-                ),
-              ],
             ),
-            child: Container(
-              height: 54,
-              alignment: Alignment.center,
-              child: loading
-                  ? const SizedBox(
-                      width: 22,
-                      height: 22,
-                      child: CircularProgressIndicator(
-                        strokeWidth: 2.4,
-                        color: Colors.white,
-                      ),
-                    )
-                  : Row(
-                      mainAxisSize: MainAxisSize.min,
-                      children: [
-                        if (icon != null) ...[
-                          Icon(icon, color: Colors.white, size: 20),
-                          const SizedBox(width: 10),
-                        ],
-                        Text(
-                          label,
-                          style: const TextStyle(
-                            color: Colors.white,
-                            fontSize: 16,
-                            fontWeight: FontWeight.w600,
-                          ),
-                        ),
-                      ],
-                    ),
+            child: Center(
+              child: BrandButtonLabel(
+                label: label,
+                loading: loading,
+                icon: icon,
+              ),
             ),
           ),
         ),
