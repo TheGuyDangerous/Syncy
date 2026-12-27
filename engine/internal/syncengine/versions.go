@@ -24,7 +24,15 @@ func (e *Engine) FolderVersions(folderID, relPath string) ([]versioning.Version,
 	if err != nil {
 		return nil, err
 	}
-	return versionsOf(folder).Versions(relPath)
+	store := versionsOf(folder)
+	listed, err := store.Listed(relPath)
+	if errors.Is(err, versioning.ErrNoVersion) {
+		return nil, nil
+	}
+	if err != nil {
+		return nil, err
+	}
+	return store.Versions(listed)
 }
 
 func (e *Engine) FilesWithVersions(folderID string) ([]versioning.File, error) {

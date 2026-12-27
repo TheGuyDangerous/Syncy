@@ -88,6 +88,9 @@ func TestVersionRoutesRefuse(t *testing.T) {
 			t.Errorf("%s %s %s: %d %s, want %d", c.method, c.path, c.body, rec.Code, rec.Body, c.code)
 		}
 	}
+	if list := ask[[]versioning.Version](t, s, "GET", versionsRoute+"?path=other.txt", nil); len(list) != 0 {
+		t.Errorf("versions of an unknown file: %+v", list)
+	}
 	if err := os.RemoveAll(dir); err != nil {
 		t.Fatal(err)
 	}
