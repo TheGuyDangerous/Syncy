@@ -50,6 +50,19 @@ func TestHistoryNamesFileFolderAndDeviceAfterARestart(t *testing.T) {
 	}
 }
 
+func TestARestoredFileIsInTheHistory(t *testing.T) {
+	devices := startDevices(t, 2)
+	a, b := devices[0], devices[1]
+	b.write(t, "notes/a.txt", "first")
+	a.pull(t, b)
+	b.write(t, "notes/a.txt", "second")
+	a.pull(t, b)
+	a.restore(t, "notes/a.txt", 0)
+	if e := a.wantHistory(t, metadata.HistoryRestored); e.Path != "notes/a.txt" || e.FolderID != sharedFolder {
+		t.Errorf("restored = %+v", e)
+	}
+}
+
 func TestHistoryKeepsTheReasonOfAFailedSync(t *testing.T) {
 	devices := startDevices(t, 2)
 	a, b := devices[0], devices[1]
