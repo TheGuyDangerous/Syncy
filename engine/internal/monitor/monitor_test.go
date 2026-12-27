@@ -35,6 +35,7 @@ func TestUnfinishedFileIsToldWhenItIsComplete(t *testing.T) {
 func TestALargeFolderIsNotReadAllTheTime(t *testing.T) {
 	for took, want := range map[time.Duration]time.Duration{
 		10 * time.Millisecond:   shortestPause,
+		500 * time.Millisecond:  4500 * time.Millisecond,
 		2500 * time.Millisecond: 4500 * time.Millisecond,
 		time.Hour:               longestPause,
 	} {

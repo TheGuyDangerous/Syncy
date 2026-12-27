@@ -86,8 +86,10 @@ func (m *Monitor) news(idx *scanner.Index) bool {
 }
 
 func pauseAfter(took time.Duration) time.Duration {
-	reading := took - scanner.DefaultPatience().Quiet
-	return min(max(shortestPause, pauseShare*reading), longestPause)
+	if quiet := scanner.DefaultPatience().Quiet; took >= quiet {
+		took -= quiet
+	}
+	return min(max(shortestPause, pauseShare*took), longestPause)
 }
 
 func rest(ctx context.Context, pause time.Duration) {
