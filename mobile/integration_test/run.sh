@@ -9,11 +9,12 @@ cd "$(dirname "$0")/.."
 mkdir "$work/notes"
 echo "from the desktop" > "$work/notes/from desktop.txt"
 (cd ../engine && go build -o "$work/syncyd" ./cmd/syncyd)
-"$work/syncyd" -data-dir "$work/data" -listen 127.0.0.1:23901 -api 127.0.0.1:23902 &
-until [ -s "$work/data/api-token" ]; do sleep 1; done
-
+sudo ip address add 10.0.2.2/32 dev lo
 sudo ip address add 10.0.2.15/32 dev lo
 sudo iptables -t nat -A OUTPUT -p udp -d 10.0.2.15 --dport 22067 -j REDIRECT
+"$work/syncyd" -data-dir "$work/data" -listen :23901 -api 127.0.0.1:23902 &
+until [ -s "$work/data/api-token" ]; do sleep 1; done
+
 adb emu redir add udp:22067:22067
 adb shell svc wifi disable
 
@@ -25,7 +26,7 @@ done &
 flutter test integration_test \
   --dart-define "DESKTOP_TOKEN=$(cat "$work/data/api-token")" \
   --dart-define "DESKTOP_FOLDER=$work/notes" || {
-  adb logcat -d | grep -iE "syncy|flutter|AndroidRuntime|DEBUG|libc|GoLog" | tail -200
+  adb logcat -d | grep -E "sannidhya|flutter|AndroidRuntime| F DEBUG" | tail -100
   exit 1
 }
 

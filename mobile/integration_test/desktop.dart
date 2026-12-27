@@ -1,22 +1,12 @@
-import 'dart:convert';
-
 import 'package:syncy/services/engine_client.dart';
 
-const _host = '10.0.2.2';
-const _codeStart = 'SYNCY1-';
-
 final _desktop = EngineClient(
-  baseUrl: 'http://$_host:23902',
+  baseUrl: 'http://10.0.2.2:23902',
   token: const String.fromEnvironment('DESKTOP_TOKEN'),
 );
 
 Future<String> desktopCode() async {
-  final code = (await _desktop.object('/invite'))['code'] as String;
-  final packed = base64Url.normalize(code.substring(_codeStart.length));
-  final content = jsonDecode(utf8.decode(base64Url.decode(packed)));
-  content['eps'] = ['$_host:23901'];
-  final bytes = utf8.encode(jsonEncode(content));
-  return _codeStart + base64Url.encode(bytes).replaceAll('=', '');
+  return (await _desktop.object('/invite'))['code'] as String;
 }
 
 Future<void> acceptOnDesktop() async {
