@@ -151,11 +151,10 @@ func (d *Daemon) Run(ctx context.Context) error {
 		return nil
 	}
 	defer ln.Close()
-
 	d.setListenAddr(ln.Addr())
-	go d.acceptLoop(ctx, ln)
 
 	var running sync.WaitGroup
+	running.Go(func() { d.acceptLoop(ctx, ln) })
 	running.Go(d.engine.MarkFolders)
 	running.Go(func() { d.keepPortMapped(ctx) })
 	running.Go(func() { (&contacts{Daemon: d}).run(ctx) })
@@ -190,6 +189,8 @@ func (d *Daemon) trusted(id core.DeviceID) bool {
 }
 
 func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
+	var open sync.WaitGroup
+	defer open.Wait()
 	for {
 		conn, err := ln.Accept(ctx)
 		if err != nil {
@@ -198,12 +199,13 @@ func (d *Daemon) acceptLoop(ctx context.Context, ln *transport.Listener) {
 			}
 			return
 		}
-		go d.serveConn(ctx, conn)
+		open.Go(func() { d.serveConn(ctx, conn) })
 	}
 }
 
 func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 	defer conn.Close()
+	defer context.AfterFunc(ctx, func() { _ = conn.Close() })()
 	if d.trusted(conn.Peer()) {
 		d.peers.reached(conn.Peer())
 		d.serveTrusted(ctx, conn)
