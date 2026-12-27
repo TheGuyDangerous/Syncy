@@ -9,12 +9,13 @@ reaches its first release.
 
 ### Added
 - **History and Logs are filled.** History lists received files, finished syncs,
-  conflicts and errors with folder, device and time, up to 90 days or 20,000
-  entries back. Logs shows what the engine did and why something failed. Both
-  have a filter and Copy, and stay after a restart. With an AI assistant set up,
-  a button in Logs sends it the lines you see and nothing else. The engine keeps
-  its log in `syncy.log` in its data folder, at most 2 MB, without file contents,
-  tokens or keys. New routes: `GET /history` and `GET /logs`.
+  conflicts, restored files and errors with folder, device and time, up to 90
+  days or 20,000 entries back. Logs shows what the engine did and why something
+  failed. Both have a filter and Copy, and stay after a restart. With an AI
+  assistant set up, a button in Logs sends it the lines you see and nothing else.
+  The engine keeps its log in `syncy.log` in its data folder, at most 2 MB,
+  without file contents, tokens or keys. New routes: `GET /history` and
+  `GET /logs`.
 - The desktop app shows whether your files are up to date. The Dashboard counts
   down the files and the size that are left, says when the last sync was, and
   names the folder and the reason when a sync fails. The line below your name
@@ -184,6 +185,10 @@ reaches its first release.
   system's height, scroll bars show up only while you scroll, and high contrast
   covers the window buttons, links and pictures. The installer has the Syncy
   icon and picture.
+- **Earlier versions can be restored in the app.** Versions lists the files of a
+  folder that have earlier copies, with a search, so no path has to be typed.
+  Restore brings a copy back, also when the file is gone. The content before is
+  kept first, so Undo works, and the restored file syncs like any other edit.
 - The Android app moved from its own branch into `mobile/` and builds with the
   current Flutter.
 

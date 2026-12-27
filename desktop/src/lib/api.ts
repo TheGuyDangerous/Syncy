@@ -100,6 +100,12 @@ export interface LogLine {
   detail?: string;
 }
 
+export interface VersionedFile {
+  path: string;
+  versions: number;
+  missing: boolean;
+}
+
 export interface NewFolder {
   id: string;
   path: string;
@@ -289,6 +295,13 @@ export const api = {
     requestList<HistoryEntry>(`/history?kind=${kind}&before=${before}`),
   logs: (level: string, before = "") =>
     requestList<LogLine>(`/logs?level=${level}&before=${before}`),
+  versionedFiles: (folderId: string) =>
+    requestList<VersionedFile>(`/folders/${encodeURIComponent(folderId)}/versions`),
+  restoreVersion: (folderId: string, path: string, stamp: string) =>
+    request<{ kept: string }>(`/folders/${encodeURIComponent(folderId)}/versions/restore`, {
+      method: "POST",
+      body: JSON.stringify({ path, stamp }),
+    }),
   aiConfig: () => request<AiConfigView>("/ai"),
   saveAiConfig: (cfg: AiConfigInput) =>
     request<AiConfigView>("/ai", { method: "PUT", body: JSON.stringify(cfg) }),
