@@ -13,6 +13,7 @@ export type SyncKind =
 
 export interface Failure {
   error: string;
+  ids: string[];
   folders: string[];
   devices: string[];
 }
@@ -56,9 +57,10 @@ function group(folders: Folder[], syncs: LiveSync[]): Failure[] {
   for (const { id, label } of folders) {
     for (const s of syncs) {
       if (s.folder_id !== id || s.settled !== "failed" || !s.last_error) continue;
-      const old = byError.get(s.last_error) ?? { error: s.last_error, folders: [], devices: [] };
+      const old = byError.get(s.last_error) ?? { error: s.last_error, ids: [], folders: [], devices: [] };
       byError.set(s.last_error, {
         ...old,
+        ids: add(old.ids, id),
         folders: add(old.folders, label || id),
         devices: add(old.devices, s.device_id),
       });

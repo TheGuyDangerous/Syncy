@@ -6,10 +6,10 @@ import (
 	"maps"
 	"os"
 	"path/filepath"
-	"strings"
 	"testing"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 )
 
 type folderDevice struct {
@@ -45,8 +45,8 @@ func (d *folderDevice) trust(t *testing.T, other *folderDevice, trusted bool) {
 func (d *folderDevice) share(t *testing.T, direction core.SyncDirection, paused bool) {
 	t.Helper()
 	f := core.Folder{ID: "f", Label: "Folder", Path: d.dir, Direction: direction, Paused: paused}
-	if err := d.store.PutFolder(f); err != nil {
-		t.Fatalf("PutFolder: %v", err)
+	if err := d.engine.AddFolder(f); err != nil {
+		t.Fatalf("AddFolder: %v", err)
 	}
 }
 
@@ -65,7 +65,7 @@ func (d *folderDevice) files(t *testing.T) map[string]string {
 			return err
 		}
 		rel, _ := filepath.Rel(d.dir, path)
-		if strings.HasPrefix(rel, ".syncy-versions") {
+		if fsafe.Reserved(filepath.ToSlash(rel)) {
 			return nil
 		}
 		data, err := os.ReadFile(path)

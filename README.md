@@ -49,6 +49,7 @@ No cloud, no account, no subscription. Open source.
 | Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | More than two devices | In progress: an old device can bring old files back | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
 | Send only and Receive only folders | Works | |
+| A folder on a drive that is sometimes away | Works: sync stops until the right drive is back | |
 | Pause a folder | In progress: the engine obeys it, the button in the app is missing | [#93](https://github.com/TheGuyDangerous/Syncy/issues/93) |
 | Sync at the moment a file changes, and Sync now | Planned | [#97](https://github.com/TheGuyDangerous/Syncy/issues/97) |
 | Deleted and renamed files | Planned: deleted files come back | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |

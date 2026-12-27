@@ -10,6 +10,7 @@ import (
 
 const (
 	VersionsDir = ".syncy-versions"
+	MarkFile    = ".syncy-folder"
 	TempPrefix  = ".syncy-"
 	TempSuffix  = ".syncy-tmp"
 )
@@ -34,7 +35,7 @@ func Reserved(rel string) bool {
 		return true
 	}
 	for _, part := range parts {
-		if strings.HasSuffix(strings.ToLower(part), TempSuffix) {
+		if strings.EqualFold(strings.TrimRight(part, ". "), MarkFile) || strings.HasSuffix(strings.ToLower(part), TempSuffix) {
 			return true
 		}
 	}
