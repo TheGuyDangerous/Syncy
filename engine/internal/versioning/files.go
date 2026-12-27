@@ -46,6 +46,21 @@ func (s *Store) Files() ([]File, error) {
 	return files, err
 }
 
+func (s *Store) Listed(relPath string) (string, error) {
+	if !fsafe.Syncable(relPath) {
+		return "", fsafe.ErrUnsafePath
+	}
+	files, err := s.Files()
+	if err != nil {
+		return "", err
+	}
+	at := slices.IndexFunc(files, func(f File) bool { return f.Path == relPath })
+	if at < 0 {
+		return "", ErrNoVersion
+	}
+	return files[at].Path, nil
+}
+
 func (s *Store) Open(relPath, stamp string) (*os.File, error) {
 	versions, err := s.Versions(relPath)
 	if err != nil {

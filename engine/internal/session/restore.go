@@ -15,8 +15,9 @@ import (
 )
 
 func Restore(dir string, versions *versioning.Store, rel, stamp string) (kept string, err error) {
-	if !fsafe.Syncable(rel) {
-		return "", fsafe.ErrUnsafePath
+	rel, err = versions.Listed(rel)
+	if err != nil {
+		return "", err
 	}
 	saved, err := versions.Open(rel, stamp)
 	if err != nil {

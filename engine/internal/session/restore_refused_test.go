@@ -23,6 +23,7 @@ func TestUnknownVersionChangesNothing(t *testing.T) {
 		{"b.txt", stamp, versioning.ErrNoVersion},
 		{"../a.txt", stamp, fsafe.ErrUnsafePath},
 		{"", stamp, fsafe.ErrUnsafePath},
+		{"./a.txt", stamp, fsafe.ErrUnsafePath},
 		{fsafe.VersionsDir + "/a.txt", stamp, fsafe.ErrUnsafePath},
 	} {
 		if _, err := Restore(dir, versions, c.rel, c.stamp); !errors.Is(err, c.want) {
