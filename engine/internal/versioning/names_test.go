@@ -7,7 +7,10 @@ import (
 	"time"
 )
 
-var firstEdit = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+var (
+	firstEdit = time.Date(2026, 1, 1, 12, 0, 0, 0, time.UTC)
+	lastYear  = time.Date(2025, 12, 31, 23, 59, 59, 0, time.UTC)
+)
 
 func archiveEdits(t *testing.T, s *Store, root, rel string, count int) {
 	t.Helper()
@@ -72,7 +75,7 @@ func TestVersionsReadsExistingCopies(t *testing.T) {
 	s, _ := newStore(t, 0)
 	counts := map[string]int{}
 	for file, owner := range copies {
-		writeAt(t, s.dir, file, []byte(owner), firstEdit)
+		writeAt(t, s.dir, file, []byte(owner), lastYear)
 		counts[owner]++
 	}
 	for owner, count := range counts {

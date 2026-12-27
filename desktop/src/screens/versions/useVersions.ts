@@ -28,10 +28,7 @@ export function useVersions() {
     setBusy(true);
     setResult((r) => (r && "error" in r ? null : r));
     const answer = await api.versions(folderId, relPath).then(
-      (list): Result => {
-        list.sort((a, b) => b.stamp.localeCompare(a.stamp));
-        return { path: relPath, list };
-      },
+      (list): Result => ({ path: relPath, list }),
       (err: unknown): Result => ({ error: errorMessage(err) }),
     );
     if (mine !== lookup.current) return;

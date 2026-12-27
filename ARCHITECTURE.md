@@ -55,7 +55,7 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`, 
 | `netif` | The network addresses of this device. Android has its own way to ask for them. |
 | `invite`, `nat` | Invite codes, and opening a port on the router. |
 | `conflict` | Names for conflict copies. Version vectors exist but are not used yet ([#101](https://github.com/TheGuyDangerous/Syncy/issues/101)). |
-| `versioning` | Keeps earlier copies of replaced files. Restoring is not reachable yet ([#98](https://github.com/TheGuyDangerous/Syncy/issues/98)). |
+| `versioning` | Keeps the last ten earlier copies of a replaced file. A copy gets its name when it is complete, with the time it was saved. Copies of older releases have the time of the file in their name; they count as saved before all others. Restoring is not reachable yet ([#98](https://github.com/TheGuyDangerous/Syncy/issues/98)). |
 | `metadata` | The SQLite database. |
 | `fsafe` | Checks paths. |
 | `fswatch`, `monitor` | Watch a folder for changes. Tested, but the daemon does not start them yet ([#97](https://github.com/TheGuyDangerous/Syncy/issues/97)). |
