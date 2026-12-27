@@ -49,8 +49,8 @@ func (s *Store) Archive(root, relPath string) error {
 		return nil
 	}
 	dst := s.freePath(relPath, saveStamp(time.Now(), versions))
-	if saved > 0 {
-		return os.Rename(versions[saved].Path, dst)
+	if saved > 0 && os.Rename(versions[saved].Path, dst) == nil {
+		return nil
 	}
 	dir := filepath.Dir(dst)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
