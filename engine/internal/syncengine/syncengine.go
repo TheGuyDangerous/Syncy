@@ -18,10 +18,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/versioning"
 )
-
-const maxVersions = 10
 
 type Engine struct {
 	id       *identity.Identity
@@ -125,7 +122,7 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 	if err != nil {
 		return session.Stats{}, err
 	}
-	versions := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
+	versions := versionsOf(folder)
 	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index,
 		session.WithAgreed(agreed),
 		session.WithConflictNaming(e.ID()),
@@ -180,13 +177,4 @@ func (e *Engine) Conflicts() ([]Conflict, error) {
 		}
 	}
 	return out, nil
-}
-
-func (e *Engine) FolderVersions(folderID, relPath string) ([]versioning.Version, error) {
-	folder, err := e.store.GetFolder(folderID)
-	if err != nil {
-		return nil, err
-	}
-	store := versioning.New(filepath.Join(folder.Path, fsafe.VersionsDir), maxVersions)
-	return store.Versions(relPath)
 }

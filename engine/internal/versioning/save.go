@@ -6,6 +6,7 @@ import (
 	"io"
 	"os"
 	"path/filepath"
+	"slices"
 	"strings"
 	"time"
 
@@ -67,11 +68,19 @@ func sweep(dir string) {
 	}
 }
 
-func alreadySaved(versions []Version, src string, info os.FileInfo) bool {
-	if len(versions) == 0 || versions[0].Size != info.Size() || !versions[0].ModTime.Equal(info.ModTime()) {
-		return false
-	}
-	saved, savedErr := hashing.OfFile(versions[0].Path)
-	current, currentErr := hashing.OfFile(src)
-	return errors.Join(savedErr, currentErr) == nil && saved == current
+func sameContent(versions []Version, src string, size int64) int {
+	var current hashing.Hash
+	return slices.IndexFunc(versions, func(v Version) bool {
+		if v.Size != size {
+			return false
+		}
+		if current.IsZero() {
+			var err error
+			if current, err = hashing.OfFile(src); err != nil {
+				return false
+			}
+		}
+		saved, err := hashing.OfFile(v.Path)
+		return err == nil && saved == current
+	})
 }

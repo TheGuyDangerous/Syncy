@@ -2,7 +2,7 @@ package versioning
 
 import (
 	"errors"
-	"io"
+	"io/fs"
 	"os"
 	"path/filepath"
 	"slices"
@@ -44,10 +44,14 @@ func (s *Store) Archive(root, relPath string) error {
 	if err != nil {
 		return err
 	}
-	if alreadySaved(versions, src, info) {
+	saved := sameContent(versions, src, info.Size())
+	if saved == 0 {
 		return nil
 	}
 	dst := s.freePath(relPath, saveStamp(time.Now(), versions))
+	if saved > 0 {
+		return os.Rename(versions[saved].Path, dst)
+	}
 	dir := filepath.Dir(dst)
 	if err := os.MkdirAll(dir, 0o755); err != nil {
 		return err
@@ -77,27 +81,16 @@ func (s *Store) Versions(relPath string) ([]Version, error) {
 
 	var versions []Version
 	for _, e := range entries {
-		if e.IsDir() {
+		if of, _, ok := splitCopy(e.Name()); !ok || of != base {
 			continue
 		}
-		name := e.Name()
-		stamp, ok := stampOf(name, base)
-		if !ok {
-			continue
-		}
-		info, err := e.Info()
+		v, ok, err := readVersion(dir, e)
 		if err != nil {
 			return nil, err
 		}
-		if parseStamp(stamp).cutOff(info.ModTime()) {
-			continue
+		if ok {
+			versions = append(versions, v)
 		}
-		versions = append(versions, Version{
-			Stamp:   stamp,
-			Path:    filepath.Join(dir, name),
-			ModTime: info.ModTime(),
-			Size:    info.Size(),
-		})
 	}
 	slices.SortFunc(versions, func(a, b Version) int {
 		return parseStamp(b.Stamp).compare(parseStamp(a.Stamp))
@@ -105,21 +98,24 @@ func (s *Store) Versions(relPath string) ([]Version, error) {
 	return versions, nil
 }
 
-func (s *Store) Restore(root, relPath, stamp string) error {
-	if !fsafe.Local(relPath) {
-		return fsafe.ErrUnsafePath
+func readVersion(dir string, e fs.DirEntry) (Version, bool, error) {
+	_, stamp, ok := splitCopy(e.Name())
+	if !ok || !e.Type().IsRegular() {
+		return Version{}, false, nil
 	}
-	rel := filepath.FromSlash(relPath)
-	prefix, ext := splitName(filepath.Base(rel))
-	archived := filepath.Join(s.dir, filepath.Dir(rel), prefix+"~"+stamp+ext)
-	if _, err := os.Stat(archived); err != nil {
-		return err
+	info, err := e.Info()
+	if errors.Is(err, fs.ErrNotExist) {
+		return Version{}, false, nil
 	}
-	dst := filepath.Join(root, rel)
-	if err := os.MkdirAll(filepath.Dir(dst), 0o755); err != nil {
-		return err
+	if err != nil {
+		return Version{}, false, err
 	}
-	return copyFile(archived, dst)
+	return Version{
+		Stamp:   stamp,
+		Path:    filepath.Join(dir, e.Name()),
+		ModTime: info.ModTime(),
+		Size:    info.Size(),
+	}, !parseStamp(stamp).cutOff(info.ModTime()), nil
 }
 
 func (s *Store) prune(relPath string) error {
@@ -149,21 +145,4 @@ func (s *Store) freePath(relPath string, next stamp) string {
 		}
 		next.number++
 	}
-}
-
-func copyFile(src, dst string) error {
-	in, err := os.Open(src)
-	if err != nil {
-		return err
-	}
-	defer in.Close()
-	out, err := os.Create(dst)
-	if err != nil {
-		return err
-	}
-	if _, err := io.Copy(out, in); err != nil {
-		_ = out.Close()
-		return err
-	}
-	return out.Close()
 }
