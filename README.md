@@ -68,7 +68,7 @@ Changes made while a device is away are not kept in a queue. The devices compare
 | Desktop app with tray, light and dark themes | Works | |
 | AI assistant with your own key: explain a conflict | Works, off by default | [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | AI assistant: look through the logs | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
-| Earlier versions of a file | In progress: kept and listed, not yet restored from the app | [#98](https://github.com/TheGuyDangerous/Syncy/issues/98) |
+| Earlier versions of a file | Works: the last ten are kept and can be restored in the app | |
 | Sync state, progress and errors | Works | |
 | History and Logs screens | Planned | [#99](https://github.com/TheGuyDangerous/Syncy/issues/99) |
 | Live picture of devices and transfers | Planned | [#109](https://github.com/TheGuyDangerous/Syncy/issues/109) |

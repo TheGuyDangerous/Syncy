@@ -5,11 +5,13 @@ import (
 	"strings"
 )
 
-func stampOf(copyName, base string) (string, bool) {
-	prefix, ext := splitName(base)
-	rest, hasPrefix := strings.CutPrefix(copyName, prefix+"~")
-	stamp, hasExt := strings.CutSuffix(rest, ext)
-	return stamp, hasPrefix && hasExt && stampPattern.MatchString(stamp)
+func splitCopy(copyName string) (base, stamp string, ok bool) {
+	rest, ext := splitName(copyName)
+	at := strings.LastIndexByte(rest, '~')
+	if at < 0 || !stampPattern.MatchString(rest[at+1:]) {
+		return "", "", false
+	}
+	return rest[:at] + ext, rest[at+1:], true
 }
 
 func splitName(base string) (prefix, ext string) {
