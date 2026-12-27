@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package fswatch
 
@@ -6,15 +6,8 @@ import (
 	"errors"
 	"io/fs"
 	"path/filepath"
-	"sync/atomic"
-	"syscall"
 
 	"github.com/fsnotify/fsnotify"
-)
-
-var (
-	inUse atomic.Int64
-	limit = systemLimit
 )
 
 type tree struct {
@@ -38,7 +31,7 @@ func (w *Watcher) open() (run func() error, err error) {
 
 func (t *tree) close() {
 	_ = t.fsw.Close()
-	_ = t.take(-t.count)
+	_ = take(-t.count)
 }
 
 func (t *tree) add(dir string) error {
@@ -50,31 +43,12 @@ func (t *tree) add(dir string) error {
 			return fs.SkipDir
 		}
 		if err == nil {
-			err = t.take(cost(path))
-		}
-		if err == nil {
-			err = tooMany(t.fsw.Add(path))
+			t.count++
+			err = errors.Join(take(1), tooMany(t.fsw.Add(path)))
 		}
 		if err != nil && !errors.Is(err, ErrTooMany) && path != t.root {
 			return fs.SkipDir
 		}
 		return err
 	})
-}
-
-func (t *tree) take(n int64) error {
-	t.count += n
-	if inUse.Add(n) > limit() && n > 0 {
-		return ErrTooMany
-	}
-	return nil
-}
-
-func tooMany(err error) error {
-	for _, full := range []error{syscall.ENOSPC, syscall.EMFILE, syscall.ENFILE} {
-		if errors.Is(err, full) {
-			return ErrTooMany
-		}
-	}
-	return err
 }

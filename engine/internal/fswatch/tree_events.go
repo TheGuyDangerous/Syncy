@@ -1,4 +1,4 @@
-//go:build !windows
+//go:build !windows && !darwin
 
 package fswatch
 
@@ -21,7 +21,6 @@ func (t *tree) run() error {
 		case lost := <-t.fsw.Errors:
 			if err = tooMany(lost); !errors.Is(err, ErrTooMany) {
 				t.signal()
-				_ = t.take(-t.count)
 				err = t.add(t.root)
 			}
 		}
@@ -40,15 +39,13 @@ func (t *tree) handle(ev fsnotify.Event) error {
 		if ev.Name == t.root {
 			return errGone
 		}
-		return t.take(-perEntry)
+		return nil
 	}
 	if !ev.Has(fsnotify.Create) {
 		return nil
 	}
-	if info, err := os.Lstat(ev.Name); err == nil && info.IsDir() {
-		if err := t.add(ev.Name); err != nil {
-			return err
-		}
+	if info, err := os.Lstat(ev.Name); err != nil || !info.IsDir() {
+		return nil
 	}
-	return t.take(perEntry)
+	return t.add(ev.Name)
 }

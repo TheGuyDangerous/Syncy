@@ -71,6 +71,9 @@ func TestEveryKindOfChangeIsNoticed(t *testing.T) {
 		{"a file in the renamed folder", func() error {
 			return os.WriteFile(filepath.Join(dir, "other", "deep", "in.txt"), []byte("xy"), 0o644)
 		}},
+		{"the old name for a new folder", func() error { return os.MkdirAll(filepath.Join(sub, "deep"), 0o755) }},
+		{"the old name for a new file", func() error { return os.WriteFile(filepath.Join(sub, "deep", "in.txt"), []byte("y"), 0o644) }},
+		{"an edit of the new file", func() error { return os.WriteFile(filepath.Join(sub, "deep", "in.txt"), []byte("yx"), 0o644) }},
 		{"a removed file", func() error { return os.Remove(file) }},
 	}
 	for _, step := range steps {
