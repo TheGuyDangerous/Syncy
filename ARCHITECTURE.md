@@ -60,7 +60,7 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`, 
 | `versioning` | Keeps the last ten earlier copies of a replaced file. A copy gets its name when it is complete, with the time it was saved. Copies of older releases have the time of the file in their name; they count as saved before all others. Content that was saved before moves to the top instead of being saved twice. `session` restores a version the way it installs a received file. |
 | `metadata` | The SQLite database. |
 | `fsafe` | Checks paths. |
-| `fswatch`, `monitor` | Watch a folder for changes. Tested, but the daemon does not start them yet ([#97](https://github.com/TheGuyDangerous/Syncy/issues/97)). |
+| `fswatch`, `monitor` | `fswatch` tells that something in a folder changed, `monitor` then looks through the folder and decides whether the other devices have to know. |
 | `ai` | Requests to the AI provider the user has set up. |
 
 ## Database
@@ -91,7 +91,20 @@ Disks with exFAT or FAT keep no time of the last change. There, an edit that kee
 6. It builds the file under a temporary name, checks the whole file, keeps the old one as an earlier version and then replaces it.
 7. It stores what is agreed now, also when the round broke off. The other device does the same in its own round.
 
-A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. A file that changes while it is read is not used and read again in the next round. If it changes again and again, it has to rest for ten seconds. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes, if a second look at the part that was read shows the same content. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
+A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. A file that changes while it is read is not used and read again in the next round. If it changes again and again, or while it is watched, it has to rest for ten seconds. Three saves in a row do not wait for that, if the file rested for ten seconds before each of them. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes, if a second look at the part that was read shows the same content. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
+
+### Between the rounds
+
+- Each folder that sends has a watcher while it is not paused. It starts and stops when the folder is added, paused, removed or moved.
+- After a change the engine collects for a moment, looks through the folder and compares it with the last look. If a complete file is new or different, it sends `FolderChanged` to the devices that are connected and may read the folder. They compare this one folder at once. A device that took files tells the others too.
+- To be reachable for this, the device that connected keeps the connection open until its next round. A device that comes back, a new friend and, after a change of a folder, every device is contacted at once.
+- A file that is saved again and again goes out between the rounds three times. After that it is left to the rounds until it rested for 30 seconds, and it counts anew after a minute of rest. A file that never rests is always left to the rounds. So a program that writes for a long time does not push out the earlier versions.
+- A file that was removed or renamed here comes back in a round, as long as deletes are not sent, but not between the rounds.
+- The pause between two looks is nine times as long as the last look worked, one second at least and 30 seconds at most.
+- macOS needs an open file for everything that is watched, and the engine reads its events (kqueue) itself, because `fsnotify` does not notice new files beside a broken link and loses count when a folder is renamed. The engine uses a third of what the system allows. Linux has a limit for watched folders (`fs.inotify.max_user_watches`). A folder that does not fit is compared in the rounds only, and `GET /status` names it. The engine tries again every ten minutes.
+- The rounds go on every 30 seconds as a safety net, for example for network drives that report nothing. Android folders are not watched, but the phone is told about changes like any other device.
+
+`POST /sync` starts a round with all devices at once and also sends `FolderChanged`.
 
 Deletes are not sent yet ([#105](https://github.com/TheGuyDangerous/Syncy/issues/105)). A broken transfer starts again ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)).
 

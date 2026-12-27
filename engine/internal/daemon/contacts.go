@@ -7,6 +7,7 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/discovery"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
 
 type contacts struct {
@@ -31,10 +32,14 @@ func (c *contacts) run(ctx context.Context) {
 				continue
 			}
 			c.seenNearby(ctx, p)
+		case id := <-c.arrived:
+			c.contactAgain(ctx, id)
 		case <-c.engine.DiscoveryChanged():
+			c.peers.recallAll()
 			c.contactAll(ctx)
 		case <-ticker.C:
 			c.peers.nextRound()
+			c.peers.recallAll()
 			c.contactAll(ctx)
 		}
 	}
@@ -66,12 +71,28 @@ func (c *contacts) contact(ctx context.Context, dev core.Device) {
 	if len(dev.Endpoints) == 0 || !c.peers.begin(dev.ID) {
 		return
 	}
-	go func() { c.peers.end(dev.ID, c.connect(ctx, dev)) }()
+	go func() {
+		if c.peers.end(dev.ID, c.connect(ctx, dev)) {
+			c.arrive(ctx, dev.ID)
+		}
+	}()
+}
+
+func (c *contacts) contactAgain(ctx context.Context, id core.DeviceID) {
+	if dev, err := c.store.GetDevice(id); err == nil {
+		c.contact(ctx, dev)
+	}
 }
 
 func (c *contacts) connect(ctx context.Context, dev core.Device) bool {
-	if dev.Trusted {
-		return c.syncWithAddr(ctx, dev.ID, dev.Endpoints...)
+	if !dev.Trusted {
+		return c.engine.SendFriendRequest(ctx, dev)
 	}
-	return c.engine.SendFriendRequest(ctx, dev)
+	return c.visit(ctx, dev.ID, dev.Endpoints, func(conn *transport.Conn) error {
+		if err := c.pullFolders(ctx, conn, ""); err != nil {
+			return err
+		}
+		c.follow(ctx, conn, c.peers.recalled(dev.ID))
+		return nil
+	})
 }

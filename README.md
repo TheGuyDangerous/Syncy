@@ -44,14 +44,14 @@ No cloud, no account, no subscription. Open source.
 | Send only the changed parts of a file | Works | |
 | Two-way sync | Works for new and edited files | |
 | Check every file after the transfer | Works | |
-| Find devices on the local network | Works: folders are compared every 30 seconds | |
+| Find devices on the local network | Works | |
 | Sync over the internet | In progress: needs an open port or a router that opens one, off by default | |
 | Keep both versions in a conflict | In progress: copies are kept, the choice in the app is missing | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101), [#102](https://github.com/TheGuyDangerous/Syncy/issues/102) |
 | More than two devices | In progress: an old device can bring old files back | [#101](https://github.com/TheGuyDangerous/Syncy/issues/101) |
 | Send only and Receive only folders | Works | |
 | Pause, rename and change the direction of a folder | Works | |
 | A folder on a drive that is sometimes away | Works: sync stops until the right drive is back | |
-| Sync at the moment a file changes, and Sync now | Planned | [#97](https://github.com/TheGuyDangerous/Syncy/issues/97) |
+| Sync at the moment a file changes, and Sync now | Works: within a few seconds. Folders with more files than the system can watch are compared every 30 seconds | |
 | Deleted and renamed files | Planned: deleted files come back | [#105](https://github.com/TheGuyDangerous/Syncy/issues/105) |
 | Continue a broken transfer | Planned: it starts again | [#107](https://github.com/TheGuyDangerous/Syncy/issues/107) |
 | Choose which friend gets which folder | Planned: every friend you accept gets every folder you add | [#106](https://github.com/TheGuyDangerous/Syncy/issues/106) |
@@ -129,7 +129,7 @@ On the first start the app asks for access to all files, because it syncs ordina
 2. On the second device choose **Add a friend** and paste the code. Accept the request on the first one.
 3. On the first device add a folder under **Folders**. On the second one it shows up under **Sharing** (**Transfers** in v0.0.12), where you choose a place for it.
    On a phone, tap the device under **Devices** to see its folders.
-4. Devices on the same network now compare their folders every 30 seconds. For a device somewhere else, turn on **Settings, Network, Internet** on both. This asks your router to open a port. v0.0.12 needs it at home too.
+4. Devices on the same network now sync a file a few seconds after it was saved. For a device somewhere else, turn on **Settings, Network, Internet** on both. This asks your router to open a port. v0.0.12 needs it at home too.
 
 How this works over the internet and where it does not: [docs/remote-sync.md](./docs/remote-sync.md).
 

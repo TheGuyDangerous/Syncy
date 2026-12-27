@@ -82,7 +82,15 @@ func (l *Listener) Accept(ctx context.Context) (*Conn, error) {
 }
 
 func (l *Listener) Close() error {
-	return errors.Join(l.ln.Close(), l.quic.Close(), l.socket.Close())
+	err := l.ln.Close()
+	for {
+		waiting, ended := l.ln.Accept(context.Background())
+		if ended != nil {
+			break
+		}
+		_ = waiting.CloseWithError(0, "")
+	}
+	return errors.Join(err, l.quic.Close(), l.socket.Close())
 }
 
 func Dial(ctx context.Context, id *identity.Identity, addr string, auth identity.PeerAuthenticator) (*Conn, error) {

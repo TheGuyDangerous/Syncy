@@ -8,6 +8,12 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- **Files sync when they are saved.** Folders are watched, and a saved file is on the
+  other devices of the network after a few seconds instead of up to 30. The regular
+  comparison stays as a safety net. The Dashboard says so when a folder has more
+  files than the system can watch.
+- Sync now on the Dashboard, and `POST /sync` and `POST /folders/{id}/sync` in the
+  engine. The answer names the devices that could not be reached.
 - **History and Logs are filled.** History lists received files, finished syncs,
   conflicts, restored files and errors with folder, device and time, up to 90
   days or 20,000 entries back. Logs shows what the engine did and why something

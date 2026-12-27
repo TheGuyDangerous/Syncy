@@ -22,6 +22,7 @@ type Scanner struct {
 	chunker  *chunker.Chunker
 	skip     func(relPath string, d fs.DirEntry) bool
 	settling *Settling
+	hold     Hold
 	memory   Memory
 }
 
@@ -46,6 +47,7 @@ func New(ch *chunker.Chunker, opts ...Option) (*Scanner, error) {
 }
 
 func (s *Scanner) Scan(dir string) (*Index, error) {
+	started := time.Now()
 	root, err := os.OpenRoot(dir)
 	if err != nil {
 		return nil, err
@@ -102,5 +104,6 @@ func (s *Scanner) Scan(dir string) (*Index, error) {
 	if s.settling != nil {
 		s.settling.forgetMissing(idx)
 	}
+	idx.Worked += time.Since(started)
 	return idx, nil
 }

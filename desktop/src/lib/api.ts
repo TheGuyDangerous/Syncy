@@ -11,6 +11,17 @@ export interface Status {
   sync_port?: Port;
   syncs?: Sync[];
   peers?: Peer[];
+  unwatched?: Unwatched[];
+}
+
+export interface Unwatched {
+  folder_id: string;
+  reason: string;
+}
+
+export interface SyncResult {
+  finished: boolean;
+  unreachable: string[];
 }
 
 export type Direction = "sendreceive" | "sendonly" | "receiveonly";
@@ -255,6 +266,7 @@ const conflicts = shareAnswer(() => requestList<Conflict>("/conflicts"), 10_000)
 
 export const api = {
   status: () => request<Status>("/status"),
+  syncNow: () => request<SyncResult>("/sync", { method: "POST" }),
   folders: () => requestList<Folder>("/folders"),
   addFolder: async (folder: NewFolder) => {
     await request<void>("/folders", { method: "POST", body: JSON.stringify(folder) });

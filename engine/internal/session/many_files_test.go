@@ -48,7 +48,7 @@ func TestIndexWith70000FilesArrives(t *testing.T) {
 	}
 	conn := connectTo(t, SingleFolder(Folder{ID: "f", Dir: t.TempDir(), Index: idx}))
 
-	got, err := requestIndex(testContext(t), conn, requestTimeout, "f")
+	got, err := requestIndex(testContext(t), conn, requestTimeout, protocol.FolderSummary{FolderID: "f"})
 	if err != nil {
 		t.Fatal(err)
 	}

@@ -15,12 +15,16 @@ func settlingScanner(t *testing.T) *Scanner {
 func TestSavedFileIsInTheSameScan(t *testing.T) {
 	root := t.TempDir()
 	writeFile(t, root, "a.txt", []byte("saved once"))
+	started := time.Now()
 	idx, err := settlingScanner(t).Scan(root)
 	if err != nil {
 		t.Fatal(err)
 	}
 	if _, ok := idx.Files["a.txt"]; !ok || len(idx.Waiting) != 0 {
 		t.Errorf("files %v, waiting %v", idx.Files, idx.Waiting)
+	}
+	if took := time.Since(started); idx.Worked <= 0 || idx.Worked > took-100*time.Millisecond {
+		t.Errorf("worked for %s in %s, want the pause left out", idx.Worked, took)
 	}
 }
 

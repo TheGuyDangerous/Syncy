@@ -48,6 +48,8 @@ func GenerateToken() (string, error) {
 func (s *Server) routes() {
 	s.mux.HandleFunc("GET /status", s.handleStatus)
 	s.mux.HandleFunc("GET /events", s.handleEvents)
+	s.mux.HandleFunc("POST /sync", s.handleSync)
+	s.mux.HandleFunc("POST /folders/{id}/sync", s.handleSync)
 	s.mux.HandleFunc("GET /folders", s.handleListFolders)
 	s.mux.HandleFunc("POST /folders", s.handleAddFolder)
 	s.mux.HandleFunc("PATCH /folders/{id}", s.handleEditFolder)

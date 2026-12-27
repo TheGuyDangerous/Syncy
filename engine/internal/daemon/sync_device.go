@@ -8,10 +8,16 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/transport"
 )
 
 func (d *Daemon) syncWithAddr(ctx context.Context, peer core.DeviceID, addrs ...string) bool {
+	return d.visit(ctx, peer, addrs, func(conn *transport.Conn) error { return d.pullFolders(ctx, conn, "") })
+}
+
+func (d *Daemon) visit(ctx context.Context, peer core.DeviceID, addrs []string, sync func(*transport.Conn) error) bool {
 	if !d.trusted(peer) {
 		return false
 	}
@@ -23,26 +29,39 @@ func (d *Daemon) syncWithAddr(ctx context.Context, peer core.DeviceID, addrs ...
 	defer conn.Close()
 	defer d.keepSeen(ctx, peer)()
 	d.engine.ExchangeAddresses(ctx, conn, addr)
-
-	folders, err := d.store.ListFolders()
-	if err != nil {
+	if err := sync(conn); err != nil {
 		d.engine.Activity().DeviceFailed(peer, err)
 		return false
-	}
-	for _, f := range folders {
-		if f.Receives() {
-			d.pull(ctx, conn, f.ID)
-		}
 	}
 	return true
 }
 
-func (d *Daemon) pull(ctx context.Context, conn *transport.Conn, folderID string) {
+func (d *Daemon) pullFolders(ctx context.Context, conn *transport.Conn, only string) error {
+	folders, err := d.store.ListFolders()
+	for _, f := range folders {
+		if f.Receives() && (only == "" || only == f.ID) {
+			d.pull(ctx, conn, f.ID, d.engine.PullFolder)
+		}
+	}
+	return err
+}
+
+func (d *Daemon) takes(folderID string) bool {
+	f, err := d.store.GetFolder(folderID)
+	return err == nil && f.Receives()
+}
+
+type pullFunc func(context.Context, *transport.Conn, string) (session.Stats, error)
+
+func (d *Daemon) pull(ctx context.Context, conn *transport.Conn, folderID string, pull pullFunc) {
 	lock, _ := d.pulling.LoadOrStore(folderID, new(sync.Mutex))
 	lock.(*sync.Mutex).Lock()
 	defer lock.(*sync.Mutex).Unlock()
-	if d.trusted(conn.Peer()) {
-		_, _ = d.engine.PullFolder(ctx, conn, folderID)
+	if !d.trusted(conn.Peer()) {
+		return
+	}
+	if stats, _ := pull(ctx, conn, folderID); stats.FilesUpdated > 0 {
+		d.tell(ctx, protocol.FolderChanged{FolderID: folderID})
 	}
 }
 

@@ -4,6 +4,7 @@ import (
 	"sync"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/syncengine"
 )
@@ -18,7 +19,7 @@ func newSharedFiles(engine *syncengine.Engine) *sharedFiles {
 	return &sharedFiles{engine: engine, scanned: make(map[string]session.Folder)}
 }
 
-func (s *sharedFiles) folder(id string, fresh bool) (session.Folder, error) {
+func (s *sharedFiles) folder(id string, fresh bool, opts ...scanner.Option) (session.Folder, error) {
 	f, err := s.engine.GetFolder(id)
 	if err != nil {
 		return session.Folder{}, err
@@ -28,7 +29,7 @@ func (s *sharedFiles) folder(id string, fresh bool) (session.Folder, error) {
 	if last, ok := s.scanned[id]; ok && !fresh && last.Dir == f.Path {
 		return last, nil
 	}
-	folder, err := s.engine.ScanFolder(f)
+	folder, err := s.engine.ScanFolder(f, opts...)
 	if err == nil {
 		s.scanned[id] = folder
 	}

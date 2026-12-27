@@ -97,6 +97,7 @@ connection stays open. Each side gives up when nothing moves for a minute.
 | `FriendResponse`| B → A     | Answer a friend request; `accepted` plus the responder's name and endpoints. Between trusted peers either side sends it to share its current endpoints, and gets one back. |
 | `FolderListRequest` | A → B | Ask a **trusted** peer which folders it shares. Empty payload. Untrusted peers are answered with `Error`. |
 | `FolderListResponse`| B → A | The peer's shared folders as `{folders: [{id, label}]}`. A friend accepts one by configuring a local folder with the same `id`; the matching ids pair the folders for sync. |
+| `FolderChanged` | A → B | Something in the folder `{folder_id}` is new. Sent to a **trusted** peer that is connected and may read the folder. The peer asks for the index with `between` set in `FolderSummary`; files that never rest are then left to the next round. With `now`, after Sync now, it asks like in a round. No answer. |
 
 ## Reconciliation flow
 

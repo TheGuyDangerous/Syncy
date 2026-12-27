@@ -18,6 +18,7 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/api"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/discovery"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/fswatch"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/history"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/logfile"
@@ -54,11 +55,14 @@ type Daemon struct {
 
 	strangerLimit time.Duration
 
-	interval time.Duration
-	peers    *peerTable
-	search   func(ctx context.Context, deviceID string, port int, every time.Duration) <-chan discovery.Peer
-	mapPort  func(ctx context.Context, port int) (nat.Mapping, error)
-	pulling  sync.Map
+	interval  time.Duration
+	peers     *peerTable
+	search    func(ctx context.Context, deviceID string, port int, every time.Duration) <-chan discovery.Peer
+	mapPort   func(ctx context.Context, port int) (nat.Mapping, error)
+	pulling   sync.Map
+	openWatch func(dir string) (*fswatch.Watcher, error)
+	audience  audience
+	arrived   chan core.DeviceID
 
 	epMu     sync.Mutex
 	listenIP net.IP
@@ -119,10 +123,12 @@ func New(cfg Config) (*Daemon, error) {
 
 		strangerLimit: untrustedIdleTimeout,
 
-		interval: contactInterval,
-		peers:    newPeerTable(),
-		search:   discovery.Watch,
-		mapPort:  nat.Map,
+		interval:  contactInterval,
+		peers:     newPeerTable(),
+		search:    discovery.Watch,
+		mapPort:   nat.Map,
+		openWatch: fswatch.New,
+		arrived:   make(chan core.DeviceID),
 	}, nil
 }
 
@@ -166,10 +172,12 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}
 	defer ln.Close()
 	d.setListenAddr(ln.Addr())
+	d.engine.SetSyncer(func(folderID string) []core.DeviceID { return d.syncNow(ctx, folderID) })
 
 	var running sync.WaitGroup
 	running.Go(func() { d.acceptLoop(ctx, ln) })
 	running.Go(d.engine.MarkFolders)
+	running.Go(func() { d.watchFolders(ctx) })
 	running.Go(func() { d.keepPortMapped(ctx) })
 	running.Go(func() { (&contacts{Daemon: d}).run(ctx) })
 
@@ -230,24 +238,25 @@ func (d *Daemon) serveConn(ctx context.Context, conn *transport.Conn) {
 
 func (d *Daemon) serveTrusted(ctx context.Context, conn *transport.Conn) {
 	files := newSharedFiles(d.engine)
+	defer d.audience.join(conn)()
 	defer d.keepSeen(ctx, conn.Peer())()
 	for {
 		s, err := conn.AcceptStream(ctx)
 		if err != nil {
 			return
 		}
-		go d.serveTrustedStream(s, conn.Peer(), files)
+		go d.serveTrustedStream(ctx, s, conn.Peer(), files)
 	}
 }
 
-func (d *Daemon) serveTrustedStream(s transport.Stream, peer core.DeviceID, files *sharedFiles) {
+func (d *Daemon) serveTrustedStream(ctx context.Context, s transport.Stream, peer core.DeviceID, files *sharedFiles) {
 	defer s.Close()
 	frame, err := protocol.ReadFrame(s)
 	if err != nil {
 		return
 	}
 	if !d.trusted(peer) {
-		d.answerUntrusted(s, peer, frame)
+		d.answerUntrusted(ctx, s, peer, frame)
 		return
 	}
 	switch frame.Type {
@@ -265,6 +274,7 @@ func (d *Daemon) serveTrustedStream(s transport.Stream, peer core.DeviceID, file
 		}
 		d.engine.RefreshFriend(peer, "", resp.Endpoints)
 		_ = protocol.WriteMessage(s, protocol.TypeFriendResponse, d.engine.Greeting())
+		d.arrive(ctx, peer)
 	case protocol.TypeFolderListRequest:
 		if shared, err := files.list(); err == nil {
 			_ = protocol.WriteMessage(s, protocol.TypeFolderListResponse, protocol.FolderListResponse{Folders: shared})
@@ -287,10 +297,10 @@ func (d *Daemon) serveUntrusted(ctx context.Context, conn *transport.Conn) {
 	if err != nil {
 		return
 	}
-	d.answerUntrusted(s, conn.Peer(), frame)
+	d.answerUntrusted(ctx, s, conn.Peer(), frame)
 }
 
-func (d *Daemon) answerUntrusted(s transport.Stream, peer core.DeviceID, frame protocol.Frame) {
+func (d *Daemon) answerUntrusted(ctx context.Context, s transport.Stream, peer core.DeviceID, frame protocol.Frame) {
 	switch frame.Type {
 	case protocol.TypeFriendRequest:
 		var req protocol.FriendRequest
@@ -315,6 +325,8 @@ func (d *Daemon) answerUntrusted(s transport.Stream, peer core.DeviceID, frame p
 		if resp.Accepted && d.engine.ApplyFriendResponse(peer, resp.Name, resp.Endpoints) {
 			slog.Info("friend request accepted by peer", "device", peer)
 			d.replyUntrusted(s, protocol.TypeAck, protocol.Ack{Marker: "trusted"})
+			d.peers.reached(peer)
+			d.arrive(ctx, peer)
 			return
 		}
 		d.replyUntrusted(s, protocol.TypeError, protocol.ErrorMsg{

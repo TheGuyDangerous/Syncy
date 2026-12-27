@@ -18,6 +18,7 @@ type sighting struct {
 	heldSize int64
 	opened   time.Time
 	given    []hashing.Hash
+	saves    int
 }
 
 type Settling struct {
@@ -30,7 +31,7 @@ func NewSettling(p Patience) *Settling {
 	return &Settling{patience: p, files: map[string]*sighting{}}
 }
 
-func (s *Settling) look(path string, info fs.FileInfo, now time.Time) (ready time.Time, open bool) {
+func (s *Settling) look(path string, info fs.FileInfo, now time.Time, hold Hold) (ready time.Time, open bool) {
 	s.mu.Lock()
 	defer s.mu.Unlock()
 	f := s.files[path]
@@ -45,18 +46,27 @@ func (s *Settling) look(path string, info fs.FileInfo, now time.Time) (ready tim
 	f.size, f.mod = info.Size(), info.ModTime()
 	if !f.ready.After(now) {
 		f.ready, f.held = time.Time{}, time.Time{}
+		if hold == HoldRestless && f.saves > quickSaves {
+			return f.since.Add(savePace), false
+		}
 		return f.ready, false
 	}
 	if f.held.IsZero() {
 		f.held, f.heldSize = now, f.size
 	}
-	return f.ready, s.due(f, now)
+	return f.ready, hold == HoldNothing && s.due(f, now)
 }
 
 func (s *Settling) readyAfterChange(f *sighting, mod, now time.Time) time.Time {
 	quiet := now.Add(s.patience.Quiet)
-	if f.held.IsZero() && now.Sub(f.since) >= busyTime {
-		return quiet
+	rested := now.Sub(f.since)
+	if rested >= busyTime {
+		f.saves = 0
+	}
+	if f.held.IsZero() {
+		if f.saves++; rested >= min(s.patience.Rest, busyTime) && f.saves <= quickSaves {
+			return quiet
+		}
 	}
 	written := now
 	if mod.After(f.since) && mod.Before(now) {

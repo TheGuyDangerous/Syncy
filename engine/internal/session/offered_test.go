@@ -76,10 +76,10 @@ func TestAFaultStaysInsideItsRequest(t *testing.T) {
 		return good(id)
 	})
 	ctx := testContext(t)
-	if _, err := requestIndex(ctx, conn, requestTimeout, "broken"); err == nil {
+	if _, err := requestIndex(ctx, conn, requestTimeout, protocol.FolderSummary{FolderID: "broken"}); err == nil {
 		t.Error("the broken folder was answered")
 	}
-	if index, err := requestIndex(ctx, conn, requestTimeout, "f"); err != nil || len(index.Files) != 1 {
+	if index, err := requestIndex(ctx, conn, requestTimeout, protocol.FolderSummary{FolderID: "f"}); err != nil || len(index.Files) != 1 {
 		t.Errorf("the next request gave %+v, err %v", index, err)
 	}
 }

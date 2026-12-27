@@ -27,6 +27,7 @@ const (
 	TypeFriendResponse
 	TypeFolderListRequest
 	TypeFolderListResponse
+	TypeFolderChanged
 )
 
 func (t MessageType) String() string {
@@ -57,6 +58,8 @@ func (t MessageType) String() string {
 		return "folder-list-request"
 	case TypeFolderListResponse:
 		return "folder-list-response"
+	case TypeFolderChanged:
+		return "folder-changed"
 	default:
 		return fmt.Sprintf("unknown(%d)", uint8(t))
 	}
@@ -148,6 +151,12 @@ type FolderSummary struct {
 	FolderID string       `json:"folder_id"`
 	Digest   hashing.Hash `json:"digest"`
 	Files    int          `json:"files"`
+	Between  bool         `json:"between,omitempty"`
+}
+
+type FolderChanged struct {
+	FolderID string `json:"folder_id"`
+	Now      bool   `json:"now,omitempty"`
 }
 
 type FileMeta struct {

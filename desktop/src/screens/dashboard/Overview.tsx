@@ -2,7 +2,7 @@ import { Badge } from "../../components/Badge";
 import { DeviceFacts, isInvited, Presence } from "../../components/Device";
 import { EmptyRow } from "../../components/empty/EmptyRow";
 import { List, Row } from "../../components/List";
-import { Notice } from "../../components/Notice";
+import { Notice, type Problem } from "../../components/Notice";
 import { Section } from "../../components/Section";
 import { useEngine } from "../../lib/engine";
 import { useFeed } from "../../lib/events";
@@ -12,17 +12,20 @@ import type { SyncWords } from "../../lib/syncWords";
 import { wantToConnect } from "./headline";
 import type { Snapshot } from "./snapshot";
 import { deviceSummary } from "./summaries";
+import { SyncNow } from "./SyncNow";
 import { ThisDevice } from "./ThisDevice";
 
 export function Overview({
   snapshot,
   syncRow,
   requestsNotice,
+  onProblem,
   onNavigate,
 }: {
   snapshot: Snapshot;
   syncRow: SyncWords | null;
   requestsNotice: boolean;
+  onProblem: (problem: Problem | null) => void;
 } & NavigateProps) {
   const { status, requests } = snapshot;
   const engine = useEngine();
@@ -44,7 +47,12 @@ export function Overview({
         />
       ) : null}
 
-      <ThisDevice snapshot={snapshot} syncRow={syncRow} onNavigate={onNavigate} />
+      <ThisDevice
+        snapshot={snapshot}
+        syncRow={syncRow}
+        syncNow={engine === "offline" ? null : <SyncNow snapshot={snapshot} onProblem={onProblem} />}
+        onNavigate={onNavigate}
+      />
 
       <Section
         title="Devices"

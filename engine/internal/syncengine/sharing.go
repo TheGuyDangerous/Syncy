@@ -5,13 +5,14 @@ import (
 	"fmt"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/session"
 )
 
 var ErrNotReceiving = errors.New("syncengine: this folder does not take changes from other devices")
 
-func (e *Engine) ScanFolder(f core.Folder) (session.Folder, error) {
-	idx, err := e.scan(f)
+func (e *Engine) ScanFolder(f core.Folder, opts ...scanner.Option) (session.Folder, error) {
+	idx, err := e.scan(f, opts...)
 	if err != nil {
 		err = fmt.Errorf("cannot read the folder: %w", err)
 	}

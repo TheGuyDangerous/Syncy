@@ -14,6 +14,7 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | --- | --- |
 | `GET /status` | What the engine is doing, see below. |
 | `GET /events` | The same as a live stream, see below. |
+| `POST /sync`, `POST /folders/{id}/sync` | Sync all folders or one folder now, see below. |
 | `GET /folders`, `POST /folders`, `DELETE /folders/{id}` | List, add and remove folders. Removing keeps the files. |
 | `PATCH /folders/{id}` | Change `label`, `direction` or `paused`. What is not sent stays as it is. Answers with the folder. |
 | `POST /folders/{id}/confirm` | Say that the folder in this place is the right one, after it was emptied or replaced on purpose. See below. |
@@ -86,6 +87,8 @@ A device with version 0.0.12 or older does not say that it does not offer a fold
 
 `peers` has one entry for each trusted device: when a connection last worked, and in `last_error` why the last try to connect failed. A device that is switched off is not a failed sync.
 
+`unwatched` lists the folders that the system cannot watch, with the reason: `[{"folder_id": "photos", "reason": "more files and folders than the system can watch"}]`. They sync by comparison, every 30 seconds. It is missing if there are none.
+
 ## Earlier versions
 
 `GET /folders/{id}/versions` without a path answers with one entry for each file, sorted by path. `missing` says that the file is not in the folder now.
@@ -95,6 +98,18 @@ A device with version 0.0.12 or older does not say that it does not offer a fold
 ```
 
 `POST /folders/{id}/versions/restore` takes `{"path": "notes/plan.md", "stamp": "20260318-091500-01"}`. The stamp is the `Stamp` of an entry in the list for that file. The current content is kept as a version first, and `kept` in the answer is its stamp: restoring that one undoes the step. `kept` is empty if there was no file, or if it already had this content. The restored file counts as a new edit and goes to the other devices. If anything fails, such as a full disk, the current file stays as it is.
+
+## Sync now
+
+`POST /sync` compares all folders with all trusted devices at once, and tells the connected ones to do the same. `POST /folders/{id}/sync` does it for one folder. The direction of a folder counts as always, and paused folders are left out.
+
+```json
+{ "finished": true, "unreachable": ["4NGPJN..."] }
+```
+
+The answer comes when this device has taken everything. After 15 seconds it comes anyway with `finished` set to `false`, and the sync goes on. `unreachable` has the devices that did not answer. How the sync of each folder ended is in `GET /status`.
+
+It is refused with 404 if the folder is not there, 409 if it is paused, and 503 if the sync port is not open.
 
 ## GET /events
 
