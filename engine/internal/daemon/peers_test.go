@@ -51,6 +51,21 @@ func TestNewAddressEndsThePause(t *testing.T) {
 	}
 }
 
+func TestDeviceThatReturnsDuringAFailingContactIsContactedAgain(t *testing.T) {
+	table := newPeerTable()
+	table.begin("x")
+	table.reached("x")
+	if table.begin("x") {
+		t.Fatal("two contacts at the same time")
+	}
+	if !table.end("x", false) || !table.begin("x") {
+		t.Error("the return of the device was missed")
+	}
+	if table.end("x", true) {
+		t.Error("contacted a third time without a reason")
+	}
+}
+
 func TestAddressesOfAGoneDeviceAreForgotten(t *testing.T) {
 	table := newPeerTable()
 	table.found("x", []string{"b", "a"})
