@@ -23,6 +23,8 @@ type Recorder struct {
 
 	writing sync.Mutex
 	digest  digest
+	unsaved []metadata.HistoryEntry
+	failing bool
 }
 
 func New(store *metadata.Store) *Recorder {
@@ -43,7 +45,9 @@ func (r *Recorder) Record(ev activity.Event) {
 }
 
 func (r *Recorder) Run(ctx context.Context) {
-	r.save(nil)
+	r.writing.Lock()
+	r.save()
+	r.writing.Unlock()
 	for {
 		select {
 		case <-ctx.Done():
@@ -66,13 +70,19 @@ func (r *Recorder) Flush() {
 	events := r.pending
 	r.pending = nil
 	r.mu.Unlock()
-	if entries := r.digest.entries(events); len(entries) > 0 {
-		r.save(entries)
+	r.unsaved = append(r.unsaved, r.digest.entries(events)...)
+	if len(r.unsaved) > 0 {
+		r.save()
 	}
 }
 
-func (r *Recorder) save(entries []metadata.HistoryEntry) {
-	if err := r.store.AddHistory(entries, limit); err != nil {
-		slog.Error("cannot save the history", "error", err)
+func (r *Recorder) save() {
+	r.unsaved = r.unsaved[max(0, len(r.unsaved)-limit.Entries):]
+	err := r.store.AddHistory(r.unsaved, limit)
+	if err == nil {
+		r.unsaved = nil
+	} else if !r.failing {
+		slog.Error("cannot save the history; trying again", "error", err)
 	}
+	r.failing = err != nil
 }
