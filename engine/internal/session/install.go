@@ -65,14 +65,30 @@ func (p *puller) check(target string, want hashing.Hash, known *scanner.FileInfo
 	return errChanged
 }
 
+func (p *puller) unchanged(target string, known *scanner.FileInfo) error {
+	if known == nil {
+		return nil
+	}
+	sum, err := p.contentOf(target)
+	if err == nil && sum != known.Hash {
+		p.local.Outdated(target)
+		return errChanged
+	}
+	return err
+}
+
 func (p *puller) holds(target string, want hashing.Hash) bool {
+	sum, err := p.contentOf(target)
+	return err == nil && sum == want
+}
+
+func (p *puller) contentOf(target string) (sum hashing.Hash, err error) {
 	f, err := openFile(p.root, target)
 	if err != nil {
-		return false
+		return sum, err
 	}
 	defer f.Close()
-	sum, err := hashing.OfReader(f)
-	return err == nil && sum == want
+	return hashing.OfReader(f)
 }
 
 func (p *puller) sweep(dir string) {

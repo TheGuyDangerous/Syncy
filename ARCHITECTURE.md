@@ -68,25 +68,27 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`, 
 | `devices` | Known devices: ID, name, trusted or not, addresses, last seen. |
 | `folders` | Shared folders: ID, name, path, direction, paused, and the mark that the folder on the disk must have. |
 | `agreed` | For each file and each other device: the hash of the version last seen there, and the time of the file here and there. The time here is set only when this device had the same content. Forgotten when the folder gets another path or another mark, and when the folder or the device is removed. |
+| `files` | What the engine read last: the path, size, times, hash and parts of each file. Forgotten when the folder gets another path or another mark, and when it is removed. |
 | `friend_requests` | Requests that wait for an answer. |
 | `settings` | Settings of the engine. |
-| `queue` | Not used. It will be removed ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)). |
 
 Each step that changes the database is one file in `engine/internal/metadata/migrations/`. The number at the start of its name is the version of the database after it. Take the next free number; a test fails when one is missing or used twice.
 
-There is no table for the files yet. The engine reads and hashes the folder in every round ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)).
+The engine looks at every file in every round, but reads only those whose size or time is not the one in `files`. The time of the last change that the system keeps counts too, so an edit that puts the old date back is noticed. A file saved less than two seconds before it was read is read once more in the next round, because some disks store the time only that exactly. The list is saved while a large folder is read, so a restart goes on where it was. Deleting the table is safe: the folder is read again and nothing is transferred.
+
+Disks with exFAT or FAT keep no time of the last change. There, an edit that keeps both the size and the date is not noticed by itself. So the content is compared with the list again before a file is replaced and while its parts are sent. If it differs, the file stays as it is, is read again in the next round, and then both versions are kept as after any other conflict.
 
 ## One sync round
 
 1. The daemon connects to each trusted device every 30 seconds, and at once when it shows up on the local network. After failures it waits up to four minutes. It uses the addresses found with mDNS and the saved ones. Saved addresses outside its own networks need the Internet setting. Both devices then tell each other their current addresses.
-2. Both devices read their folder and build the list of files with the hash of each part. A file that is still being written is only named as waiting, see below. If the folder does not have its mark (`.syncy-folder`), it is not the one that was added, for example because its drive is away. Then the round stops for this folder.
+2. Both devices look through their folder, read what changed and build the list of files with the hash of each part. A file that is still being written is only named as waiting, see below. If the folder does not have its mark (`.syncy-folder`), it is not the one that was added, for example because its drive is away. Then the round stops for this folder.
 3. The device that connected asks for the list of the other one and compares.
 4. A file that differs is compared with what was agreed with this device before. The hash and the time must both be the same to count as unchanged. Unchanged there: keep the own file. Unchanged here: take the other one. Changed on both sides, or nothing agreed yet: store the other version as a conflict copy.
 5. It fetches the parts it does not have, one file after the other, and checks each part.
 6. It builds the file under a temporary name, checks the whole file, keeps the old one as an earlier version and then replaces it.
 7. It stores what is agreed now, also when the round broke off. The other device does the same in its own round.
 
-A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. If it changes again and again, it has to rest for ten seconds. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
+A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. A file that changes while it is read is not used and read again in the next round. If it changes again and again, it has to rest for ten seconds. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes, if a second look at the part that was read shows the same content. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
 
 Deletes are not sent yet ([#105](https://github.com/TheGuyDangerous/Syncy/issues/105)). A broken transfer starts again ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)).
 

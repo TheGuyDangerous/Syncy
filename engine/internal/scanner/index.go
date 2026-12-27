@@ -16,6 +16,7 @@ type Index struct {
 	Waiting map[string]bool
 
 	settling *Settling
+	memory   Memory
 }
 
 func (i *Index) Unknown(path string) bool { return Covers(i.Waiting, path) || Covers(i.Failed, path) }
@@ -27,6 +28,12 @@ func (i *Index) Gave(path string, hash hashing.Hash) bool {
 func (i *Index) Placed(path string, info fs.FileInfo) {
 	if i.settling != nil {
 		i.settling.placed(path, info)
+	}
+}
+
+func (i *Index) Outdated(path string) {
+	if i.memory != nil {
+		i.memory.Forget(path)
 	}
 }
 

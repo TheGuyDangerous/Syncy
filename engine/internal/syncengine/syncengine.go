@@ -31,8 +31,8 @@ type Engine struct {
 
 	discoveryChanged chan struct{}
 
-	patience scanner.Patience
-	settling sync.Map
+	patience    scanner.Patience
+	directories sync.Map
 
 	markMu sync.Mutex
 }

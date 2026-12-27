@@ -99,9 +99,6 @@ reaches its first release.
 - `conflict` package: per-file version vectors that classify two file histories
   as equal, one ahead of the other, or concurrent (a real conflict), plus
   merge and conflict-copy naming.
-- Durable offline operation queue in the metadata store (schema v2): pending
-  operations for a device are persisted and can be listed, retried and
-  completed, so work survives restarts and replays when a peer reconnects.
 - The sync session can now archive a file into the version store before it is
   overwritten (`session.WithVersioning`), so an incoming change never silently
   discards the previous content.
@@ -136,6 +133,14 @@ reaches its first release.
   Completes the daemon and M5.
 
 ### Changed
+- The engine reads only files that changed. It keeps the size, times, hash and
+  parts of each file in its database, so a round over an unchanged folder costs
+  very little, also after a restart. Folders that are synced already are read
+  once and nothing is sent again.
+- A file that never rests, such as a log, is only sent when it did not change in
+  the part that was read, so old and new content are never mixed.
+- A file is compared with what the engine knows about it once more before a newer
+  version replaces it. If it has other content, both versions are kept.
 - **Redesigned desktop app** with complete light and dark themes. The window is
   now two surfaces, a quiet sidebar and one rounded panel, with system fonts,
   one neutral main button per screen and colour only where something needs you.

@@ -24,15 +24,7 @@ func TestMigrationsAreNumberedWithoutGaps(t *testing.T) {
 func TestOldDatabaseKeepsItsFoldersAndDevices(t *testing.T) {
 	path := filepath.Join(t.TempDir(), "meta.db")
 	names, _ := migrationNames()
-	s, err := Open(path)
-	if err != nil {
-		t.Fatal(err)
-	}
-	s.exec(t, `DROP TABLE agreed; DROP TABLE devices; DROP TABLE folders; DROP TABLE queue;
-		DROP TABLE friend_requests; DROP TABLE settings; PRAGMA user_version = 0`)
-	if err := s.migrateWith(names[:4]); err != nil {
-		t.Fatal(err)
-	}
+	s := openVersion(t, path, 4)
 	s.exec(t, `INSERT INTO devices (id, name, trusted, endpoints) VALUES ('d', 'laptop', 1, '["1.2.3.4:5"]');
 		INSERT INTO folders (id, label, path, direction) VALUES ('f', 'Photos', '/photos', 'sendonly');
 		INSERT INTO synced (folder_id, path, hash) VALUES ('f', 'a.txt', 'aa')`)
@@ -63,6 +55,43 @@ func TestOldDatabaseKeepsItsFoldersAndDevices(t *testing.T) {
 			t.Fatal(err)
 		}
 	}
+}
+
+func TestAgreedFilesAreKeptWhenTheFileListIsAdded(t *testing.T) {
+	path := filepath.Join(t.TempDir(), "meta.db")
+	s := openVersion(t, path, 6)
+	folder := core.Folder{ID: "f", Path: "/photos"}
+	if err := s.PutFolder(folder); err != nil {
+		t.Fatal(err)
+	}
+	s.save(t, folder, "b", agreedOn("old"))
+	if err := s.Close(); err != nil {
+		t.Fatal(err)
+	}
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	t.Cleanup(func() { _ = s.Close() })
+	s.expect(t, "b", agreedOn("old"))
+	if files, err := s.Files(folder); err != nil || len(files) != 0 {
+		t.Errorf("files = %v, %v, want none", files, err)
+	}
+}
+
+func openVersion(t *testing.T, path string, version int) *Store {
+	t.Helper()
+	s, err := Open(path)
+	if err != nil {
+		t.Fatal(err)
+	}
+	s.exec(t, `DROP TABLE agreed; DROP TABLE devices; DROP TABLE folders; DROP TABLE files;
+		DROP TABLE friend_requests; DROP TABLE settings; PRAGMA user_version = 0`)
+	names, _ := migrationNames()
+	if err := s.migrateWith(names[:version]); err != nil {
+		t.Fatal(err)
+	}
+	return s
 }
 
 func (s *Store) exec(t *testing.T, statements string) {

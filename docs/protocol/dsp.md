@@ -7,7 +7,7 @@
 > the friend messages, and checking of parts and whole files.
 >
 > Not in the code yet: `Hello` and versions ([#101](https://github.com/TheGuyDangerous/Syncy/issues/101)), short digests and lists of
-> only what changed ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)), fetching several parts at once ([#111](https://github.com/TheGuyDangerous/Syncy/issues/111)), going on with a
+> only what changed, fetching several parts at once ([#111](https://github.com/TheGuyDangerous/Syncy/issues/111)), going on with a
 > broken transfer ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)), asking again for a bad part. `Ping` and `Pong` are
 > defined but not used. `Ack` only answers friend requests.
 
