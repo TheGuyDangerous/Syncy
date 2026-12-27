@@ -2,11 +2,8 @@ package versioning
 
 import (
 	"path/filepath"
-	"regexp"
 	"strings"
 )
-
-var stampPattern = regexp.MustCompile(`^-?\d{8,}-\d{6}(-\d+)?$`)
 
 func stampOf(copyName, base string) (string, bool) {
 	prefix, ext := splitName(base)

@@ -16,7 +16,7 @@ Errors come back as `{"error": "reason"}` with a fitting status code.
 | `GET /events` | The same as a live stream, see below. |
 | `GET /folders`, `POST /folders`, `DELETE /folders/{id}` | List, add and remove folders. Removing keeps the files. |
 | `POST /folders/{id}/confirm` | Say that the folder in this place is the right one, after it was emptied or replaced on purpose. See below. |
-| `GET /folders/{id}/versions?path=` | Kept versions of a file. |
+| `GET /folders/{id}/versions?path=` | Kept versions of a file, the one saved last comes first. |
 | `GET /devices`, `POST /devices`, `DELETE /devices/{id}` | List, add and remove devices. |
 | `GET /invite`, `POST /friends` | Own invite code, and adding a friend by code. |
 | `GET /friends/{id}/folders` | Folders that a friend offers. |

@@ -187,6 +187,12 @@ reaches its first release.
   the app says why. Sync goes on by itself when the drive is back. If you emptied
   or replaced the folder on purpose, press "This is the right folder" on the
   Dashboard. Existing folders with files get the hidden file at the first start.
+- **Good earlier versions stay.** A full disk, an engine that was stopped while it
+  saved a copy, or a file that could not be replaced left broken or repeated
+  copies, and they pushed out the good ones. A copy now counts only when it is
+  complete, and the same content is saved once. The ten copies saved last are
+  kept, also when the file has an old date. Broken copies from before are no
+  longer listed. They stay in the folder `.syncy-versions`.
 - Devices on the local network keep syncing. Before, a device was contacted only
   when it was first seen, so later edits waited for a restart. Friends now
   compare their folders every 30 seconds, with a longer pause while a device
