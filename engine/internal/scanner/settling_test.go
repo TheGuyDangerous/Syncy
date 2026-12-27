@@ -28,7 +28,7 @@ func watchOne(t *testing.T) watched {
 func (w watched) want(verdict string, after time.Duration, size int64, mod time.Duration) {
 	w.t.Helper()
 	now := w.start.Add(after)
-	ready, open := w.look("f", seen{size: size, mod: w.start.Add(mod)}, now)
+	ready, open := w.look("f", seen{size: size, mod: w.start.Add(mod)}, now, true)
 	got := "held"
 	switch {
 	case open:
@@ -75,6 +75,17 @@ func TestFileThatKeepsChangingIsHeldUntilItRests(t *testing.T) {
 	w.want("held", 32*time.Second, 7, 29*time.Second)
 	w.want("watched", 62*time.Second, 8, 40*time.Second)
 	w.want("ready", 64*time.Second, 8, 40*time.Second)
+}
+
+func TestFileSavedAFewTimesInAMinuteIsNotHeld(t *testing.T) {
+	w := watchOne(t)
+	w.want("ready", 0, 5, -time.Hour)
+	for i, verdict := range []string{"watched", "watched", "watched", "held"} {
+		saved := time.Duration(i+1) * 15 * time.Second
+		w.want(verdict, saved, 6+int64(i), saved)
+		w.want("ready", saved+11*time.Second, 6+int64(i), saved)
+	}
+	w.want("watched", 5*time.Minute, 20, 5*time.Minute)
 }
 
 func TestSlowWriterWithAnOldDateIsHeld(t *testing.T) {

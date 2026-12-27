@@ -1,8 +1,10 @@
 package monitor
 
 import (
+	"context"
 	"os"
 	"path/filepath"
+	"sync/atomic"
 	"testing"
 	"time"
 
@@ -10,94 +12,98 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
 )
 
-const testTimeout = 15 * time.Second
-
-func newTestMonitor(t *testing.T, dir string) *Monitor {
-	t.Helper()
-	m, _, err := New(dir, nil, fswatch.WithDebounce(50*time.Millisecond))
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	t.Cleanup(func() { _ = m.Close() })
-	return m
+type watched struct {
+	*Monitor
+	dir         string
+	told, scans atomic.Int32
+	alone       atomic.Bool
+	waiting     atomic.Bool
 }
 
-func waitForChange(t *testing.T, m *Monitor, kind scanner.ChangeKind, base string) scanner.Change {
+func start(t *testing.T) *watched {
 	t.Helper()
-	deadline := time.After(testTimeout)
-	for {
-		select {
-		case set, ok := <-m.Changes():
-			if !ok {
-				t.Fatal("changes channel closed before the expected change")
+	sc, err := scanner.New(nil)
+	if err != nil {
+		t.Fatal(err)
+	}
+	w := &watched{dir: t.TempDir()}
+	w.Monitor = &Monitor{
+		Watch:    func() (*fswatch.Watcher, error) { return fswatch.New(w.dir) },
+		Watching: func() {},
+		Wanted:   func() bool { return !w.alone.Load() },
+		Tell:     func() { w.told.Add(1) },
+		Scan: func() (*scanner.Index, error) {
+			w.scans.Add(1)
+			idx, err := sc.Scan(w.dir)
+			if err == nil && w.waiting.Load() {
+				delete(idx.Files, "film.mov")
+				idx.Waiting["film.mov"] = true
 			}
-			for _, c := range set {
-				if c.Kind == kind && filepath.Base(c.Path) == base {
-					return c
-				}
-			}
-		case err := <-m.Errors():
-			t.Fatalf("monitor error: %v", err)
-		case <-deadline:
-			t.Fatalf("timed out waiting for %s %q", kind, base)
+			return idx, err
+		},
+	}
+	ctx, stop := context.WithCancel(t.Context())
+	ended := make(chan error)
+	go func() { ended <- w.Run(ctx) }()
+	t.Cleanup(func() {
+		stop()
+		if err := <-ended; err != nil {
+			t.Errorf("Run: %v", err)
+		}
+	})
+	w.wait(t, "the start", 1)
+	return w
+}
+
+func (w *watched) wait(t *testing.T, what string, times int32) {
+	t.Helper()
+	for deadline := time.Now().Add(15 * time.Second); w.told.Load() < times; time.Sleep(10 * time.Millisecond) {
+		if time.Now().After(deadline) {
+			t.Fatalf("%s: told %d times, want %d", what, w.told.Load(), times)
 		}
 	}
 }
 
-func TestMonitorBaseline(t *testing.T) {
-	dir := t.TempDir()
-	if err := os.WriteFile(filepath.Join(dir, "seed.txt"), []byte("seed"), 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
-	}
-	m, baseline, err := New(dir, nil)
-	if err != nil {
-		t.Fatalf("New: %v", err)
-	}
-	defer m.Close()
-	if _, ok := baseline.Files["seed.txt"]; !ok {
-		t.Error("baseline index should contain seed.txt")
+func (w *watched) write(t *testing.T, name, text string) {
+	t.Helper()
+	if err := os.WriteFile(filepath.Join(w.dir, name), []byte(text), 0o644); err != nil {
+		t.Fatal(err)
 	}
 }
 
-func TestMonitorDetectsCreate(t *testing.T) {
-	dir := t.TempDir()
-	m := newTestMonitor(t, dir)
-
-	if err := os.WriteFile(filepath.Join(dir, "fresh.txt"), []byte("data"), 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
+func TestChangeIsToldOnceAndOnlyWhenTheContentDiffers(t *testing.T) {
+	w := start(t)
+	w.write(t, "a.txt", "one")
+	w.wait(t, "a new file", 2)
+	w.write(t, "a.txt", "two")
+	w.wait(t, "an edit", 3)
+	w.write(t, "a.txt", "two")
+	time.Sleep(3 * shortestPause)
+	if told := w.told.Load(); told != 3 {
+		t.Errorf("told %d times, want 3", told)
 	}
-	waitForChange(t, m, scanner.Added, "fresh.txt")
 }
 
-func TestMonitorDetectsDelete(t *testing.T) {
-	dir := t.TempDir()
-	target := filepath.Join(dir, "victim.txt")
-	if err := os.WriteFile(target, []byte("bye"), 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
+func TestUnfinishedFileIsToldWhenItIsComplete(t *testing.T) {
+	w := start(t)
+	w.write(t, "a.txt", "one")
+	w.wait(t, "the first look", 2)
+	w.waiting.Store(true)
+	w.write(t, "film.mov", "half")
+	time.Sleep(3 * shortestPause)
+	if told := w.told.Load(); told != 2 {
+		t.Fatalf("told %d times about an unfinished file", told-2)
 	}
-	m := newTestMonitor(t, dir)
-
-	if err := os.Remove(target); err != nil {
-		t.Fatalf("Remove: %v", err)
-	}
-	waitForChange(t, m, scanner.Deleted, "victim.txt")
+	w.waiting.Store(false)
+	w.wait(t, "the complete file", 3)
 }
 
-func TestMonitorDetectsRename(t *testing.T) {
-	dir := t.TempDir()
-	m := newTestMonitor(t, dir)
-
-	original := filepath.Join(dir, "before.txt")
-	if err := os.WriteFile(original, []byte("stable content for rename"), 0o644); err != nil {
-		t.Fatalf("WriteFile: %v", err)
-	}
-	waitForChange(t, m, scanner.Added, "before.txt")
-
-	if err := os.Rename(original, filepath.Join(dir, "after.txt")); err != nil {
-		t.Fatalf("Rename: %v", err)
-	}
-	c := waitForChange(t, m, scanner.Renamed, "after.txt")
-	if filepath.Base(c.OldPath) != "before.txt" {
-		t.Errorf("rename OldPath = %q, want before.txt", c.OldPath)
+func TestNothingIsReadWhileNobodyListens(t *testing.T) {
+	w := start(t)
+	w.alone.Store(true)
+	w.write(t, "a.txt", "one")
+	time.Sleep(2 * shortestPause)
+	if scans := w.scans.Load(); scans != 0 {
+		t.Errorf("read the folder %d times", scans)
 	}
 }

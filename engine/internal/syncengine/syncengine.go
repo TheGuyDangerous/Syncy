@@ -29,6 +29,8 @@ type Engine struct {
 	epMu sync.RWMutex
 	eps  func() []string
 
+	syncer Syncer
+
 	discoveryChanged chan struct{}
 
 	patience    scanner.Patience
@@ -110,6 +112,14 @@ func (e *Engine) FolderSnapshot() (map[string]session.Folder, error) {
 func (e *Engine) Activity() *activity.Tracker { return e.activity }
 
 func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID string) (session.Stats, error) {
+	return e.pullFolder(ctx, conn, folderID, false)
+}
+
+func (e *Engine) PullBetweenRounds(ctx context.Context, conn *transport.Conn, folderID string) (session.Stats, error) {
+	return e.pullFolder(ctx, conn, folderID, true)
+}
+
+func (e *Engine) pullFolder(ctx context.Context, conn *transport.Conn, folderID string, between bool) (session.Stats, error) {
 	folder, err := e.store.GetFolder(folderID)
 	if err != nil {
 		if !errors.Is(err, metadata.ErrNotFound) {
@@ -121,7 +131,7 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 		return session.Stats{}, ErrNotReceiving
 	}
 	run := e.activity.Start(folderID, conn.Peer())
-	stats, err := e.pull(ctx, conn, folder, run)
+	stats, err := e.pull(ctx, conn, folder, run, between)
 	if errors.Is(err, session.ErrNotOffered) || errors.Is(err, session.ErrNotPermitted) {
 		run.Skip(err)
 	} else if err != nil {
@@ -133,8 +143,14 @@ func (e *Engine) PullFolder(ctx context.Context, conn *transport.Conn, folderID 
 	return stats, err
 }
 
-func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Folder, run *activity.Run) (session.Stats, error) {
-	local, err := e.ScanFolder(folder)
+func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Folder, run *activity.Run, between bool) (session.Stats, error) {
+	var look []scanner.Option
+	opts := []session.Option{session.WithProgress(run)}
+	if between {
+		look = append(look, scanner.HoldUnfinished())
+		opts = append(opts, session.BetweenRounds())
+	}
+	local, err := e.ScanFolder(folder, look...)
 	if err != nil {
 		return session.Stats{}, err
 	}
@@ -143,13 +159,12 @@ func (e *Engine) pull(ctx context.Context, conn *transport.Conn, folder core.Fol
 		return session.Stats{}, err
 	}
 	versions := versionsOf(folder)
-	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index,
+	stats, err := session.Pull(ctx, conn, folder.ID, folder.Path, local.Index, append(opts,
 		session.WithAgreed(agreed),
 		session.WithConflictNaming(e.ID()),
 		session.WithVersioning(versions),
 		session.WithPermission(func() bool { return e.receives(folder.ID) }),
-		session.WithProgress(run),
-	)
+	)...)
 	if err != nil && conn.Lost() {
 		err = fmt.Errorf("lost the connection to the device: %w", err)
 	}

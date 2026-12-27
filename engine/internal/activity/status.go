@@ -3,9 +3,10 @@ package activity
 import "github.com/TheGuyDangerous/Syncy/engine/internal/core"
 
 type Status struct {
-	SyncPort Port   `json:"sync_port"`
-	Syncs    []Sync `json:"syncs"`
-	Peers    []Peer `json:"peers"`
+	SyncPort  Port        `json:"sync_port"`
+	Syncs     []Sync      `json:"syncs"`
+	Peers     []Peer      `json:"peers"`
+	Unwatched []Unwatched `json:"unwatched,omitempty"`
 }
 
 func (t *Tracker) Status(folders []core.Folder, devices []core.Device) Status {
@@ -20,6 +21,9 @@ func (t *Tracker) Status(folders []core.Folder, devices []core.Device) Status {
 		}
 	}
 	for _, f := range folders {
+		if reason := t.unwatched[f.ID]; reason != "" {
+			status.Unwatched = append(status.Unwatched, Unwatched{FolderID: f.ID, Reason: reason})
+		}
 		if len(status.Peers) == 0 {
 			status.Syncs = append(status.Syncs, t.sync(f.ID, ""))
 		}

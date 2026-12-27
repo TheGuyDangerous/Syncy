@@ -31,7 +31,7 @@ func (s *Store) PutFolder(f core.Folder) error {
 		     paused    = excluded.paused`,
 		f.ID, f.Label, f.Path, string(f.Direction), boolToInt(f.Paused), unixOrZero(f.AddedAt),
 	)
-	return err
+	return s.folderChanged(err)
 }
 
 func (s *Store) GetFolder(id string) (core.Folder, error) {
@@ -71,7 +71,7 @@ func (s *Store) RemoveFolder(id string) error {
 	if err != nil {
 		return err
 	}
-	return requireAffected(res)
+	return s.folderChanged(requireAffected(res))
 }
 
 func knows(tx *sql.Tx, f core.Folder) (bool, error) {

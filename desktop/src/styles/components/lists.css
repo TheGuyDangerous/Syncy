@@ -38,6 +38,10 @@
   gap: var(--s-2);
 }
 
+.section-action .busy-label {
+  justify-items: end;
+}
+
 .list {
   border: 1px solid var(--line);
   border-radius: var(--r-group);

@@ -14,6 +14,10 @@ func WithSettling(settling *Settling) Option {
 	return func(s *Scanner) { s.settling = settling }
 }
 
+func HoldUnfinished() Option {
+	return func(s *Scanner) { s.holding = true }
+}
+
 func (s *Scanner) watch(root *os.Root, idx *Index, fresh map[string]time.Time) {
 	var until time.Time
 	for _, ready := range fresh {
@@ -29,7 +33,7 @@ func (s *Scanner) watch(root *os.Root, idx *Index, fresh map[string]time.Time) {
 			continue
 		}
 		now := time.Now()
-		ready, _ := s.settling.look(path, info, now)
+		ready, _ := s.settling.look(path, info, now, !s.holding)
 		if ready.After(now) || info.Size() != fi.Size || !info.ModTime().Equal(fi.ModTime) {
 			delete(idx.Files, path)
 			idx.Waiting[path] = true

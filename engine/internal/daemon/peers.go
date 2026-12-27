@@ -19,6 +19,8 @@ type peer struct {
 	pause    int
 	busy     bool
 	renewed  bool
+	recalled chan struct{}
+	again    bool
 }
 
 func (p *peer) renew() { p.failures, p.pause, p.renewed = 0, 0, true }
@@ -61,15 +63,32 @@ func (t *peerTable) addresses(id core.DeviceID) (addrs []string) {
 func (t *peerTable) begin(id core.DeviceID) (free bool) {
 	t.with(id, func(p *peer) {
 		if free = !p.busy && p.pause == 0; free {
-			p.busy, p.renewed = true, false
+			p.busy, p.renewed, p.again = true, false, false
+			p.recalled = make(chan struct{})
 		}
 	})
 	return free
 }
 
-func (t *peerTable) end(id core.DeviceID, reached bool) {
+func (t *peerTable) recalled(id core.DeviceID) (recalled <-chan struct{}) {
+	t.with(id, func(p *peer) { recalled = p.recalled })
+	return recalled
+}
+
+func (t *peerTable) recallAll() {
+	t.mu.Lock()
+	defer t.mu.Unlock()
+	for _, p := range t.known {
+		if p.busy && !p.again {
+			p.again = true
+			close(p.recalled)
+		}
+	}
+}
+
+func (t *peerTable) end(id core.DeviceID, reached bool) (again bool) {
 	t.with(id, func(p *peer) {
-		p.busy = false
+		p.busy, again = false, p.again
 		switch {
 		case reached:
 			p.failures = 0
@@ -78,6 +97,7 @@ func (t *peerTable) end(id core.DeviceID, reached bool) {
 			p.pause = 1 << p.failures
 		}
 	})
+	return again
 }
 
 func (t *peerTable) nextRound() {

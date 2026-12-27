@@ -12,7 +12,8 @@ import (
 var ErrNotFound = errors.New("metadata: not found")
 
 type Store struct {
-	db *sql.DB
+	db             *sql.DB
+	foldersChanged chan struct{}
 }
 
 func Open(path string) (*Store, error) {
@@ -34,7 +35,7 @@ func open(dsn string) (*Store, error) {
 	}
 	db.SetMaxOpenConns(1)
 
-	s := &Store{db: db}
+	s := &Store{db: db, foldersChanged: make(chan struct{}, 1)}
 	if err := s.migrate(); err != nil {
 		_ = db.Close()
 		return nil, err

@@ -4,6 +4,7 @@ import "time"
 
 const (
 	busyTime    = time.Minute
+	quickSaves  = 3
 	longestHold = 6 * time.Hour
 	mebibyte    = 1 << 20
 )

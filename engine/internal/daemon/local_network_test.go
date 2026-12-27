@@ -61,7 +61,7 @@ func (n *localNetwork) watch(ctx context.Context, id string, port int, every tim
 	return found
 }
 
-func (n *localNetwork) start(t *testing.T, dataDir string) (d *folderDevice, stop func()) {
+func (n *localNetwork) start(t *testing.T, dataDir string, setUp ...func(*Daemon)) (d *folderDevice, stop func()) {
 	t.Helper()
 	daemon, err := New(testConfig(dataDir))
 	if err != nil {
@@ -70,6 +70,9 @@ func (n *localNetwork) start(t *testing.T, dataDir string) (d *folderDevice, sto
 	daemon.interval, daemon.search = testInterval, n.watch
 	daemon.engine.SetPatience(scanner.Patience{})
 	daemon.mapPort = func(context.Context, int) (nat.Mapping, error) { return nat.Mapping{}, errors.New("no router") }
+	for _, set := range setUp {
+		set(daemon)
+	}
 	ctx, cancel := context.WithCancel(context.Background())
 	done := make(chan struct{})
 	go func() {
@@ -85,10 +88,10 @@ func (n *localNetwork) start(t *testing.T, dataDir string) (d *folderDevice, sto
 	return &folderDevice{Daemon: daemon, dir: t.TempDir()}, stop
 }
 
-func (n *localNetwork) startPair(t *testing.T) (a, b *folderDevice, stopB func()) {
+func (n *localNetwork) startPair(t *testing.T, setUp ...func(*Daemon)) (a, b *folderDevice, stopB func()) {
 	t.Helper()
-	a, _ = n.start(t, t.TempDir())
-	b, stopB = n.start(t, t.TempDir())
+	a, _ = n.start(t, t.TempDir(), setUp...)
+	b, stopB = n.start(t, t.TempDir(), setUp...)
 	for d, other := range map[*folderDevice]*folderDevice{a: b, b: a} {
 		d.share(t, core.SendReceive, false)
 		if err := d.store.PutDevice(core.Device{ID: other.DeviceID(), Trusted: true}); err != nil {

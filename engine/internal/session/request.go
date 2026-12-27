@@ -51,8 +51,8 @@ func readAnswer(s transport.Stream, want protocol.MessageType) (protocol.Frame, 
 	return frame, fmt.Errorf("session: got %s instead of %s", frame.Type, want)
 }
 
-func requestIndex(ctx context.Context, conn *transport.Conn, limit time.Duration, folderID string) (index protocol.IndexUpdate, err error) {
-	s, err := ask(ctx, conn, limit, protocol.TypeFolderSummary, protocol.FolderSummary{FolderID: folderID})
+func requestIndex(ctx context.Context, conn *transport.Conn, limit time.Duration, req protocol.FolderSummary) (index protocol.IndexUpdate, err error) {
+	s, err := ask(ctx, conn, limit, protocol.TypeFolderSummary, req)
 	if err != nil {
 		return index, err
 	}

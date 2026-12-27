@@ -1,5 +1,6 @@
+import { useState } from "react";
 import { Loading } from "../components/Loading";
-import { LoadError } from "../components/Notice";
+import { LoadError, Notice, type Problem } from "../components/Notice";
 import { Screen } from "../components/Screen";
 import { useEngine } from "../lib/engine";
 import { useFeed } from "../lib/events";
@@ -19,6 +20,7 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
   const { data, error, loading } = dashboard;
   const engine = useEngine();
   const feed = useFeed();
+  const [problem, setProblem] = useState<Problem | null>(null);
 
   useRefresh(dashboard, REFRESH_MS);
 
@@ -45,6 +47,7 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
         ) : undefined
       }
     >
+      {problem ? <Notice {...problem} /> : null}
       <LoadError what="the dashboard" from={dashboard} />
       {loading && !data ? <Loading /> : null}
       {data ? (
@@ -54,6 +57,7 @@ export default function Dashboard({ onNavigate }: NavigateProps) {
             snapshot={data}
             syncRow={all?.aboutSync ? null : syncWords(sync)}
             requestsNotice={data.requests.length > 0 && all?.action?.go[0] !== "devices"}
+            onProblem={setProblem}
             onNavigate={onNavigate}
           />
         </>

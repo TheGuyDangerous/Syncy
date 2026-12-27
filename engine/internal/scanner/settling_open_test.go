@@ -1,6 +1,7 @@
 package scanner
 
 import (
+	"path/filepath"
 	"testing"
 	"time"
 
@@ -12,7 +13,7 @@ func TestFileThatNeverRestsIsOpenFromTimeToTime(t *testing.T) {
 	opened := 0
 	for at := time.Duration(0); at < time.Hour; at += 30 * time.Second {
 		now := w.start.Add(at)
-		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100, mod: now}, now); open {
+		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100, mod: now}, now, true); open {
 			opened++
 		}
 	}
@@ -25,7 +26,7 @@ func TestLargeFileIsHeldAsLongAsItGrowsFast(t *testing.T) {
 	w := watchOne(t)
 	for at := time.Duration(0); at < 5*time.Hour; at += 30 * time.Second {
 		now := w.start.Add(at)
-		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100_000, mod: now}, now); open {
+		if _, open := w.look("f", seen{size: int64(at.Seconds()) * 100_000, mod: now}, now, true); open {
 			t.Fatalf("a growing recording was open after %s", at)
 		}
 	}
@@ -48,5 +49,27 @@ func TestOnlyHandedOutStatesOfTheLastTimeAreKnown(t *testing.T) {
 	w.give("f", second)
 	if w.gave("f", first) || !w.gave("f", second) {
 		t.Error("want only the second state")
+	}
+}
+
+func TestFileThatNeverRestsStaysOutOfALookBetweenRounds(t *testing.T) {
+	root := t.TempDir()
+	writeFile(t, root, "app.log", []byte("0"))
+	defer keepWriting(t, filepath.Join(root, "app.log"))()
+	settling := NewSettling(Patience{Quiet: 100 * time.Millisecond, Rest: time.Hour, Open: time.Hour})
+	between, round := newScanner(t, WithSettling(settling), HoldUnfinished()), newScanner(t, WithSettling(settling))
+	for range 2 {
+		for sc, sent := range map[*Scanner]bool{between: false, round: true} {
+			idx, err := sc.Scan(root)
+			if err != nil {
+				t.Fatal(err)
+			}
+			if _, ok := idx.Files["app.log"]; ok && !sent || !ok && !idx.Waiting["app.log"] {
+				t.Errorf("between rounds: %v, files %v, waiting %v", !sent, idx.Files, idx.Waiting)
+			}
+		}
+	}
+	if idx, err := round.Scan(root); err != nil || len(idx.Files) != 1 {
+		t.Errorf("a round should still take it: %v, %v", idx, err)
 	}
 }

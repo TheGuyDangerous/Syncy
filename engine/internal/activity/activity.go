@@ -48,20 +48,22 @@ type pair struct {
 }
 
 type Tracker struct {
-	mu     sync.Mutex
-	syncs  map[pair]*Sync
-	faults map[string]string
-	peers  map[core.DeviceID]Peer
-	port   Port
-	subs   map[chan Event]struct{}
+	mu        sync.Mutex
+	syncs     map[pair]*Sync
+	faults    map[string]string
+	unwatched map[string]string
+	peers     map[core.DeviceID]Peer
+	port      Port
+	subs      map[chan Event]struct{}
 }
 
 func New() *Tracker {
 	return &Tracker{
-		syncs:  make(map[pair]*Sync),
-		faults: make(map[string]string),
-		peers:  make(map[core.DeviceID]Peer),
-		subs:   make(map[chan Event]struct{}),
+		syncs:     make(map[pair]*Sync),
+		faults:    make(map[string]string),
+		unwatched: make(map[string]string),
+		peers:     make(map[core.DeviceID]Peer),
+		subs:      make(map[chan Event]struct{}),
 	}
 }
 

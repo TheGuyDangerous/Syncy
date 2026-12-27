@@ -49,7 +49,7 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 	defer root.Close()
 	p.root = root
 
-	remote, err := requestIndex(ctx, conn, p.timeout, folderID)
+	remote, err := requestIndex(ctx, conn, p.timeout, protocol.FolderSummary{FolderID: folderID, Between: p.between})
 	if err != nil {
 		return p.stats, err
 	}

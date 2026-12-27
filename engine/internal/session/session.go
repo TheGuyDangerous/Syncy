@@ -28,6 +28,7 @@ type config struct {
 	timeout  time.Duration
 	progress Progress
 	allowed  func() bool
+	between  bool
 }
 
 func (c *config) permitted() bool { return c.allowed == nil || c.allowed() }
@@ -52,6 +53,10 @@ func WithTimeout(limit time.Duration) Option {
 
 func WithPermission(allowed func() bool) Option {
 	return func(c *config) { c.allowed = allowed }
+}
+
+func BetweenRounds() Option {
+	return func(c *config) { c.between = true }
 }
 
 type Stats struct {
