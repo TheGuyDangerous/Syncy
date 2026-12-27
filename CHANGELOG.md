@@ -8,6 +8,12 @@ reaches its first release.
 ## [Unreleased]
 
 ### Added
+- **Files sync when they are saved.** Folders are watched, and a saved file is on the
+  other devices of the network after a few seconds instead of up to 30. The regular
+  comparison stays as a safety net. The Dashboard says so when a folder has more
+  files than the system can watch.
+- Sync now on the Dashboard, and `POST /sync` and `POST /folders/{id}/sync` in the
+  engine. The answer names the devices that could not be reached.
 - **The Android app syncs.** It carries the engine, pairs by invite code or QR code
   and keeps the folders you choose in sync while it is open.
 - The desktop app shows whether your files are up to date. The Dashboard counts
