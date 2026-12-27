@@ -65,7 +65,16 @@ func Pull(ctx context.Context, conn *transport.Conn, folderID, destDir string, l
 }
 
 func (p *puller) usable(rf protocol.FileMeta) bool {
-	return !rf.Deleted && (p.local.Gave(rf.Path, rf.Hash) || !p.local.Unknown(rf.Path))
+	if p.local.Unknown(rf.Path) {
+		return !rf.Deleted && p.local.Gave(rf.Path, rf.Hash)
+	}
+	return !rf.Deleted && !p.leftUntilTheRound(rf.Path)
+}
+
+func (p *puller) leftUntilTheRound(path string) bool {
+	_, here := p.local.Files[path]
+	_, before := p.agreed[path]
+	return p.between && before && !here
 }
 
 func (p *puller) pullAll(files []protocol.FileMeta) error {
