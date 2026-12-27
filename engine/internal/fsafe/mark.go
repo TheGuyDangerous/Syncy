@@ -8,6 +8,8 @@ import (
 	"strings"
 )
 
+var systemFiles = []string{".DS_Store", "desktop.ini"}
+
 func ReadMark(root *os.Root) (string, error) {
 	_, err := Lstat(root, MarkFile)
 	if errors.Is(err, fs.ErrNotExist) {
@@ -31,5 +33,7 @@ func WriteMark(root *os.Root, mark string) error {
 
 func Empty(root *os.Root) bool {
 	entries, err := fs.ReadDir(root.FS(), ".")
-	return err == nil && !slices.ContainsFunc(entries, func(e fs.DirEntry) bool { return !Reserved(e.Name()) })
+	return err == nil && !slices.ContainsFunc(entries, func(e fs.DirEntry) bool {
+		return !Reserved(e.Name()) && !slices.Contains(systemFiles, e.Name())
+	})
 }
