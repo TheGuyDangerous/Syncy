@@ -4,6 +4,7 @@ import (
 	"errors"
 	"io/fs"
 	"strings"
+	"time"
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/hashing"
@@ -15,6 +16,7 @@ type Index struct {
 	Skipped map[string]string
 	Waiting map[string]bool
 
+	Worked   time.Duration
 	settling *Settling
 	memory   Memory
 }

@@ -34,10 +34,9 @@ func TestUnfinishedFileIsToldWhenItIsComplete(t *testing.T) {
 
 func TestALargeFolderIsNotReadAllTheTime(t *testing.T) {
 	for took, want := range map[time.Duration]time.Duration{
-		10 * time.Millisecond:   shortestPause,
-		500 * time.Millisecond:  4500 * time.Millisecond,
-		2500 * time.Millisecond: 4500 * time.Millisecond,
-		time.Hour:               longestPause,
+		10 * time.Millisecond:  shortestPause,
+		500 * time.Millisecond: 4500 * time.Millisecond,
+		time.Hour:              longestPause,
 	} {
 		if got := pauseAfter(took); got != want {
 			t.Errorf("after a look of %s it rests for %s, want %s", took, got, want)

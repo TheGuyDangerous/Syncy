@@ -50,28 +50,28 @@ func (m *Monitor) Run(ctx context.Context) error {
 		case <-w.Changed():
 		default:
 		}
-		started := time.Now()
+		waiting, worked := m.look()
 		again = nil
-		if m.look() {
+		if waiting {
 			again = time.After(waitingTime)
 		}
-		rest(ctx, pauseAfter(time.Since(started)))
+		rest(ctx, pauseAfter(worked))
 	}
 }
 
-func (m *Monitor) look() (waiting bool) {
+func (m *Monitor) look() (waiting bool, worked time.Duration) {
 	if !m.Wanted() {
 		m.last = nil
-		return false
+		return false, 0
 	}
 	idx, err := m.Scan()
 	if err != nil {
-		return false
+		return false, 0
 	}
 	if m.news(idx) {
 		m.Tell()
 	}
-	return len(idx.Waiting) > 0
+	return len(idx.Waiting) > 0, idx.Worked
 }
 
 func (m *Monitor) news(idx *scanner.Index) bool {
@@ -85,11 +85,8 @@ func (m *Monitor) news(idx *scanner.Index) bool {
 	return first || len(changes) > 0
 }
 
-func pauseAfter(took time.Duration) time.Duration {
-	if quiet := scanner.DefaultPatience().Quiet; took >= quiet {
-		took -= quiet
-	}
-	return min(max(shortestPause, pauseShare*took), longestPause)
+func pauseAfter(worked time.Duration) time.Duration {
+	return min(max(shortestPause, pauseShare*worked), longestPause)
 }
 
 func rest(ctx context.Context, pause time.Duration) {

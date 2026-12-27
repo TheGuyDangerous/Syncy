@@ -31,7 +31,9 @@ func (s *Scanner) watch(root *os.Root, idx *Index, fresh map[string]time.Time) {
 	for _, ready := range fresh {
 		until = later(until, ready)
 	}
-	time.Sleep(time.Until(until) + watchMargin)
+	pause := max(0, time.Until(until)+watchMargin)
+	time.Sleep(pause)
+	idx.Worked -= pause
 	for path := range fresh {
 		fi := idx.Files[path]
 		info, err := root.Lstat(path)
