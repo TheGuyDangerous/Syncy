@@ -24,14 +24,15 @@ type Engine struct {
 	id       *identity.Identity
 	store    *metadata.Store
 	activity *activity.Tracker
+	name     string
 
 	epMu sync.RWMutex
 	eps  func() []string
 
 	discoveryChanged chan struct{}
 
-	patience scanner.Patience
-	settling sync.Map
+	patience    scanner.Patience
+	directories sync.Map
 
 	markMu sync.Mutex
 }

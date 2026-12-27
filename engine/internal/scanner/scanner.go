@@ -22,6 +22,7 @@ type Scanner struct {
 	chunker  *chunker.Chunker
 	skip     func(relPath string, d fs.DirEntry) bool
 	settling *Settling
+	memory   Memory
 }
 
 type Option func(*Scanner)
@@ -57,6 +58,7 @@ func (s *Scanner) Scan(dir string) (*Index, error) {
 		Skipped:  map[string]string{},
 		Waiting:  map[string]bool{},
 		settling: s.settling,
+		memory:   s.memory,
 	}
 	fresh := map[string]time.Time{}
 	walkErr := fs.WalkDir(root.FS(), ".", func(rel string, d fs.DirEntry, err error) error {

@@ -6,6 +6,7 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/nat"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/netif"
 )
 
 func (c *contacts) reachableAt(dev core.Device) []string {
@@ -25,7 +26,7 @@ func onOwnNetwork(addr string) bool {
 		return false
 	}
 	ip := net.ParseIP(host)
-	own, err := net.InterfaceAddrs()
+	own, err := netif.Addrs()
 	return err == nil && slices.ContainsFunc(own, func(a net.Addr) bool {
 		network, ok := a.(*net.IPNet)
 		return ok && network.Contains(ip)

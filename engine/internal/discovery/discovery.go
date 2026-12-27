@@ -28,7 +28,7 @@ type Announcer struct {
 }
 
 func Announce(deviceID string, port int) (*Announcer, error) {
-	server, err := zeroconf.Register(deviceID, service, domain, port, []string{txtKey + deviceID}, nil)
+	server, err := register(deviceID, port)
 	if err != nil {
 		return nil, err
 	}
@@ -40,7 +40,7 @@ func (a *Announcer) Close() {
 }
 
 func Browse(ctx context.Context) (<-chan Peer, error) {
-	resolver, err := zeroconf.NewResolver(nil)
+	resolver, err := newResolver()
 	if err != nil {
 		return nil, err
 	}

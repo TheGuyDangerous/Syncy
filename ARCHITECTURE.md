@@ -1,6 +1,6 @@
 # Architecture
 
-Syncy is a sync engine with separate apps. The engine is one Go program, `syncyd`. The desktop app starts it and talks to it over HTTP on the same computer. The Android app is meant to carry the same engine ([#100](https://github.com/TheGuyDangerous/Syncy/issues/100)).
+Syncy is a sync engine with separate apps. The engine is one Go program, `syncyd`. The desktop app starts it and talks to it over HTTP on the same computer. The Android app carries the same engine as a library and starts it in its own process.
 
 This page describes what is in the code today. What is planned is marked with its issue. The order of the work is in [ROADMAP.md](./ROADMAP.md).
 
@@ -16,7 +16,7 @@ This page describes what is in the code today. What is planned is marked with it
 ## Overview
 
 ```
-Desktop app                     other apps (planned)
+Desktop app                     Android app
      |                               |
      |   control API: HTTP and JSON with a token, 127.0.0.1 only
      v                               v
@@ -37,11 +37,12 @@ Desktop app                     other apps (planned)
 
 ## Packages
 
-All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
+All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`, and `engine/mobile` is the library for the Android app.
 
 | Package | Job |
 | --- | --- |
 | `daemon` | Starts the parts, accepts and opens connections, checks who may ask for what. |
+| `embedded` | Starts the daemon inside another app, with the token and the device name the app gives it. |
 | `api` | The [control API](./docs/control-api.md) for the apps. |
 | `activity` | What the engine is doing right now: sync state, progress and live events. |
 | `history` | Turns these events into the entries of the history and the lines of the log. |
@@ -53,6 +54,7 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | `protocol` | Messages and their framing, see [the protocol](./docs/protocol/dsp.md). |
 | `transport`, `identity` | QUIC connections and the key of each device. |
 | `discovery` | Finds devices on the local network with mDNS. |
+| `netif` | The network addresses of this device. Android has its own way to ask for them. |
 | `invite`, `nat` | Invite codes, and opening a port on the router. |
 | `conflict` | Names for conflict copies. Version vectors exist but are not used yet ([#101](https://github.com/TheGuyDangerous/Syncy/issues/101)). |
 | `versioning` | Keeps the last ten earlier copies of a replaced file. A copy gets its name when it is complete, with the time it was saved. Copies of older releases have the time of the file in their name; they count as saved before all others. Content that was saved before moves to the top instead of being saved twice. `session` restores a version the way it installs a received file. |
@@ -68,28 +70,37 @@ All engine code is in `engine/internal`, the program is in `engine/cmd/syncyd`.
 | `devices` | Known devices: ID, name, trusted or not, addresses, last seen. |
 | `folders` | Shared folders: ID, name, path, direction, paused, and the mark that the folder on the disk must have. |
 | `agreed` | For each file and each other device: the hash of the version last seen there, and the time of the file here and there. The time here is set only when this device had the same content. Forgotten when the folder gets another path or another mark, and when the folder or the device is removed. |
+| `files` | What the engine read last: the path, size, times, hash and parts of each file. Forgotten when the folder gets another path or another mark, and when it is removed. |
 | `friend_requests` | Requests that wait for an answer. |
 | `settings` | Settings of the engine. |
 | `history` | Received files, finished syncs, conflicts, restored files and errors, with the names of folder and device at that time. At most 90 days and 20,000 entries. |
-| `queue` | Not used. It will be removed ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)). |
 
 Each step that changes the database is one file in `engine/internal/metadata/migrations/`. The number at the start of its name is the version of the database after it. Take the next free number; a test fails when one is missing or used twice.
 
-There is no table for the files yet. The engine reads and hashes the folder in every round ([#96](https://github.com/TheGuyDangerous/Syncy/issues/96)).
+The engine looks at every file in every round, but reads only those whose size or time is not the one in `files`. The time of the last change that the system keeps counts too, so an edit that puts the old date back is noticed. A file saved less than two seconds before it was read is read once more in the next round, because some disks store the time only that exactly. The list is saved while a large folder is read, so a restart goes on where it was. Deleting the table is safe: the folder is read again and nothing is transferred.
+
+Disks with exFAT or FAT keep no time of the last change. There, an edit that keeps both the size and the date is not noticed by itself. So the content is compared with the list again before a file is replaced and while its parts are sent. If it differs, the file stays as it is, is read again in the next round, and then both versions are kept as after any other conflict.
 
 ## One sync round
 
 1. The daemon connects to each trusted device every 30 seconds, and at once when it shows up on the local network. After failures it waits up to four minutes. It uses the addresses found with mDNS and the saved ones. Saved addresses outside its own networks need the Internet setting. Both devices then tell each other their current addresses.
-2. Both devices read their folder and build the list of files with the hash of each part. A file that is still being written is only named as waiting, see below. If the folder does not have its mark (`.syncy-folder`), it is not the one that was added, for example because its drive is away. Then the round stops for this folder.
+2. Both devices look through their folder, read what changed and build the list of files with the hash of each part. A file that is still being written is only named as waiting, see below. If the folder does not have its mark (`.syncy-folder`), it is not the one that was added, for example because its drive is away. Then the round stops for this folder.
 3. The device that connected asks for the list of the other one and compares.
 4. A file that differs is compared with what was agreed with this device before. The hash and the time must both be the same to count as unchanged. Unchanged there: keep the own file. Unchanged here: take the other one. Changed on both sides, or nothing agreed yet: store the other version as a conflict copy.
 5. It fetches the parts it does not have, one file after the other, and checks each part.
 6. It builds the file under a temporary name, checks the whole file, keeps the old one as an earlier version and then replaces it.
 7. It stores what is agreed now, also when the round broke off. The other device does the same in its own round.
 
-A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. If it changes again and again, it has to rest for ten seconds. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
+A file counts as complete when its size and time did not change for two seconds. A file that was just saved is watched for that long in the same round. A file that changes while it is read is not used and read again in the next round. If it changes again and again, it has to rest for ten seconds. Until then neither device touches it. A file that never rests, such as a log, is sent as it is about every ten minutes, if a second look at the part that was read shows the same content. If it grows fast, like a recording, it waits longer: one more minute for each MiB, six hours at most. The engine remembers which states of such a file it handed out, so they do not come back as conflict copies.
 
 Deletes are not sent yet ([#105](https://github.com/TheGuyDangerous/Syncy/issues/105)). A broken transfer starts again ([#107](https://github.com/TheGuyDangerous/Syncy/issues/107)).
+
+## On Android
+
+- `mobile/android/engine.sh` builds `libsyncy.so` for arm64, armv7 and x86_64. Gradle runs it before every build.
+- The app calls `SyncyStart` with a data folder, the name of the phone and the access token, and gets the address of the control API back. The API listens on the phone only, on a free port.
+- The engine works with ordinary paths, so the app needs access to all files. **Never start the engine without this access:** Android then leaves files out of a listing without an error, and a folder looks emptier than it is.
+- The access token is sealed with a key in the Android Keystore. The app takes no part in backups and device transfers, because a copied device key would make two phones one device.
 
 ## Security
 

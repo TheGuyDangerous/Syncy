@@ -49,7 +49,12 @@ func (e *Engine) LocalEndpoints() []string {
 	return fn()
 }
 
+func (e *Engine) SetDeviceName(name string) { e.name = name }
+
 func (e *Engine) DeviceName() string {
+	if e.name != "" {
+		return e.name
+	}
 	name, err := os.Hostname()
 	if err != nil {
 		return ""

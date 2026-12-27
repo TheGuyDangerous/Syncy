@@ -11,10 +11,7 @@ import (
 var ErrNotReceiving = errors.New("syncengine: this folder does not take changes from other devices")
 
 func (e *Engine) ScanFolder(f core.Folder) (session.Folder, error) {
-	idx, err := e.scan(f.Path)
-	if err == nil {
-		err = e.checkMark(f)
-	}
+	idx, err := e.scan(f)
 	if err != nil {
 		err = fmt.Errorf("cannot read the folder: %w", err)
 	}
