@@ -25,6 +25,11 @@ class FolderState {
     }
     final running = syncs.where((sync) => sync.state == 'syncing').toList();
     if (running.isNotEmpty) return _progress(running);
+    final waiting = syncs.where((sync) => sync.state == 'waiting').firstOrNull;
+    if (waiting != null) {
+      final reason = '${waiting.waitingFor} is still being written';
+      return FolderState(SyncStatus.pending, 'Waiting', reason);
+    }
     final times = [for (final sync in syncs) ?sync.lastSuccess]..sort();
     if (times.isNotEmpty) {
       final time = timeAgo(times.last);

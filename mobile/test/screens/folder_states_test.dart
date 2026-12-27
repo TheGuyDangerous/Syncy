@@ -34,6 +34,14 @@ void main() {
     await report({'state': 'syncing', 'last_success': now});
     expect(find.text('Up to date'), findsOneWidget);
 
+    await report({
+      'state': 'waiting',
+      'last_success': now,
+      'waiting_for': 'film.mov',
+    });
+    expect(find.text('Waiting'), findsOneWidget);
+    expect(find.textContaining('film.mov is still being'), findsOneWidget);
+
     await report({'state': 'failed', 'last_error': 'session: disk is full'});
     expect(find.text('Failed'), findsOneWidget);
     expect(find.textContaining('Disk is full.'), findsOneWidget);

@@ -5,6 +5,7 @@ class FolderSync {
   final DateTime? lastSuccess;
   final int filesLeft;
   final int bytesLeft;
+  final String waitingFor;
   final String lastError;
 
   const FolderSync({
@@ -14,6 +15,7 @@ class FolderSync {
     this.lastSuccess,
     this.filesLeft = 0,
     this.bytesLeft = 0,
+    this.waitingFor = '',
     this.lastError = '',
   });
 
@@ -25,6 +27,7 @@ class FolderSync {
       lastSuccess: DateTime.tryParse(json['last_success'] as String? ?? ''),
       filesLeft: json['files_left'] as int? ?? 0,
       bytesLeft: json['bytes_left'] as int? ?? 0,
+      waitingFor: json['waiting_for'] as String? ?? '',
       lastError: json['last_error'] as String? ?? '',
     );
   }
