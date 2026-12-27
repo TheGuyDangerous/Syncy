@@ -12,6 +12,7 @@ echo "from the desktop" > "$work/notes/from desktop.txt"
 sudo ip address add 10.0.2.2/32 dev lo
 sudo ip address add 10.0.2.15/32 dev lo
 sudo iptables -t nat -A OUTPUT -p udp -d 10.0.2.15 --dport 22067 -j REDIRECT
+sudo iptables -t nat -A POSTROUTING -p udp -d 127.0.0.1 --dport 22067 -j SNAT --to-source 127.0.0.1
 "$work/syncyd" -data-dir "$work/data" -listen :23901 -api 127.0.0.1:23902 &
 until [ -s "$work/data/api-token" ]; do sleep 1; done
 
@@ -29,8 +30,6 @@ flutter test integration_test \
   for path in status devices; do
     curl -s -H "Authorization: Bearer $(cat "$work/data/api-token")" "http://127.0.0.1:23902/$path"
   done
-  adb shell ip address
-  ss -ulnp
   adb logcat -d | grep -E "sannidhya|flutter|AndroidRuntime| F DEBUG" | tail -100
   exit 1
 }
