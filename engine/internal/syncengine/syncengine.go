@@ -13,7 +13,6 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/activity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
-	"github.com/TheGuyDangerous/Syncy/engine/internal/fsafe"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/scanner"
