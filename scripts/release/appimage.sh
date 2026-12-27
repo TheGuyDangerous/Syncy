@@ -15,6 +15,7 @@ if [ -n "$closed" ]; then
 fi
 
 sudo useradd --create-home visitor
+sudo install -d -m 700 -o visitor "$dir/runtime"
 cat > start.sh <<'SCRIPT'
 #!/usr/bin/env bash
 "$1/squashfs-root/AppRun" > "$HOME/app.log" 2>&1 &
@@ -34,5 +35,5 @@ exit 1
 SCRIPT
 chmod 755 start.sh
 
-sudo unshare --net bash -c "ip link set lo up && exec sudo -H -u visitor dbus-run-session xvfb-run -a '$dir/start.sh' '$dir'"
+sudo unshare --net bash -c "ip link set lo up && exec sudo -H -u visitor XDG_RUNTIME_DIR='$dir/runtime' dbus-run-session xvfb-run -a '$dir/start.sh' '$dir'"
 echo "The AppImage opens for another user without a network"
