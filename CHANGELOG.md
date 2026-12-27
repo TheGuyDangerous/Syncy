@@ -200,6 +200,9 @@ reaches its first release.
   current Flutter.
 
 ### Fixed
+- The Linux AppImage opens for every user and in a sandbox. In v0.0.12-alpha a file
+  that starts the app could only be run by its owner. Each release is now opened
+  as another user and without a network before it is published.
 - **A file is sent when it is complete.** A copy from a camera, an export or a
   recording that takes longer than one round is no longer sent half-written, so
   it leaves no conflict copies and does not push out earlier versions. Until it
