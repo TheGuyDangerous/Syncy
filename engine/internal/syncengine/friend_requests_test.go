@@ -1,8 +1,11 @@
 package syncengine
 
 import (
+	"bytes"
 	"context"
 	"errors"
+	"log/slog"
+	"strings"
 	"testing"
 	"time"
 
@@ -29,5 +32,22 @@ func TestFriendRequestsExpire(t *testing.T) {
 	}
 	if len(reqs) != 1 || reqs[0].FromID != "recent" {
 		t.Errorf("requests = %+v, want only the recent one", reqs)
+	}
+}
+
+func TestAWaitingDeviceIsLoggedOnce(t *testing.T) {
+	before := slog.Default()
+	defer slog.SetDefault(before)
+	var log bytes.Buffer
+	slog.SetDefault(slog.New(slog.NewTextHandler(&log, nil)))
+
+	e := newEngine(t)
+	for range 3 {
+		if err := e.RecordFriendRequest("laptop", strings.Repeat("n", 10_000), nil); err != nil {
+			t.Fatal(err)
+		}
+	}
+	if lines := strings.Count(log.String(), "\n"); lines != 1 || log.Len() > 1000 {
+		t.Errorf("%d lines with %d bytes, want one short line", lines, log.Len())
 	}
 }

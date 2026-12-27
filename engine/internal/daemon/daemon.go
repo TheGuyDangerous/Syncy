@@ -295,7 +295,6 @@ func (d *Daemon) answerUntrusted(s transport.Stream, peer core.DeviceID, frame p
 			})
 			return
 		}
-		slog.Info("friend request received", "from", peer, "name", req.FromName)
 		d.replyUntrusted(s, protocol.TypeAck, protocol.Ack{Marker: "pending"})
 	case protocol.TypeFriendResponse:
 		var resp protocol.FriendResponse

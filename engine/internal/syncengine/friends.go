@@ -4,6 +4,7 @@ import (
 	"context"
 	"encoding/json"
 	"errors"
+	"log/slog"
 	"net"
 	"os"
 	"slices"
@@ -195,12 +196,20 @@ func (e *Engine) RecordFriendRequest(from core.DeviceID, name string, endpoints 
 	if err := e.dropOldRequests(); err != nil {
 		return err
 	}
-	return e.store.PutFriendRequest(core.FriendRequest{
+	request := core.FriendRequest{
 		FromID:    from,
 		Name:      clampName(name),
 		Endpoints: clampEndpoints(endpoints),
 		CreatedAt: time.Now(),
-	})
+	}
+	_, known := e.store.GetFriendRequest(from)
+	if err := e.store.PutFriendRequest(request); err != nil {
+		return err
+	}
+	if errors.Is(known, metadata.ErrNotFound) {
+		slog.Info("friend request received", "from", from, "name", request.Name)
+	}
+	return nil
 }
 
 func (e *Engine) ApplyFriendResponse(from core.DeviceID, name string, endpoints []string) bool {
