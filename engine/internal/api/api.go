@@ -12,10 +12,13 @@ import (
 
 	"github.com/TheGuyDangerous/Syncy/engine/internal/ai"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/logfile"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/syncengine"
 )
 
 type Server struct {
+	Log *logfile.File
+
 	engine *syncengine.Engine
 	token  string
 	mux    *http.ServeMux
@@ -62,6 +65,8 @@ func (s *Server) routes() {
 	s.mux.HandleFunc("GET /settings/discovery", s.handleGetDiscovery)
 	s.mux.HandleFunc("PUT /settings/discovery", s.handlePutDiscovery)
 	s.mux.HandleFunc("GET /conflicts", s.handleConflicts)
+	s.mux.HandleFunc("GET /history", s.handleHistory)
+	s.mux.HandleFunc("GET /logs", s.handleLogs)
 	s.mux.HandleFunc("GET /ai", s.handleGetAI)
 	s.mux.HandleFunc("PUT /ai", s.handleSaveAI)
 	s.mux.HandleFunc("POST /ai/test", s.handleTestAI)

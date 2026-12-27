@@ -18,7 +18,9 @@ import (
 	"github.com/TheGuyDangerous/Syncy/engine/internal/api"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/core"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/discovery"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/history"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/identity"
+	"github.com/TheGuyDangerous/Syncy/engine/internal/logfile"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/metadata"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/nat"
 	"github.com/TheGuyDangerous/Syncy/engine/internal/protocol"
@@ -36,6 +38,7 @@ type Config struct {
 	DataDir    string
 	ListenAddr string
 	APIAddr    string
+	Log        *logfile.File
 }
 
 type Daemon struct {
@@ -43,6 +46,7 @@ type Daemon struct {
 	id     *identity.Identity
 	store  *metadata.Store
 	engine *syncengine.Engine
+	record *history.Recorder
 	token  string
 
 	strangerLimit time.Duration
@@ -59,13 +63,18 @@ type Daemon struct {
 	external string
 }
 
+func DefaultDataDir() (string, error) {
+	base, err := os.UserConfigDir()
+	return filepath.Join(base, "syncy"), err
+}
+
 func New(cfg Config) (*Daemon, error) {
 	if cfg.DataDir == "" {
-		base, err := os.UserConfigDir()
+		dir, err := DefaultDataDir()
 		if err != nil {
 			return nil, err
 		}
-		cfg.DataDir = filepath.Join(base, "syncy")
+		cfg.DataDir = dir
 	}
 	if cfg.ListenAddr == "" {
 		cfg.ListenAddr = ":22067"
@@ -91,11 +100,15 @@ func New(cfg Config) (*Daemon, error) {
 		return nil, err
 	}
 
+	engine, record := syncengine.New(id, store), history.New(store)
+	engine.Activity().SetRecorder(record.Record)
+
 	return &Daemon{
 		cfg:    cfg,
 		id:     id,
 		store:  store,
-		engine: syncengine.New(id, store),
+		engine: engine,
+		record: record,
 		token:  token,
 
 		strangerLimit: untrustedIdleTimeout,
@@ -120,11 +133,15 @@ func (d *Daemon) Run(ctx context.Context) error {
 	if err != nil {
 		return fmt.Errorf("daemon: control API cannot bind %s: %w", d.cfg.APIAddr, err)
 	}
+	go d.record.Run(ctx)
+	defer d.record.Flush()
 	ln, err := transport.Listen(d.id, d.cfg.ListenAddr, d.authorize)
 	d.engine.Activity().SyncPort(d.cfg.ListenAddr, err)
 
+	control := api.New(d.engine, d.token, filepath.Join(d.cfg.DataDir, "ai.json"))
+	control.Log = d.cfg.Log
 	httpSrv := &http.Server{
-		Handler:     api.New(d.engine, d.token, filepath.Join(d.cfg.DataDir, "ai.json")),
+		Handler:     control,
 		BaseContext: func(net.Listener) context.Context { return ctx },
 	}
 	go func() { _ = httpSrv.Serve(apiLn) }()
@@ -135,8 +152,6 @@ func (d *Daemon) Run(ctx context.Context) error {
 	}()
 
 	if err != nil {
-		slog.Warn("peer transport unavailable; syncing is paused until restart",
-			"addr", d.cfg.ListenAddr, "error", err)
 		<-ctx.Done()
 		return nil
 	}

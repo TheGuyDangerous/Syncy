@@ -29,7 +29,7 @@ func TestOldDatabaseKeepsItsFoldersAndDevices(t *testing.T) {
 		t.Fatal(err)
 	}
 	s.exec(t, `DROP TABLE agreed; DROP TABLE devices; DROP TABLE folders; DROP TABLE queue;
-		DROP TABLE friend_requests; DROP TABLE settings; PRAGMA user_version = 0`)
+		DROP TABLE friend_requests; DROP TABLE settings; DROP TABLE history; PRAGMA user_version = 0`)
 	if err := s.migrateWith(names[:4]); err != nil {
 		t.Fatal(err)
 	}
